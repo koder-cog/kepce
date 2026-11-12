@@ -305,7 +305,7 @@
                   >{timeAgo(c.created_at)}</a
                 >
                 {#if c.is_edited}
-                  <span class="comment-node__edited">(düzenlendi)</span>
+                  <span class="comment-node__edited">düzenlendi</span>
                 {/if}
               </div>
             </div>

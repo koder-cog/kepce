@@ -71,12 +71,12 @@
 </script>
 
 <Seo
-  title="Topluluk Tablosu | Kepçe"
-  description="Kepçe topluluğu insaniyet metrikleri, yardımseverlik ve etkileşim istatistikleri."
+  title="Topluluk | Kepçe"
+  description="Kepçe topluluğu katkı ve moderasyon istatistikleri."
   image="https://kepce.org/api/v1/public/og/page/istatistikler"
 />
 
-<h1 class="sr-only">Topluluk İnsaniyet İstatistikleri</h1>
+<h1 class="sr-only">Topluluk</h1>
 
 <div class="c-tab-content">
   {#if isLoading}

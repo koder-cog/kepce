@@ -256,11 +256,11 @@
   <div class="coverage-legend">
     <div class="coverage-legend__item">
       <span class="coverage-legend__dot coverage-legend__dot--full"></span>
-      <span>Tam (Kahvaltı & Akşam)</span>
+      <span>Tam - Kahvaltı ve Akşam</span>
     </div>
     <div class="coverage-legend__item">
       <span class="coverage-legend__dot coverage-legend__dot--partial"></span>
-      <span>Kısmi (Tek Öğün)</span>
+      <span>Kısmi - Tek Öğün</span>
     </div>
     <div class="coverage-legend__item">
       <span class="coverage-legend__dot coverage-legend__dot--empty"></span>

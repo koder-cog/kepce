@@ -18,14 +18,14 @@
 </script>
 
 <Seo
-  title="Günlük RSS Menü Akışı | Kepçe"
+  title="RSS | Kepçe"
   description="Günlük KYK yemek menülerini RSS okuyucunuz üzerinden anlık olarak takip edin."
   image="https://kepce.org/api/v1/public/og/page/rss"
 />
 
 <div class="content-page">
   <div class="content-page__header">
-    <h1 class="content-page__title">RSS Akışı</h1>
+    <h1 class="content-page__title">RSS</h1>
   </div>
   <div class="content-page__body">
     <p>

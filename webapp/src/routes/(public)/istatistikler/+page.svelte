@@ -10,7 +10,7 @@
 </script>
 
 <Seo
-  title="Yemekhane İstatistikleri | Kepçe"
+  title="İstatistikler | Kepçe"
   description="KYK yurtlarında en sık çıkan yemekler, öğrenci puanlamaları ve menü verileri."
   image="https://kepce.org/api/v1/public/og/page/istatistikler"
 />

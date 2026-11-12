@@ -374,7 +374,7 @@
           contentHtml: `
             <div class="form-group form-group--floating">
               <input type="text" id="api-key-name" class="form-input" placeholder=" " maxlength="30" autocomplete="off">
-              <label class="form-label" for="api-key-name">Anahtar ismi (Örn: Telegram botu)</label>
+              <label class="form-label" for="api-key-name">Anahtar İsmi</label>
             </div>
             <span class="form-help">Bu anahtar ile Kepçe API servislerine projeniz üzerinden erişebilirsiniz.</span>
           `,
@@ -1111,7 +1111,7 @@
 </script>
 
 <Seo
-  title="Geliştirici Portalı | Kepçe"
+  title="Geliştirici | Kepçe"
   description="Proje Yönetimi ve API Anahtarları."
   image="https://kepce.org/api/v1/public/og/page/gelistirici"
   noindex={true}
@@ -1565,7 +1565,7 @@
           autocomplete="off"
           bind:value={newApiKeyState.name}
         />
-        <label for="api-key-name" class="form-label">Anahtar ismi (Örn: Telegram botu)</label>
+        <label for="api-key-name" class="form-label">Anahtar İsmi</label>
       </div>
       <span class="form-help u-mb-md u-display-block"
         >En az 3, en fazla 30 karakter uzunluğunda olmalıdır. Harf, rakam, boşluk, tire ve alt çizgi

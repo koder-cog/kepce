@@ -57,7 +57,7 @@
 
       <section class="u-mb-lg">
         <h2 class="u-text-lg u-font-bold u-mb-xs">
-          3. Hukuka Aykırı İçerik Bildirimi (Uyar-Kaldır)
+          3. Hukuka Aykırı İçerik Bildirimi ve Uyar-Kaldır Süreci
         </h2>
         <p class="u-leading-comfortable">
           5651 sayılı Kanun m. 5/2 gereğince, hukuka aykırı veya kişilik haklarını ihlal eden bir

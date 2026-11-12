@@ -869,7 +869,7 @@
     {#snippet children()}
       <div class="c-modal__form-group">
         <div class="u-flex u-items-center u-justify-between u-mb-xs">
-          <span class="c-modal__label u-mb-0">Yemek Sıraları (Slotlar & Alternatifler)</span>
+          <span class="c-modal__label u-mb-0">Yemek Sıraları - Slotlar ve Alternatifler</span>
           <div class="u-flex u-items-center u-gap-xs">
             {#if editMenuTarget?.meal_type === 'breakfast' || !editMenuSlots.some((s) => s.primary)}
               <button
@@ -1147,7 +1147,9 @@
       </div>
 
       <div class="c-modal__form-group">
-        <label for="new-menu-notice" class="c-modal__label">Günün Uyarısı / Not (Opsiyonel)</label>
+        <label for="new-menu-notice" class="c-modal__label"
+          >Günün Uyarısı veya Notu - İsteğe Bağlı</label
+        >
         <input
           id="new-menu-notice"
           type="text"

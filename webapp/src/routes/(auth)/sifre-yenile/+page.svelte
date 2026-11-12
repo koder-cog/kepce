@@ -163,7 +163,7 @@
           }}
         />
         <label class="form-label" for="reset-recovery-key"
-          >Kurtarma Kodu (örn. kpc-...)<span class="form-required-mark">*</span></label
+          >Kurtarma Kodu<span class="form-required-mark">*</span></label
         >
       </div>
 

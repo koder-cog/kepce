@@ -20,10 +20,7 @@
   let { title, rows = [], note = null } = $props();
 </script>
 
-<aside
-  class="status-card--main status-card--yavas status-card--notice guide-summary"
-  aria-label={title}
->
+<aside class="status-card--notice status-card--yavas guide-summary" aria-label={title}>
   <div class="guide-summary__head">
     <span class="guide-summary__icon" aria-hidden="true">{@html icon('info', 20)}</span>
     <span class="guide-summary__title">{title}</span>

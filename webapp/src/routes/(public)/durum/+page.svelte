@@ -232,7 +232,7 @@
                           hour: '2-digit',
                           minute: '2-digit'
                         })}
-                        ({formatDuration(incident.started_at, resolvedDate)} sürdü)
+                        · {formatDuration(incident.started_at, resolvedDate)} sürdü
                       </div>
                     {/if}
 

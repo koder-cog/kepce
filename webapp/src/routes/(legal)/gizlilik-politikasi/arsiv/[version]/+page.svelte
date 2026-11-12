@@ -4,7 +4,7 @@
 </script>
 
 <svelte:head>
-  <title>Gizlilik Politikası (Arşiv: {data.versionData.version}) - Kepçe</title>
+  <title>Gizlilik Politikası - Arşiv: {data.versionData.version} - Kepçe</title>
   <meta name="robots" content="noindex, nofollow" />
 </svelte:head>
 

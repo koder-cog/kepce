@@ -274,7 +274,7 @@
     >
       {#if dayNotice}
         <div class="timeline__notice-wrapper">
-          <div class="status-card--main status-card--yavas status-card--notice">
+          <div class="status-card--notice status-card--yavas">
             <span class="status-card__notice-icon">
               {@html icon('info', 20)}
             </span>

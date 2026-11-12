@@ -59,12 +59,12 @@
 </script>
 
 <Seo
-  title="En Beğenilen Öğrenci Yorumları | Kepçe"
+  title="Yorum İstatistikleri | Kepçe"
   description="Yurt yemekleri hakkında öğrencilerin yaptığı en çok beğenilen değerlendirmeler."
   image="https://kepce.org/api/v1/public/og/page/istatistikler"
 />
 
-<h1 class="sr-only">En Beğenilen Öğrenci Yorumları</h1>
+<h1 class="sr-only">Yorum İstatistikleri</h1>
 
 <div class="c-tab-content">
   {#if isLoading}

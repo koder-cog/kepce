@@ -655,7 +655,7 @@
         />
       </div>
       <div class="c-modal__form-group">
-        <label for="add-dish-calories" class="c-modal__label">Tahmini Kalori (kcal)</label>
+        <label for="add-dish-calories" class="c-modal__label">Tahmini Kalori - kcal</label>
         <input
           id="add-dish-calories"
           type="number"
@@ -724,7 +724,7 @@
         />
       </div>
       <div class="c-modal__form-group">
-        <label for="edit-dish-calories" class="c-modal__label">Tahmini Kalori (kcal)</label>
+        <label for="edit-dish-calories" class="c-modal__label">Tahmini Kalori - kcal</label>
         <input
           id="edit-dish-calories"
           type="number"

@@ -239,7 +239,7 @@
         <div class="card admin-preview-card">
           <div class="u-flex u-flex-align-center u-justify-between u-mb-md">
             <h4 class="u-text-md">
-              Önizleme ({previewEntries.length} Gün)
+              Önizleme - {previewEntries.length} Gün
             </h4>
             <button class="btn btn--primary" onclick={confirmInjection}> Veritabanına yaz </button>
           </div>

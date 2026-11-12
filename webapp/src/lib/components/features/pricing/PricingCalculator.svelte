@@ -602,7 +602,7 @@
                 <span class="pricing-calc__drawer-chip">
                   <span>{item.name}</span>
                   <strong>x{item.qty}</strong>
-                  <span class="chip-price">({item.itemTotal.toFixed(0)} TL)</span>
+                  <span class="chip-price">{item.itemTotal.toFixed(0)} TL</span>
                   <button type="button" onclick={() => removeItem(item.id)} aria-label="Kaldır">
                     ✕
                   </button>

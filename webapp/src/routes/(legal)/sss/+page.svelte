@@ -46,13 +46,13 @@
 </script>
 
 <Seo
-  title="Sıkça Sorulabilecek Sorular | Kepçe"
-  description="Kepçe'nin çalışma mantığı, KYK yemek menüleri ve sistem hakkında merak edilebilecekler."
+  title="Sıkça Sorulan Sorular | Kepçe"
+  description="Kepçe'nin çalışma mantığı ve KYK yemek menüleri hakkında merak edilenler."
   image="https://kepce.org/api/v1/public/og/page/sss"
   schema={sssSchema}
 />
 
-<ContentPage title="Sıkça Sorulabilecek Sorular" dateLabel="Yayımlanma tarihi: 5 Ağustos 2026">
+<ContentPage title="Sıkça Sorulan Sorular" dateLabel="Yayımlanma tarihi: 5 Ağustos 2026">
   <p>
     SSS sayfaları, yazılımcıların insanlığın okuduğunu anlama konusundaki yetersizliğine karşı
     aldığı umutsuz bir önlemdir. Ben de bu önlemi siz sormadan alayım istedim.
@@ -60,8 +60,8 @@
 
   <h2 id="verileri-nereden-aliyorsunuz">Menü verilerini nereden alıyorsunuz?</h2>
   <p>
-    Elime geçen listelerden (biz de yurtta kalıyoruz sonuçta), veri erişimine olanak sağlayan diğer
-    sitelerden ve diğer yurt mağdurlarının gönderdiği eklerden derleniyor. Elinizde menü varsa <a
+    Kaldığım yurttaki listelerden, veri erişimine olanak sağlayan diğer sitelerden ve diğer yurt
+    mağdurlarının gönderdiği eklerden derleniyor. Elinizde menü varsa <a
       href="/menu-gonder"
       data-link>şuracıktan</a
     > göndermeniz beni müteşekkir kılar.

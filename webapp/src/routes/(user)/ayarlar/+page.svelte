@@ -712,7 +712,7 @@
     onClose={() => (isRegenerateResultModalOpen = false)}
   >
     {#snippet children()}
-      <div class="status-card--main status-card--kesinti status-card--notice u-mb-md">
+      <div class="status-card--notice status-card--kesinti u-mb-md">
         <span class="status-card__notice-icon">{@html icon('warning', 20)}</span>
         <div>
           <strong class="u-text-sm u-weight-bold">Eski kurtarma kodunuz iptal edildi.</strong>
@@ -870,7 +870,7 @@
   <h1 class="settings-page__title">Ayarlar</h1>
 
   {#if globalState.user && !globalState.user.is_verified}
-    <div class="status-card--main status-card--yavas status-card--notice u-mb-xl">
+    <div class="status-card--notice status-card--yavas u-mb-xl">
       <span class="status-card__notice-icon">{@html icon('info', 20)}</span>
       <p class="status-card__notice-text">
         Bazı hesap özelliklerini kullanabilmek için <button

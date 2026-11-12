@@ -406,7 +406,7 @@
       </button>
 
       {#if comment.is_edited}
-        <span class="comment-node__edited">(düzenlendi)</span>
+        <span class="comment-node__edited">düzenlendi</span>
       {/if}
     </div>
 

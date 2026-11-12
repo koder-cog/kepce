@@ -302,7 +302,8 @@
               <span class="c-answer-def-text">{m.meaning}</span>
               {#if m.example}
                 <div class="c-answer-def-example">
-                  "{m.example}" {#if m.author}<span class="c-answer-def-author">— {m.author}</span
+                  "{m.example}" {#if m.author}<span class="c-answer-def-author">
+                      - {m.author}</span
                     >{/if}
                 </div>
               {/if}
@@ -324,7 +325,7 @@
             class:c-answer-crypto--up={answer.change24h >= 0}
             class:c-answer-crypto--down={answer.change24h < 0}
           >
-            {answer.change24h >= 0 ? '+' : ''}{answer.change24h}% (Son 24 saat)
+            {answer.change24h >= 0 ? '+' : ''}{answer.change24h}% · Son 24 saat
           </p>
         {/if}
       </div>

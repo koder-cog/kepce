@@ -54,11 +54,10 @@
       <section class="u-mb-lg">
         <h2 class="u-text-lg u-font-bold u-mb-xs">3. Kanuni Veri Saklama Yükümlülüğü</h2>
         <p class="u-leading-comfortable">
-          5651 sayılı Kanun uyarınca yer sağlayıcılar, sunucu düzeyindeki temel erişim ve trafik
-          kayıtlarını (bağlantı tarihi, saati, IP adresi ve port bilgisi) kanunen 1 yıldan az ve 2
-          yıldan fazla olmamak üzere saklamakla yükümlüdür. Bu yasal kayıtlar arama sorgularınızla
-          veya kişisel kimliğinizle eşleştirilmez. Yasal sürenin sonunda sistemden kalıcı olarak
-          silinir.
+          5651 sayılı Kanun uyarınca yer sağlayıcılar, bağlantı tarihi, saati, IP adresi ve port
+          bilgisi gibi temel trafik kayıtlarını kanunen 1 yıldan az ve 2 yıldan fazla olmamak üzere
+          saklamakla yükümlüdür. Bu yasal kayıtlar arama sorgularınızla veya kişisel kimliğinizle
+          eşleştirilmez. Yasal sürenin sonunda sistemden kalıcı olarak silinir.
         </p>
       </section>
 

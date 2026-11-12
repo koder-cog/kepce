@@ -96,7 +96,7 @@
             <div class="empty-hub__meal-head">
               <span class="empty-hub__meal-badge">Kahvaltı</span>
               {#if lastBreakfast.totalCount > 0}
-                <span class="empty-hub__count-badge">({lastBreakfast.totalCount} çeşit)</span>
+                <span class="empty-hub__count-badge">{lastBreakfast.totalCount} çeşit</span>
               {/if}
             </div>
             <div class="empty-hub__meal-content">
@@ -110,7 +110,7 @@
             <div class="empty-hub__meal-head">
               <span class="empty-hub__meal-badge">Akşam Yemeği</span>
               {#if lastDinner.totalCount > 0}
-                <span class="empty-hub__count-badge">({lastDinner.totalCount} çeşit)</span>
+                <span class="empty-hub__count-badge">{lastDinner.totalCount} çeşit</span>
               {/if}
             </div>
             <div class="empty-hub__meal-content">

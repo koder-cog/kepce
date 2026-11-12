@@ -119,7 +119,7 @@
           {#if errorMsg}
             <div
               id="contact-error-container"
-              class="status-card--main status-card--kesinti status-card--notice u-mb-md"
+              class="status-card--notice status-card--kesinti u-mb-md"
               role="alert"
             >
               <span class="status-card__notice-icon">{@html icon('warning', 20)}</span>

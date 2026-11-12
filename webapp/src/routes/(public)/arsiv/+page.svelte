@@ -298,7 +298,7 @@
 </div>
 
 <Seo
-  title="KYK Menü Arşivi | Kepçe"
+  title="Arşiv | Kepçe"
   description="Geçmiş aylarda KYK yurtlarında çıkan yemek menüleri."
   image="https://kepce.org/api/v1/public/og/page/arsiv"
 />

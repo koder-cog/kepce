@@ -34,14 +34,14 @@
 </script>
 
 <Seo
-  title="KYK Yemek Menüsü Çıkan Şehirler | Kepçe"
-  description="Kepçe üzerinde KYK yurt yemek menüsü bulunan şehirler. Güncel ve geçmiş dönem tabldot listesi olan iller."
+  title="Şehirler | Kepçe"
+  description="KYK yurt yemek menüsü bulunan tüm şehirler."
   image="https://kepce.org/og_image.png"
   canonical="https://kepce.org/sehirler"
   schema={citySchema}
 />
 
-<ContentPage title="Menüsü Olan Şehirler">
+<ContentPage title="Şehirler">
   <p class="city-directory__intro">
     Kepçe'de tabldot menü verisi bulunan şehirler, güncellik durumuna göre aşağıda listelenmiştir.
     Şehrinizi seçerek menüleri inceleyebilirsiniz.

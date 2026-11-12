@@ -8,7 +8,7 @@
   import { showToast } from '$lib/components/ui/toast.js';
   import EmptyState from '$lib/components/ui/EmptyState.svelte';
   import { initCharCounter } from '$lib/utils/charCounter.js';
-  import { onMount, tick } from 'svelte';
+  import { onMount } from 'svelte';
   import { slide } from 'svelte/transition';
   import { getDuration } from '$lib/dom/motion.js';
   import Dropdown from '$lib/components/ui/Dropdown.svelte';
@@ -16,100 +16,32 @@
   import { CITY_MAP } from '$lib/utils/turkish.js';
   import Seo from '$lib/components/ui/Seo.svelte';
 
-  import TabBar from '$lib/components/ui/TabBar.svelte';
-
-  const MONTHS = [
-    'Ocak',
-    'Şubat',
-    'Mart',
-    'Nisan',
-    'Mayıs',
-    'Haziran',
-    'Temmuz',
-    'Ağustos',
-    'Eylül',
-    'Ekim',
-    'Kasım',
-    'Aralık'
-  ];
-
   const MAX_FILES = 5;
   const ALLOWED_EXTENSIONS = ['xlsx', 'xls', 'pdf', 'png', 'jpg', 'jpeg', 'webp'];
-  const FILE_HINT = `${ALLOWED_EXTENSIONS.map((e) => `.${e}`).join(', ')} (Dosya başı maks 10MB)`;
+  const IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'webp'];
+  const FILE_HINT = `${ALLOWED_EXTENSIONS.map((e) => `.${e}`).join(', ')} (Parça başı maks 10MB)`;
   const ACCEPT_ATTRIBUTE = `${ALLOWED_EXTENSIONS.map((e) => `.${e}`).join(',')},image/*`;
-
-  const tabs = [
-    { id: 'menu', label: 'Aylık Menü', icon: icon('calendar', 18) },
-    {
-      id: 'al-gotur',
-      label: 'Al Götür',
-      icon: icon('takeaway', 18) || icon('box', 18)
-    },
-    { id: 'fiyat-listesi', label: 'Fiyat Listesi', icon: icon('tag', 18) }
-  ];
-
-  let contributionType = $state('menu');
-
-  function handleTypeChange(val) {
-    contributionType = val;
-    if (typeof window !== 'undefined') {
-      const url = new URL(window.location.href);
-      if (val === 'menu') {
-        url.searchParams.delete('tur');
-      } else {
-        url.searchParams.set('tur', val);
-      }
-      window.history.replaceState({}, '', url.toString());
-    }
-  }
-
-  let typeMeta = $derived.by(() => {
-    if (contributionType === 'al-gotur') {
-      return {
-        title: 'Menü Gönder',
-        subtitle:
-          'Yurdunda verilen Al Götür kahvaltı/öğün paketlerinin içeriğini veya fotoğraflarını paylaş.',
-        fileLabel: 'Al Götür Belgesi veya Fotoğrafı',
-        fileHint: FILE_HINT
-      };
-    }
-    if (contributionType === 'fiyat-listesi') {
-      return {
-        title: 'Menü Gönder',
-        subtitle:
-          'Yurt kantininde asılı olan tavan fiyat listesinin fotoğrafını veya tablosunu paylaş.',
-        fileLabel: 'Kantin Fiyat Panosu veya Belgesi',
-        fileHint: FILE_HINT
-      };
-    }
-    return {
-      title: 'Menü Gönder',
-      subtitle: 'Yurdunun yemek listesini paylaş, diğer öğrenciler de menüden haberdar olsun.',
-      fileLabel: 'Menü Dosyası (Excel, PDF veya Resim)',
-      fileHint: FILE_HINT
-    };
-  });
 
   let user = $derived(globalState?.user);
   let isAdmin = $derived(globalState?.isModerator || user?.role === 'admin' || user?.is_admin);
-  let now = new Date();
-
-  // ── Tarih mantığı: güncel ay + 1 ──
-  const maxDate = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-  const maxYear = maxDate.getFullYear();
-  const maxMonthCeiling = maxDate.getMonth() + 1; // 1-indexed
 
   let selectedCity = $state(getCurrentCity() || 'istanbul');
-  let selectedYear = $state(String(now.getFullYear()));
-  let selectedMonth = $state(String(now.getMonth() + 1));
   let selectedFiles = $state([]);
   let notes = $state('');
   let onBehalfOf = $state('');
+
+  let hasImageFile = $derived(
+    selectedFiles.some((f) => {
+      const ext = f.name.split('.').pop()?.toLowerCase();
+      return (f.type && f.type.startsWith('image/')) || (ext && IMAGE_EXTENSIONS.includes(ext));
+    })
+  );
 
   let isSubmitting = $state(false);
   let isSuccess = $state(false);
   let submitError = $state(null);
   let showEmailFallbackModal = $state(false);
+  let photoDisclaimerAccepted = $state(false);
 
   let hasCityError = $state(false);
   let hasFileError = $state(false);
@@ -123,42 +55,7 @@
     .map(([slug, name]) => ({ value: slug, label: name }))
     .sort((a, b) => a.label.localeCompare(b.label, 'tr'));
 
-  let years = [];
-  for (let y = 2026; y <= maxYear; y++) {
-    years.push({ value: String(y), label: String(y) });
-  }
-
-  let monthOptions = $derived.by(() => {
-    const selYear = parseInt(selectedYear);
-    let ceiling;
-    if (selYear === maxYear) {
-      ceiling = maxMonthCeiling;
-    } else if (selYear < maxYear) {
-      ceiling = 12;
-    } else {
-      ceiling = 0; // Normalde buraya düşmemeli
-    }
-    return MONTHS.slice(0, Math.min(12, ceiling)).map((m, i) => ({
-      value: String(i + 1),
-      label: m
-    }));
-  });
-
-  $effect(() => {
-    if (parseInt(selectedMonth) > monthOptions.length) {
-      selectedMonth = String(monthOptions.length);
-    }
-  });
-
   onMount(() => {
-    try {
-      const params = new URLSearchParams(window.location.search);
-      const turParam = params.get('tur');
-      if (turParam && ['menu', 'al-gotur', 'fiyat-listesi'].includes(turParam)) {
-        contributionType = turParam;
-      }
-    } catch {}
-
     if (notesTextarea) {
       initCharCounter(notesTextarea);
     }
@@ -231,23 +128,20 @@
 
     if (error) return;
 
+    if (hasImageFile && !photoDisclaimerAccepted) {
+      showToast('Lütfen fotoğraf onay kutusunu işaretleyiniz.', 'warning');
+      return;
+    }
+
     isSubmitting = true;
 
     try {
       const formData = new FormData();
       formData.append('city_slug', selectedCity);
-      formData.append('year', selectedYear);
-      formData.append('month', selectedMonth);
-      formData.append('category', contributionType);
 
-      const typeLabel =
-        contributionType === 'al-gotur'
-          ? 'Al Götür Menüsü'
-          : contributionType === 'fiyat-listesi'
-            ? 'Kantin Fiyat Listesi'
-            : 'Aylık Menü';
-      const finalNotes = notes.trim() ? `[${typeLabel}] ${notes.trim()}` : `[${typeLabel}]`;
-      formData.append('notes', finalNotes);
+      if (notes.trim()) {
+        formData.append('notes', notes.trim());
+      }
 
       if (isAdmin && onBehalfOf.trim()) {
         formData.append('on_behalf_of', onBehalfOf.trim());
@@ -284,8 +178,8 @@
 </script>
 
 <Seo
-  title={`${typeMeta.title} | Kepçe`}
-  description={typeMeta.subtitle}
+  title="Menü Gönder | Kepçe"
+  description="Yurdunun yemek listesini paylaş, diğer öğrenciler de menüden haberdar olsun."
   image="https://kepce.org/api/v1/public/og/page/menu-gonder"
 />
 
@@ -304,7 +198,7 @@
     <h1 class="content-page__title">Menü Gönder</h1>
     <div class="content-page__date">
       {#if user}
-        {typeMeta.subtitle}
+        Yurdunun yemek listesini paylaş, diğer öğrenciler de menüden haberdar olsun.
       {:else}
         <span class="u-color-disclaimer u-font-bold"
           >Giriş yapmadığın için bu katkı veri tabanına anonim olarak iletilecektir.</span
@@ -318,13 +212,7 @@
   </div>
 
   <div class="content-page__body contribution-page-body">
-    <!-- Katkı Türü Sekmeleri (Form Üstü) -->
-    <div class="contribution-tabs-wrapper u-mb-lg u-w-full">
-      <TabBar {tabs} bind:activeId={contributionType} onChange={handleTypeChange} />
-    </div>
-
     <form class="card contribution-form" onsubmit={handleSubmit}>
-      <!-- Ana Form Alanları -->
       <div
         class="form-group {hasCityError ? 'form-group--error' : ''}"
         data-error={hasCityError ? 'Lütfen bir şehir seçiniz.' : ''}
@@ -335,28 +223,35 @@
         <Dropdown options={cityOptions} bind:value={selectedCity} placeholder="Şehir seçiniz" />
       </div>
 
-      <div class="form-row grid-cols-2">
-        <div class="form-group">
-          <label class="form-label" for="year-select"
-            >Yıl <span class="form-required-mark">*</span></label
-          >
-          <Dropdown options={years} bind:value={selectedYear} placeholder="Yıl seçiniz" />
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="month-select"
-            >Ay <span class="form-required-mark">*</span></label
-          >
-          <Dropdown options={monthOptions} bind:value={selectedMonth} placeholder="Ay seçiniz" />
-        </div>
-      </div>
-
       <div
         class="form-group {hasFileError ? 'form-group--error' : ''}"
         data-error={hasFileError ? 'Lütfen en az bir dosya yükleyiniz.' : ''}
       >
         <label class="form-label" for="file-input"
-          >{typeMeta.fileLabel} <span class="form-required-mark">*</span></label
+          >Menü Dosyası <span class="form-required-mark">*</span></label
         >
+
+        <div class="status-card--notice u-flex-align-start u-mb-sm">
+          <span class="status-card__notice-icon u-mt-xs">{@html icon('info', 20)}</span>
+          <div class="status-card__notice-text u-flex u-flex-column u-flex-gap-md">
+            <div class="u-mb-xs">Fotoğraf çekerken dikkat edilecekler:</div>
+            <div class="u-text-xs u-flex u-flex-column u-flex-gap-xs u-mb-xs">
+              <div>
+                1. Flaş açmayın, panodaki cam veya poşet dosya parlayınca yazılar siliniyor.
+              </div>
+              <div>
+                2. Koridoru veya masayı değil tabloyu çekin, kenardaki sütunları da dışarıda
+                bırakmayın.
+              </div>
+              <div>
+                3. Yandan değil, tablonun tam karşısına geçip dik açıyla çekin ki yazılar
+                bulanıklaşmasın.
+              </div>
+              <div>4. Tost makinesi kalitesinde olmayan fotoğraflar önceliğimizdir.</div>
+            </div>
+            <div class="u-text-xs">İşlenemeyen piksel yığınlarından sorumlu değiliz.</div>
+          </div>
+        </div>
 
         <!-- svelte-ignore a11y_click_events_have_key_events -->
         <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -382,14 +277,14 @@
           <div class="file-drop-zone__icon u-mb-sm">
             {@html icon('upload', 32)}
           </div>
-          <div class="u-text-sm u-font-bold">Dosyayı buraya fırlat veya seç</div>
+          <div class="u-text-sm u-font-bold">Dosyayı buraya fırlat veya tıkla seç</div>
           <div class="u-text-xs u-color-muted u-mt-xs">
-            {typeMeta.fileHint}
+            {FILE_HINT}
           </div>
           <input
             type="file"
             id="file-input"
-            aria-label={typeMeta.fileLabel}
+            aria-label="Menü Dosyası"
             bind:this={fileInput}
             accept={ACCEPT_ATTRIBUTE}
             class="u-hidden"
@@ -430,7 +325,7 @@
           bind:value={notes}
           id="notes-textarea"
           name="notes"
-          placeholder="Varsa menünün ait olduğu yurt, blok, tarih veya eklemek istediğiniz detaylar..."
+          placeholder="Varsa menünün ait olduğu yurt, blok veya eklemek istediğin detaylar..."
           rows="4"
           maxlength="1024"
           class="contribution-notes-area"></textarea>
@@ -439,7 +334,7 @@
       {#if isAdmin}
         <div class="form-group">
           <label class="form-label" for="on-behalf-of-input"
-            >Kullanıcı Adına Gönder (Yönetici)</label
+            >Kullanıcı Adına Gönder - Yönetici</label
           >
           <input
             type="text"
@@ -449,35 +344,46 @@
             bind:value={onBehalfOf}
           />
           <div class="form-help">
-            Kullanıcı adı veya ID (örn: faik ya da 123e4567-e89b-12d3-a456-426614174000). Girilirse
-            menü bu öğrencinin hesabına kaydedilir ve denetim izi notlara eklenir.
+            Kullanıcı adı veya UUID bilgisi girilmelidir. Girilirse menü bu öğrencinin hesabına
+            kaydedilir ve denetim izi notlara eklenir.
           </div>
         </div>
       {/if}
 
       {#if submitError}
-        <div
-          class="status-card--main status-card--kesinti status-card--notice u-mb-md"
-          role="alert"
-        >
+        <div class="status-card--notice status-card--kesinti u-mb-md" role="alert">
           <span class="status-card__notice-icon">{@html icon('warning', 20)}</span>
           <span class="status-card__notice-text">{submitError}</span>
+        </div>
+      {/if}
+
+      {#if hasImageFile}
+        <div transition:slide={{ duration: getDuration(200) }}>
+          <label class="form-switch-row u-mb-md">
+            <input type="checkbox" class="c-input-hidden" bind:checked={photoDisclaimerAccepted} />
+            <div class="c-switch">
+              <div class="c-switch__handle"></div>
+            </div>
+            <span class="form-switch-row__text">
+              Kılavuza uyup düzgün çektim, piksellerime kefilim.
+            </span>
+          </label>
         </div>
       {/if}
 
       <button
         type="submit"
         class="btn btn--primary btn--large u-w-full btn--squish"
-        disabled={isSubmitting}
+        disabled={isSubmitting || (hasImageFile && !photoDisclaimerAccepted)}
       >
         {isSubmitting ? 'Gönderiliyor...' : 'Gönder'}
       </button>
+
       <div class="form-footer__links">
         <button type="button" class="text-link" onclick={() => (showEmailFallbackModal = true)}>
           Menüyü gönderemiyor musunuz?
         </button>
       </div>
-      <!-- E-posta Fallback -->
     </form>
   </div>
 {/if}
@@ -497,11 +403,9 @@
     {/snippet}
 
     {#snippet footer()}
-      {@const subject = encodeURIComponent(
-        `[Menü] ${selectedCity || 'Belirtilmemiş'} - ${selectedMonth}/${selectedYear}`
-      )}
+      {@const subject = encodeURIComponent(`[Menü] ${selectedCity || 'Belirtilmemiş'}`)}
       {@const body = encodeURIComponent(
-        `Merhaba,\n\nMenü dosyası ektedir.\n\nŞehir: ${selectedCity || ''}\nDönem: ${selectedMonth}/${selectedYear}\n${user?.username ? `Kullanıcı Adı (Opsiyonel): ${user.username}` : ''}\n\n(Varsa eklemek istediğiniz notlar...)`
+        `Merhaba,\n\nMenü dosyası ektedir.\n\nŞehir: ${selectedCity || ''}\n${user?.username ? `Kullanıcı Adı: ${user.username}` : ''}\n\nVarsa eklemek istediğiniz notlar...`
       )}
       <button
         type="button"
