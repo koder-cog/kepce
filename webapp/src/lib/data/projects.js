@@ -7,7 +7,7 @@ export const PROJECT_GROUPS = [
   {
     id: 'ekosistem',
     title: 'Başka başka projeler',
-    desc: "Kepçe API'sini kullanan veya KYK hayatı ile ilgili tasarılar",
+    desc: "Kepçe API'sini kullanan veya öğrenci hayatı ile ilgili tasarılar",
     projects: [
       {
         id: 'bigova',

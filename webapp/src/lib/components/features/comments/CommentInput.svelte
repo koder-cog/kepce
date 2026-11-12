@@ -111,8 +111,11 @@
       e.target.value = cleanValue;
     }
     freeText = e.target.value;
-    e.target.style.height = 'auto';
-    e.target.style.height = Math.min(e.target.scrollHeight, 200) + 'px';
+
+    if (typeof CSS === 'undefined' || !CSS.supports?.('field-sizing', 'content')) {
+      e.target.style.height = 'auto';
+      e.target.style.height = Math.min(e.target.scrollHeight, 160) + 'px';
+    }
   }
 
   function handleTextKeydown(e) {

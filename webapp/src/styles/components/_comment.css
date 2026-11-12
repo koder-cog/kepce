@@ -286,6 +286,10 @@
     .ci-input,
     textarea.ci-input {
       width: 100%;
+      field-sizing: content;
+      min-block-size: 32px;
+      max-block-size: 160px;
+      height: auto;
       background: transparent !important;
       border: none !important;
       border-radius: 0 !important;
