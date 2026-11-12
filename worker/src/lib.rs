@@ -11,9 +11,12 @@ pub mod parser {
     pub use crate::pipeline as core;
     pub use crate::pipeline::l0_router::csv_dp as csv_grid;
     pub use crate::pipeline::l0_router::excel;
+    pub use crate::pipeline::l0_router::grid_matrix;
     pub use crate::pipeline::l0_router::json_dp as json;
+    pub use crate::pipeline::l1_vision::grid_detector;
     pub use crate::pipeline::l1_vision::orientation;
     pub use crate::pipeline::l2_vlm as llm;
+    pub use crate::pipeline::l2_vlm::strip_ocr;
     pub use crate::quality::anomaly;
     pub use crate::quality::cqs_validator as validation;
     pub use crate::quality::decision;

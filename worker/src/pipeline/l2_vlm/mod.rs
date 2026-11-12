@@ -2,6 +2,7 @@ pub mod gemini;
 pub mod llama_local;
 pub mod openrouter;
 pub mod prompts;
+pub mod strip_ocr;
 
 use crate::parser::models::MenuDatabase;
 
@@ -502,11 +503,11 @@ fn is_model_switchable_error(err_msg: &str) -> bool {
 
 /// LLM sağlayıcı sırası. Varsayılan: OpenRouter (birincil) -> Gemini (yedek).
 ///
-/// Gemini Free Tier üretim kotası model başına 20 istek/gün olduğundan
-/// OpenRouter birincil sağlayıcıdır; Gemini kotası/kullanılabilirliği
-/// yetersiz kaldığında devreye girer.
+/// Sağlayıcı öncelik sıralaması. Yerel donanım ve sıfır maliyet için
+/// `llama-server` birincil sağlayıcıdır; ardından OpenRouter gelir.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LlmProvider {
+    LlamaServer,
     OpenRouter,
     Gemini,
 }
@@ -521,13 +522,14 @@ pub fn resolve_provider_order() -> Vec<LlmProvider> {
     let mut out: Vec<LlmProvider> = raw
         .split(',')
         .filter_map(|s| match s.trim().to_lowercase().as_str() {
+            "llama" | "llama_server" | "local" => Some(LlmProvider::LlamaServer),
             "openrouter" | "or" => Some(LlmProvider::OpenRouter),
             "gemini" | "google" => Some(LlmProvider::Gemini),
             _ => None,
         })
         .collect();
     if out.is_empty() {
-        out = vec![LlmProvider::OpenRouter, LlmProvider::Gemini];
+        out = vec![LlmProvider::LlamaServer, LlmProvider::OpenRouter];
     }
     out
 }
@@ -969,7 +971,6 @@ async fn call_gemini(
             "type": req.input_type,
             "mime_type": req.mime_type,
             "data": req.base64_data,
-            "media_resolution": "high",
         }));
     }
     input.push(json!({
@@ -1582,6 +1583,30 @@ pub async fn call_llm_chain_raw(
         }
 
         match provider {
+            LlmProvider::LlamaServer => {
+                attempted_any = true;
+
+                for attempt in 1..=MAX_ATTEMPTS_PER_MODEL {
+                    tracing::info!(
+                        "  Llama-Server Denemesi {}/{} (URL: {})...",
+                        attempt,
+                        MAX_ATTEMPTS_PER_MODEL,
+                        llama_local::llama_server_url()
+                    );
+
+                    match llama_local::call_llama_server(client, req).await {
+                        Ok(text) => return Ok(text),
+                        Err(e) => {
+                            let msg = format!("{:?}", e);
+                            tracing::warn!("  Llama-Server Hatası: {}", msg);
+                            last_error = msg.clone();
+                            if attempt < MAX_ATTEMPTS_PER_MODEL {
+                                tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+                            }
+                        }
+                    }
+                }
+            }
             LlmProvider::OpenRouter => {
                 let Some(key) = openrouter_key.as_deref() else {
                     tracing::warn!("OpenRouter atlanıyor: OPENROUTER_API_KEY ayarlanmamış.");
@@ -2018,6 +2043,59 @@ pub async fn parse_document_two_stage(
     let mut page_results = Vec::with_capacity(total_pages);
 
     for page in pages {
+        tracing::info!("Sayfa {}/{} işleniyor...", page.page_number, total_pages);
+
+        // Öncelikli olarak hızlı ve deterministik satır/sütun ızgara tespiti ve atomik OCR denenir
+        let mut grid_extracted_payload = None;
+        if let Ok(dyn_img) = image::load_from_memory(&page.bytes) {
+            let grid_opt = crate::pipeline::l1_vision::grid_detector::detect_table_grid(&dyn_img)
+                .ok()
+                .filter(|g| g.rows.len() >= 2 && g.cols.len() >= 2 && !g.cells.is_empty());
+            if let Some(grid) = grid_opt {
+                tracing::info!(
+                    "Sayfa {}/{} için tablo ızgarası tespit edildi ({} satır çizgisi, {} sütun çizgisi, {} hücre). Atomik OCR başlatılıyor...",
+                    page.page_number,
+                    total_pages,
+                    grid.rows.len(),
+                    grid.cols.len(),
+                    grid.cells.len()
+                );
+                let ocr_results = strip_ocr::ocr_grid_cells(client, &grid.cells, 4).await;
+                let row_count = grid.rows.len().saturating_sub(1);
+                let col_count = grid.cols.len().saturating_sub(1);
+
+                match crate::pipeline::l0_router::grid_matrix::assemble_grid_matrix_to_payload(
+                    &ocr_results,
+                    row_count,
+                    col_count,
+                    file_name_hint,
+                ) {
+                    Ok(payload) => {
+                        tracing::info!(
+                            "Sayfa {}/{} ızgara matrisinden başarıyla ayrıştırıldı.",
+                            page.page_number,
+                            total_pages
+                        );
+                        grid_extracted_payload =
+                            Some((payload, crate::parser::core::ParseDiagnostics::default()));
+                    }
+                    Err(e) => {
+                        tracing::warn!(
+                            "Sayfa {}/{} ızgara matrisi birleştirilemedi ({}), sayfa düzeyinde etiketli ızgaraya düşülüyor.",
+                            page.page_number,
+                            total_pages,
+                            e
+                        );
+                    }
+                }
+            }
+        }
+
+        if let Some(res) = grid_extracted_payload {
+            page_results.push(res);
+            continue;
+        }
+
         tracing::info!(
             "Sayfa {}/{} işleniyor (Aşama 1: Etiketli Izgara Çıkarımı)...",
             page.page_number,

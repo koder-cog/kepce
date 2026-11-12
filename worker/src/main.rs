@@ -345,13 +345,14 @@ async fn main() -> anyhow::Result<()> {
         }
     }
 
-    // Sağlayıcı sırası: varsayılan OpenRouter (birincil) -> Gemini (yedek).
+    // Sağlayıcı sırası: varsayılan Llama-Server (birincil) -> OpenRouter -> Gemini.
     let provider_order = crate::parser::llm::resolve_provider_order();
     tracing::info!(
         "LLM sağlayıcı sırası: {}",
         provider_order
             .iter()
             .map(|p| match p {
+                crate::parser::llm::LlmProvider::LlamaServer => "llama-server",
                 crate::parser::llm::LlmProvider::OpenRouter => "openrouter",
                 crate::parser::llm::LlmProvider::Gemini => "gemini",
             })

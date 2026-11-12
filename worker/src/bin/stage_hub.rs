@@ -1083,8 +1083,12 @@ async fn main() -> Result<()> {
     println!("OpenRouter anahtarı mevcut: {}", openrouter_key.is_some());
     println!("==================================================");
 
+    let timeout_secs = env::var("KEPCE_STAGE_TIMEOUT_SECS")
+        .ok()
+        .and_then(|v| v.trim().parse().ok())
+        .unwrap_or(300);
     let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(180))
+        .timeout(std::time::Duration::from_secs(timeout_secs))
         .build()?;
 
     let base_staging_str = env::var("STAGING_DIR").unwrap_or_else(|_| "target/staging".to_string());
@@ -1159,6 +1163,28 @@ async fn main() -> Result<()> {
 
     let mut all_summaries = Vec::new();
     let force = env::args().any(|a| a == "--force");
+
+    let args: Vec<String> = env::args().collect();
+    let file_arg = args
+        .iter()
+        .position(|a| a == "--file")
+        .and_then(|i| args.get(i + 1));
+    let city_arg = args
+        .iter()
+        .position(|a| a == "--city")
+        .and_then(|i| args.get(i + 1));
+
+    let targets = if let Some(file_path) = file_arg {
+        let city = city_arg.map(|s| s.as_str()).unwrap_or("test");
+        vec![StagedTarget {
+            city_slug: city.to_string(),
+            source_type: "manual".to_string(),
+            file_path: file_path.to_string(),
+            display_label: format!("Manual: {}", file_path),
+        }]
+    } else {
+        targets
+    };
 
     for target in targets {
         let path = Path::new(&target.file_path);
