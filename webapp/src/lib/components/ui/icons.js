@@ -7,6 +7,7 @@ import copy from '@/assets/icons/actions/copy.svg?raw';
 import crossSmall from '@/assets/icons/actions/cross-small.svg?raw';
 import download from '@/assets/icons/actions/download.svg?raw';
 import edit from '@/assets/icons/actions/edit.svg?raw';
+import expand from '@/assets/icons/actions/expand.svg?raw';
 import login from '@/assets/icons/actions/login.svg?raw';
 import logout from '@/assets/icons/actions/logout.svg?raw';
 import minusSquare from '@/assets/icons/actions/minus-square.svg?raw';
@@ -17,6 +18,7 @@ import refresh from '@/assets/icons/actions/refresh.svg?raw';
 import search from '@/assets/icons/actions/search.svg?raw';
 import send from '@/assets/icons/actions/send.svg?raw';
 import share from '@/assets/icons/actions/share.svg?raw';
+import shrink from '@/assets/icons/actions/shrink.svg?raw';
 import split from '@/assets/icons/actions/split.svg?raw';
 import stop from '@/assets/icons/actions/stop.svg?raw';
 import trash from '@/assets/icons/actions/trash.svg?raw';
@@ -225,6 +227,8 @@ export const icons = {
   combine,
   split,
   edit,
+  expand,
+  shrink,
   soup,
   meat,
   fish,

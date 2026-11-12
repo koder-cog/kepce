@@ -680,6 +680,18 @@
     if (opt.disabled) return;
     const optVal = opt.value ?? opt.href;
     value = optVal;
+
+    // Eğer seçilen öğe bir rota veya dış bağlantı ise modal kapanırken
+    // history.back() çağrılmasını engelle; aksi takdirde SvelteKit goto()
+    // navigasyonu popstate ile çakışır ve kullanıcı aynı sayfada kalır.
+    const isNavigating = Boolean(
+      opt.href ||
+      (typeof optVal === 'string' && (optVal.startsWith('/') || optVal.startsWith('http')))
+    );
+    if (isNavigating && pushedState) {
+      pushedState = false;
+    }
+
     if (onChange) onChange(optVal, opt);
     close();
   }

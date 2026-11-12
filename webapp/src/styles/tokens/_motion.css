@@ -30,6 +30,9 @@
     --ease-tactile: cubic-bezier(0.15, 0, 0, 1);
     --ease-spring-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
     --ease-expressive: cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    --ease-fluid: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-spring-open: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-spring-close: cubic-bezier(0.25, 1, 0.4, 1);
 
     /* ── durations ──────────────────────────────────────────── */
     --dur-instant: 100ms;
@@ -49,6 +52,10 @@
     --motion-dissolve: var(--dur-default) var(--ease-effects-default);
     --motion-tactile: var(--dur-instant) var(--ease-tactile);
     --motion-expressive: var(--dur-default) var(--ease-expressive);
+    --motion-fluid: 300ms var(--ease-fluid);
+    --motion-fluid-fast: 180ms var(--ease-fluid);
+    --motion-spring-open: 340ms var(--ease-spring-open);
+    --motion-spring-close: 300ms var(--ease-spring-close);
   }
 
   /* ═══════════════════════════════════════════════════════════════

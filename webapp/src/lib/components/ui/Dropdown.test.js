@@ -462,4 +462,39 @@ describe('Dropdown Race Condition and Synthetic Click Simulation', () => {
 
     expect(menuEl.classList.contains('c-menu--expanded')).toBe(false);
   });
+
+  it('bypasses history.back on route navigation selection to prevent aborting SvelteKit goto', async () => {
+    // Non-iOS userAgent to enable pushedState on mobile
+    Object.defineProperty(navigator, 'userAgent', {
+      value: 'Mozilla/5.0 (Linux; Android 14)',
+      configurable: true
+    });
+
+    const pushStateSpy = vi.spyOn(history, 'pushState');
+    const backSpy = vi.spyOn(history, 'back');
+
+    const navOptions = [
+      { href: '/api/menuler', label: 'Menüler' },
+      { href: '/api/sehirler', label: 'Şehirler' }
+    ];
+
+    const { getByRole } = render(Dropdown, {
+      options: navOptions,
+      value: '/api',
+      forceModal: true
+    });
+
+    const triggerBtn = getByRole('combobox');
+    await fireEvent.click(triggerBtn);
+
+    expect(pushStateSpy).toHaveBeenCalledWith({ kepceDropdown: true }, '');
+    backSpy.mockClear();
+
+    // Select a route navigation option
+    const itemBtn = document.querySelectorAll('.c-menu__item')[0];
+    await fireEvent.click(itemBtn);
+
+    // backSpy must NOT be called on selection because it is a route navigation
+    expect(backSpy).not.toHaveBeenCalled();
+  });
 });
