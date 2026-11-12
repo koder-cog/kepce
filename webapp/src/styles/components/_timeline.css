@@ -737,33 +737,6 @@
     transition: padding-left var(--dur-standard) var(--ease-standard);
   }
 
-  .status-card--notice {
-    display: flex;
-    align-items: center;
-    gap: var(--space-md);
-    padding: var(--space-lg);
-    border-radius: var(--radius-lg);
-    background: rgba(var(--color-accent-disclaimer-rgb), 0.1);
-    color: var(--color-text);
-    text-align: left;
-    transition: all var(--dur-fast) var(--ease-standard);
-  }
-
-  .status-card__notice-icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    color: var(--color-text);
-  }
-
-  .status-card__notice-text {
-    font-size: var(--text-sm);
-    font-weight: var(--font-weight-medium);
-    line-height: var(--leading-relaxed);
-    color: var(--color-text);
-  }
-
   /* ── Empty Menu Hub ─────────────────────────────────────── */
   .empty-hub {
     display: flex;

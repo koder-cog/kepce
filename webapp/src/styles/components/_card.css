@@ -789,6 +789,7 @@
     grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
     gap: var(--space-lg);
     margin-top: var(--space-xl);
+    margin-bottom: var(--space-2xl);
   }
 
   .project-card {
@@ -901,27 +902,91 @@
       min-width: auto;
     }
   }
-}
 
-.meal-card__dish-info-wrapper {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-}
+  .meal-card__dish-info-wrapper {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
 
-.meal-card__takeaway-list {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--space-md);
-  width: 100%;
-}
+  .meal-card__takeaway-list {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-md);
+    width: 100%;
+  }
 
-/* ── MenuCard specific ── */
-.weight-info {
-  margin-top: 2px;
-}
+  /* ── MenuCard specific ── */
+  .weight-info {
+    margin-top: 2px;
+  }
 
-.calorie-info span {
-  font-weight: var(--font-weight-medium);
+  .calorie-info span {
+    font-weight: var(--font-weight-medium);
+  }
+
+  /* ── Status Notice Card ─────────────────────────────────────── */
+
+  .status-card--notice {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+    padding: var(--space-lg);
+    border-radius: var(--radius-lg);
+    background: rgba(var(--color-accent-disclaimer-rgb), 0.1);
+    color: var(--color-text);
+    text-align: left;
+    transition:
+      background-color var(--dur-fast) var(--ease-standard),
+      color var(--dur-fast) var(--ease-standard);
+  }
+
+  .status-card--notice.status-card--kesinti,
+  .status-card--notice.status-card--error {
+    background: rgba(var(--color-accent-negative-rgb), 0.1);
+    color: var(--color-error);
+  }
+
+  .status-card--notice.status-card--kesinti .status-card__notice-icon,
+  .status-card--notice.status-card--error .status-card__notice-icon {
+    color: var(--color-error);
+  }
+
+  .status-card--notice.status-card--yavas,
+  .status-card--notice.status-card--warning {
+    background: rgba(var(--color-accent-disclaimer-rgb), 0.1);
+    color: var(--color-text);
+  }
+
+  .status-card--notice.status-card--yavas .status-card__notice-icon,
+  .status-card--notice.status-card--warning .status-card__notice-icon {
+    color: var(--color-warning);
+  }
+
+  .status-card--notice.status-card--aktif,
+  .status-card--notice.status-card--success {
+    background: rgba(var(--color-accent-positive-rgb), 0.1);
+    color: var(--color-success);
+  }
+
+  .status-card--notice.status-card--aktif .status-card__notice-icon,
+  .status-card--notice.status-card--success .status-card__notice-icon {
+    color: var(--color-success);
+  }
+
+  .status-card__notice-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: var(--color-text);
+  }
+
+  .status-card__notice-text {
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--leading-relaxed);
+    color: var(--color-text);
+  }
 }

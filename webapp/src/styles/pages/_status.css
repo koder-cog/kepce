@@ -16,7 +16,7 @@
     margin-bottom: var(--space-3xl);
   }
 
-  .status-card--main {
+  .status-card--main:not(.status-card--notice) {
     display: flex;
     align-items: center;
     gap: var(--space-md);
