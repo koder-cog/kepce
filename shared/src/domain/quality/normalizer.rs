@@ -130,6 +130,167 @@ impl NormalizedFoodItem {
     }
 }
 
+/// Kısaltılmış veya birleşik yemek alternatiflerini tam açık hallerine dönüştürür.
+/// Örneğin: "Peynirli/Ispanaklı Börek" -> "Peynirli Börek / Ispanaklı Börek",
+/// "Siyah/Yeşil Zeytin" -> "Siyah Zeytin / Yeşil Zeytin",
+/// "Zeytinli/Peynirli Açma" -> "Zeytinli Açma / Peynirli Açma".
+pub fn expand_dish_shorthands(raw: impl AsRef<str>) -> String {
+    let mut text = raw.as_ref().to_string();
+
+    // 1. Bilinen statik ikili alternatif kalıpları (hem boşluklu hem boşluksuz varyantlar)
+    text = text
+        .replace("Siyah/Yeşil Zeytin", "Siyah Zeytin / Yeşil Zeytin")
+        .replace("Siyah / Yeşil Zeytin", "Siyah Zeytin / Yeşil Zeytin")
+        .replace("Yeşil/Siyah Zeytin", "Yeşil Zeytin / Siyah Zeytin")
+        .replace("Yeşil / Siyah Zeytin", "Yeşil Zeytin / Siyah Zeytin")
+        .replace("Sivah/Yeşil Zeytin", "Siyah Zeytin / Yeşil Zeytin")
+        .replace("Sivah / Yeşil Zeytin", "Siyah Zeytin / Yeşil Zeytin")
+        .replace("Zeytinli/Peynirli Açma", "Zeytinli Açma / Peynirli Açma")
+        .replace("Zeytinli / Peynirli Açma", "Zeytinli Açma / Peynirli Açma")
+        .replace("Peynirli/Zeytinli Açma", "Peynirli Açma / Zeytinli Açma")
+        .replace("Peynirli / Zeytinli Açma", "Peynirli Açma / Zeytinli Açma")
+        .replace("Zeytini/Peynirli Açma", "Zeytinli Açma / Peynirli Açma")
+        .replace("Zeytini / Peynirli Açma", "Zeytinli Açma / Peynirli Açma")
+        .replace(
+            "Zeytinli/Peynirli Poğaça",
+            "Zeytinli Poğaça / Peynirli Poğaça",
+        )
+        .replace(
+            "Zeytinli / Peynirli Poğaça",
+            "Zeytinli Poğaça / Peynirli Poğaça",
+        )
+        .replace(
+            "Peynirli/Zeytinli Poğaça",
+            "Peynirli Poğaça / Zeytinli Poğaça",
+        )
+        .replace(
+            "Peynirli / Zeytinli Poğaça",
+            "Peynirli Poğaça / Zeytinli Poğaça",
+        )
+        .replace(
+            "Dereotlu/Peynirli Poğaça",
+            "Dereotlu Poğaça / Peynirli Poğaça",
+        )
+        .replace(
+            "Dereotlu / Peynirli Poğaça",
+            "Dereotlu Poğaça / Peynirli Poğaça",
+        )
+        .replace(
+            "Kaşarlı/Peynirli Poğaça",
+            "Kaşarlı Poğaça / Peynirli Poğaça",
+        )
+        .replace(
+            "Kaşarlı / Peynirli Poğaça",
+            "Kaşarlı Poğaça / Peynirli Poğaça",
+        )
+        .replace("Sade/Kaşarlı Poğaça", "Sade Poğaça / Kaşarlı Poğaça")
+        .replace("Sade / Kaşarlı Poğaça", "Sade Poğaça / Kaşarlı Poğaça")
+        .replace(
+            "Peynirli/Ispanaklı Börek",
+            "Peynirli Börek / Ispanaklı Börek",
+        )
+        .replace(
+            "Peynirli / Ispanaklı Börek",
+            "Peynirli Börek / Ispanaklı Börek",
+        )
+        .replace(
+            "Ispanaklı/Peynirli Börek",
+            "Ispanaklı Börek / Peynirli Börek",
+        )
+        .replace(
+            "Ispanaklı / Peynirli Börek",
+            "Ispanaklı Börek / Peynirli Börek",
+        )
+        .replace("Kıymalı/Patatesli Börek", "Kıymalı Börek / Patatesli Börek")
+        .replace(
+            "Kıymalı / Patatesli Börek",
+            "Kıymalı Börek / Patatesli Börek",
+        )
+        .replace(
+            "Patatesli/Peynirli Börek",
+            "Patatesli Börek / Peynirli Börek",
+        )
+        .replace(
+            "Patatesli / Peynirli Börek",
+            "Patatesli Börek / Peynirli Börek",
+        )
+        .replace(
+            "Kakaolu/Sade Tahin Helvası",
+            "Kakaolu Tahin Helvası / Sade Tahin Helvası",
+        )
+        .replace(
+            "Kakaolu / Sade Tahin Helvası",
+            "Kakaolu Tahin Helvası / Sade Tahin Helvası",
+        )
+        .replace(
+            "Sade/Kakaolu Tahin Helvası",
+            "Sade Tahin Helvası / Kakaolu Tahin Helvası",
+        )
+        .replace(
+            "Sade / Kakaolu Tahin Helvası",
+            "Sade Tahin Helvası / Kakaolu Tahin Helvası",
+        )
+        .replace("Sigara/Gül Böreği", "Sigara Böreği / Gül Böreği")
+        .replace("Sigara / Gül Böreği", "Sigara Böreği / Gül Böreği")
+        .replace("Vişne/Çilek Reçeli", "Vişne Reçeli / Çilek Reçeli")
+        .replace("Vişne / Çilek Reçeli", "Vişne Reçeli / Çilek Reçeli")
+        .replace("Çilek/Vişne Reçeli", "Çilek Reçeli / Vişne Reçeli")
+        .replace("Çilek / Vişne Reçeli", "Çilek Reçeli / Vişne Reçeli")
+        .replace(
+            "Mercimek/Ezogelin Çorbası",
+            "Mercimek Çorbası / Ezogelin Çorbası",
+        )
+        .replace(
+            "Mercimek / Ezogelin Çorbası",
+            "Mercimek Çorbası / Ezogelin Çorbası",
+        )
+        .replace(
+            "Ezogelin/Mercimek Çorbası",
+            "Ezogelin Çorbası / Mercimek Çorbası",
+        )
+        .replace(
+            "Ezogelin / Mercimek Çorbası",
+            "Ezogelin Çorbası / Mercimek Çorbası",
+        )
+        .replace("Tarhana/Yayla Çorbası", "Tarhana Çorbası / Yayla Çorbası")
+        .replace("Tarhana / Yayla Çorbası", "Tarhana Çorbası / Yayla Çorbası")
+        .replace("Yayla/Tarhana Çorbası", "Yayla Çorbası / Tarhana Çorbası")
+        .replace("Yayla / Tarhana Çorbası", "Yayla Çorbası / Tarhana Çorbası")
+        .replace("Pirinç/Bulgur Pilavı", "Pirinç Pilavı / Bulgur Pilavı")
+        .replace("Pirinç / Bulgur Pilavı", "Pirinç Pilavı / Bulgur Pilavı")
+        .replace("Bulgur/Pirinç Pilavı", "Bulgur Pilavı / Pirinç Pilavı")
+        .replace("Bulgur / Pirinç Pilavı", "Bulgur Pilavı / Pirinç Pilavı");
+
+    // 2. Dinamik Sıfat / Sıfat + İsim tamlaması genişletici (örn: "Peynirli / Ispanaklı Tepsi Böreği")
+    static RE_COMPOUND_ADJECTIVE: OnceLock<Regex> = OnceLock::new();
+    let re_adj = RE_COMPOUND_ADJECTIVE.get_or_init(|| {
+        Regex::new(r"(?i)^\s*([a-zçşğüöı]+(?:li|lı|lu|lü))\s*/\s*([a-zçşğüöı]+(?:li|lı|lu|lü))\s+([a-zçşğüöı].*)$").unwrap()
+    });
+
+    if let Some(caps) = re_adj.captures(&text) {
+        let adj1 = caps.get(1).unwrap().as_str();
+        let adj2 = caps.get(2).unwrap().as_str();
+        let rest = caps.get(3).unwrap().as_str();
+        return format!("{} {} / {} {}", adj1, rest, adj2, rest);
+    }
+
+    // 3. Dinamik İsim / İsim + Çorbası / Reçeli / Peyniri genişletici (örn: "Kayısı / Vişne Reçeli")
+    static RE_COMPOUND_NOUN: OnceLock<Regex> = OnceLock::new();
+    let re_noun = RE_COMPOUND_NOUN.get_or_init(|| {
+        Regex::new(r"(?i)^\s*([a-zçşğüöı]+)\s*/\s*([a-zçşğüöı]+)\s+(çorbası|corbasi|reçeli|receli|helvası|helvasi|peyniri|peynir|kompostosu|tatlısı|tatlisi)(.*)$").unwrap()
+    });
+
+    if let Some(caps) = re_noun.captures(&text) {
+        let n1 = caps.get(1).unwrap().as_str();
+        let n2 = caps.get(2).unwrap().as_str();
+        let suffix = caps.get(3).unwrap().as_str();
+        let rest = caps.get(4).unwrap().as_str();
+        return format!("{} {}{} / {} {}{}", n1, suffix, rest, n2, suffix, rest);
+    }
+
+    text
+}
+
 /// Splits a string by delimiter only when the delimiter is outside parentheses or brackets.
 pub fn split_outside_parens(s: &str, delimiter: char) -> Vec<String> {
     let mut parts = Vec::new();
@@ -1001,6 +1162,39 @@ mod tests {
         assert_eq!(normalize_food_name("çörek otlu poğaça"), "Çöreotlu Poğaça");
         assert_eq!(normalize_food_name("Kurufasulye"), "Kuru Fasulye");
         assert_eq!(normalize_food_name("Kurufasulye Y."), "Kuru Fasulye Yemeği");
+    }
+
+    #[test]
+    fn test_expand_dish_shorthands() {
+        assert_eq!(
+            expand_dish_shorthands("Peynirli / Ispanaklı Börek"),
+            "Peynirli Börek / Ispanaklı Börek"
+        );
+        assert_eq!(
+            expand_dish_shorthands("Peynirli/Ispanaklı Börek"),
+            "Peynirli Börek / Ispanaklı Börek"
+        );
+        assert_eq!(
+            expand_dish_shorthands("Siyah / Yeşil Zeytin"),
+            "Siyah Zeytin / Yeşil Zeytin"
+        );
+        assert_eq!(
+            expand_dish_shorthands("Zeytini / Peynirli Açma"),
+            "Zeytinli Açma / Peynirli Açma"
+        );
+        assert_eq!(
+            expand_dish_shorthands("Mercimek / Ezogelin Çorbası"),
+            "Mercimek Çorbası / Ezogelin Çorbası"
+        );
+        assert_eq!(
+            expand_dish_shorthands("Vişne / Çilek Reçeli"),
+            "Vişne Reçeli / Çilek Reçeli"
+        );
+        // Dinamik tamlama testi
+        assert_eq!(
+            expand_dish_shorthands("Kıymalı / Patatesli Pide"),
+            "Kıymalı Pide / Patatesli Pide"
+        );
     }
 
     #[test]

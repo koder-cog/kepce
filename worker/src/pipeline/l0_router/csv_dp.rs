@@ -177,7 +177,7 @@ pub fn parse_csv_grid_to_payload(
             .filter(|s| !s.is_empty() && *s != "-")
             .map(|s| s.to_string());
 
-        let dish_expanded = crate::parser::kykyemek::expand_dish_shorthands(dish_clean.to_string());
+        let dish_expanded = shared::domain::quality::normalizer::expand_dish_shorthands(dish_clean);
         // Alternatif yemekleri ayrıştır (örn: "Peynirli/Ispanaklı Börek")
         let alt_parts = split_outside_parens(&dish_expanded, '/');
         let alternatives: Vec<MenuComponent> =

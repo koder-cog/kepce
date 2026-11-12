@@ -251,48 +251,7 @@ pub fn extract_fastmenu_items(html_content: &str) -> Vec<(String, String)> {
     items_map.into_iter().collect()
 }
 
-pub fn expand_dish_shorthands(mut text: String) -> String {
-    text = text
-        .replace("Siyah/Yeşil Zeytin", "Siyah Zeytin / Yeşil Zeytin")
-        .replace("Siyah / Yeşil Zeytin", "Siyah Zeytin / Yeşil Zeytin")
-        .replace("Yeşil/Siyah Zeytin", "Yeşil Zeytin / Siyah Zeytin")
-        .replace("Yeşil / Siyah Zeytin", "Yeşil Zeytin / Siyah Zeytin")
-        .replace("Zeytinli/Peynirli Açma", "Zeytinli Açma / Peynirli Açma")
-        .replace("Peynirli/Zeytinli Açma", "Peynirli Açma / Zeytinli Açma")
-        .replace(
-            "Zeytinli/Peynirli Poğaça",
-            "Zeytinli Poğaça / Peynirli Poğaça",
-        )
-        .replace(
-            "Peynirli/Zeytinli Poğaça",
-            "Peynirli Poğaça / Zeytinli Poğaça",
-        )
-        .replace(
-            "Peynirli/Ispanaklı Börek",
-            "Peynirli Börek / Ispanaklı Börek",
-        )
-        .replace(
-            "Ispanaklı/Peynirli Börek",
-            "Ispanaklı Börek / Peynirli Börek",
-        )
-        .replace(
-            "Kakaolu/Sade Tahin Helvası",
-            "Kakaolu Tahin Helvası / Sade Tahin Helvası",
-        )
-        .replace(
-            "Sade/Kakaolu Tahin Helvası",
-            "Sade Tahin Helvası / Kakaolu Tahin Helvası",
-        )
-        .replace(
-            "Kakaolu / Sade Tahin Helvası",
-            "Kakaolu Tahin Helvası / Sade Tahin Helvası",
-        )
-        .replace(
-            "Sade / Kakaolu Tahin Helvası",
-            "Sade Tahin Helvası / Kakaolu Tahin Helvası",
-        );
-    text
-}
+pub use shared::domain::quality::normalizer::expand_dish_shorthands;
 
 #[derive(Default)]
 struct AltAccumulator {
@@ -376,7 +335,7 @@ pub fn parse_rich_dish_paragraph(
                 }
             }
             scraper::Node::Text(t) => {
-                let text = expand_dish_shorthands(t.text.to_string());
+                let text = expand_dish_shorthands(&t.text);
                 if text.contains('/') {
                     let parts: Vec<&str> = text.split('/').collect();
                     for (idx, part) in parts.iter().enumerate() {

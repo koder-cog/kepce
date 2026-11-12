@@ -1,58 +1,79 @@
-//! Tablo ızgara matrisi birleştirici ve menü sentez modülü.
+//! Izgara Matris ve Menü Sentezleyici Modülü
 //!
-//! Atomik OCR aşamasından dönen `(row, col)` hücre metinlerini 2 boyutlu matris
-//! koordinatlarına yerleştirir. Takvim ve gün sütunlarını kural tabanlı olarak
-//! eşleştirir, yemekleri ilgili gün ve öğünlere bağlayarak nihai `ParsedDocumentPayload`
-//! nesnesini üretir.
+//! Kırpılan hücrelerin OCR çıktılarından 2 boyutlu tablo matrisi kurar,
+//! takvim kısıtlarıyla günleri ve yemekleri eşleştirerek nihai `ParsedDocumentPayload` üretir.
 
 use anyhow::Result;
 use chrono::{Datelike, Duration, NaiveDate};
+use regex::Regex;
 use std::collections::HashMap;
+use std::sync::OnceLock;
 
-use crate::parser::core::{parse_date_string, split_outside_parens};
 use crate::parser::models::{
     DayData, DayMetadata, MenuComponent, MenuDatabase, MenuItem, ParsedDocumentPayload,
 };
 use crate::pipeline::l2_vlm::strip_ocr::CellOcrResult;
+use shared::domain::quality::normalizer::{expand_dish_shorthands, split_outside_parens};
 
-/// Hücre içerisindeki tarih ifadesini tespit eder.
+/// Hücre metninde tarih ifadesi arar (örn: "21.09.2026", "21/09/2026", "21.09").
 pub fn find_date_in_text(text: &str) -> Option<NaiveDate> {
-    for line in text.lines() {
-        let trimmed = line.trim();
-        if trimmed.is_empty() {
-            continue;
-        }
+    static RE_FULL_DATE: OnceLock<Regex> = OnceLock::new();
+    let re_full =
+        RE_FULL_DATE.get_or_init(|| Regex::new(r"(\d{1,2})[./](\d{1,2})[./](\d{4})").unwrap());
 
-        // 1. Doğrudan parse_date_string dene
-        if let Some(d) =
-            parse_date_string(trimmed).and_then(|s| NaiveDate::parse_from_str(&s, "%Y-%m-%d").ok())
-        {
-            return Some(d);
-        }
+    if let Some(caps) = re_full.captures(text) {
+        let day: u32 = caps.get(1)?.as_str().parse().ok()?;
+        let month: u32 = caps.get(2)?.as_str().parse().ok()?;
+        let year: i32 = caps.get(3)?.as_str().parse().ok()?;
+        return NaiveDate::from_ymd_opt(year, month, day);
+    }
 
-        // 2. Satır içindeki DD.MM.YYYY veya DD/MM/YYYY parçasını ara
-        for part in trimmed.split_whitespace() {
-            let clean =
-                part.trim_matches(|c: char| !c.is_numeric() && c != '.' && c != '/' && c != '-');
-            if let Some(d) = parse_date_string(clean)
-                .and_then(|s| NaiveDate::parse_from_str(&s, "%Y-%m-%d").ok())
-            {
-                return Some(d);
-            }
+    // Yıl yazılmamışsa (örn: "21.09")
+    static RE_SHORT_DATE: OnceLock<Regex> = OnceLock::new();
+    let re_short = RE_SHORT_DATE
+        .get_or_init(|| Regex::new(r"(?i)(?:^|[^\d])(\d{1,2})[./](\d{1,2})(?:$|[^\d])").unwrap());
+
+    if let Some(caps) = re_short.captures(text) {
+        let day: u32 = caps.get(1)?.as_str().parse().ok()?;
+        let month: u32 = caps.get(2)?.as_str().parse().ok()?;
+        if (1..=31).contains(&day) && (1..=12).contains(&month) {
+            // Varsayılan yıl 2026
+            return NaiveDate::from_ymd_opt(2026, month, day);
         }
     }
+
     None
 }
 
 /// Satırın yemek ismi değil, tablo başlığı veya dipnot olup olmadığını denetler.
 pub fn is_non_dish_header(line: &str) -> bool {
     let lower = line.to_lowercase();
-    let trimmed = lower.trim();
+    let trimmed = lower.trim().trim_matches(|c: char| {
+        c == '|' || c == '-' || c == '=' || c == ':' || c == '*' || c == '_'
+    });
 
-    if trimmed.is_empty()
-        || trimmed == "gramaj"
+    if trimmed.is_empty() {
+        return true;
+    }
+
+    // Kısa tekil karakter veya anlamsız simgeler
+    if trimmed.len() <= 2 && !trimmed.chars().all(|c| c.is_alphabetic()) {
+        return true;
+    }
+
+    // Markdown ve tablo artıkları
+    if trimmed.contains("---|") || trimmed.contains("| |") || trimmed == "|" {
+        return true;
+    }
+
+    // Başlık etiketleri ve silik kenar kalıntıları
+    if trimmed == "gramaj"
         || trimmed == "kalori"
         || trimmed == "enerji"
+        || trimmed == "merji"
+        || trimmed == "erji"
+        || trimmed == "erj"
+        || trimmed == "ser"
         || trimmed == "tarih"
         || trimmed == "gün"
         || trimmed == "gun"
@@ -60,14 +81,33 @@ pub fn is_non_dish_header(line: &str) -> bool {
         || trimmed == "ogun"
         || trimmed == "yemek çeşitleri"
         || trimmed == "yemek cesitleri"
-        || trimmed.starts_with("al götür")
-        || trimmed.starts_with("al gotur")
-        || trimmed.starts_with("diyetisyen")
+        || trimmed == "menu"
+        || trimmed == "menü"
+    {
+        return true;
+    }
+
+    // Yönetim, unvan ve imza blokları
+    if trimmed.starts_with("diyetisyen")
         || trimmed.starts_with("aşçı")
+        || trimmed.starts_with("asci")
         || trimmed.starts_with("yurt müdürü")
+        || trimmed.starts_with("yurt muduru")
         || trimmed.starts_with("onay")
         || trimmed.starts_with("imza")
-        || trimmed.starts_with("pazartesi")
+        || trimmed.starts_with("komisyon")
+        || trimmed.starts_with("başkan")
+        || trimmed.starts_with("baskan")
+        || trimmed.starts_with("müdür")
+        || trimmed.starts_with("mudur")
+        || trimmed.starts_with("uye")
+        || trimmed.starts_with("üye")
+    {
+        return true;
+    }
+
+    // Gün başlıkları
+    if trimmed.starts_with("pazartesi")
         || trimmed.starts_with("salı")
         || trimmed.starts_with("sali")
         || trimmed.starts_with("çarşamba")
@@ -77,24 +117,248 @@ pub fn is_non_dish_header(line: &str) -> bool {
         || trimmed.starts_with("cuma")
         || trimmed.starts_with("cumartesi")
         || trimmed.starts_with("pazar")
-        || trimmed.contains("günlerde")
+    {
+        return true;
+    }
+
+    // Al-götür ve paket yönergeleri (OCR varyasyonları)
+    if trimmed.contains("götür")
+        || trimmed.contains("gotur")
+        || trimmed.contains("gator")
+        || trimmed.contains("guter")
+        || trimmed.contains("gout")
+        || trimmed.contains("çatur")
+        || trimmed.contains("catur")
+        || trimmed.starts_with("al got")
+        || trimmed.starts_with("al gat")
+        || trimmed.starts_with("al gut")
+        || trimmed.starts_with("al cat")
+        || trimmed.starts_with("alcohol arayı")
+        || (trimmed.starts_with("al ")
+            && (trimmed.contains("ara")
+                || trimmed.contains("öğün")
+                || trimmed.contains("ogun")
+                || trimmed.contains("menu")
+                || trimmed.contains("menü")))
+        || trimmed.contains("arayı")
+    {
+        return true;
+    }
+
+    // Açıklama / talimat cümleleri (dipnot sızıntıları)
+    if trimmed.contains("öğrenci")
+        || trimmed.contains("ogrenci")
+        || trimmed.contains("çeşit")
+        || trimmed.contains("cesit")
+        || trimmed.contains("alacak")
+        || trimmed.contains("bulun")
         || trimmed.contains("verilen gün")
+        || trimmed.contains("verilen gun")
+        || trimmed.contains("piknik ürün")
+        || trimmed.contains("piknik urun")
+        || trimmed.contains("durulacak")
+        || trimmed.contains("caktır")
+        || trimmed.contains("caktir")
+        || trimmed.contains("içine yeni")
+        || trimmed.contains("icine yeni")
+        || trimmed.contains("istediği")
+        || trimmed.contains("sadece birini")
         || trimmed.starts_with("not:")
     {
         return true;
     }
 
-    // "1 ve 3", "1 ve 2" gibi al-götür paket veya opsiyon numaralarını filtrele
+    // "1 ve 3", "1 ve 2", "2 ve 3", "1-2" gibi opsiyon numaraları
     let words: Vec<&str> = trimmed.split_whitespace().collect();
     if !words.is_empty()
-        && words
-            .iter()
-            .all(|w| w.chars().all(|c| c.is_numeric()) || *w == "ve" || *w == "/" || *w == "-")
+        && words.iter().all(|w| {
+            w.chars().all(|c| c.is_numeric())
+                || *w == "ve"
+                || *w == "ile"
+                || *w == "/"
+                || *w == "-"
+                || *w == "nolu"
+                || *w == "paket"
+        })
     {
         return true;
     }
 
     false
+}
+
+/// Satırın bağımsız bir yemek değil, porsiyon/gramaj belirteci olup olmadığını kontrol eder.
+pub fn is_pure_portion_or_specifier(line: &str) -> bool {
+    let trimmed = line.trim();
+    if trimmed.is_empty() {
+        return false;
+    }
+
+    // Parantez içi miktar/porsiyon ifadesi: örn. "(1 adet l Boy Yumurta)", "(120 g)"
+    if trimmed.starts_with('(') && trimmed.ends_with(')') {
+        let inner = trimmed[1..trimmed.len() - 1].to_lowercase();
+        if inner.contains("adet")
+            || inner.contains('g')
+            || inner.contains("ml")
+            || inner.contains("boy")
+        {
+            return true;
+        }
+    }
+
+    // Saf gramaj / aralık: örn. "120 g-20 g", "25 g + 1 adet", "100 g", "L Boy (1 adet)"
+    let lower = trimmed.to_lowercase();
+    let tokens: Vec<&str> = lower
+        .split_whitespace()
+        .map(|w| {
+            w.trim_matches(|c: char| {
+                c == '('
+                    || c == ')'
+                    || c == '['
+                    || c == ']'
+                    || c == '*'
+                    || c == '•'
+                    || c == ':'
+                    || c == ','
+            })
+        })
+        .filter(|w| !w.is_empty())
+        .collect();
+
+    let has_unit = tokens.iter().any(|w| {
+        *w == "g"
+            || *w == "gr"
+            || *w == "gram"
+            || *w == "ml"
+            || *w == "adet"
+            || *w == "boy"
+            || *w == "lboy"
+            || *w == "porsiyon"
+    });
+
+    if has_unit
+        && tokens.iter().all(|w| {
+            w.chars().any(|c| c.is_numeric())
+                || *w == "g"
+                || *w == "gr"
+                || *w == "gram"
+                || *w == "ml"
+                || *w == "adet"
+                || *w == "boy"
+                || *w == "lboy"
+                || *w == "l"
+                || *w == "ı"
+                || *w == "i"
+                || *w == "yumurta"
+                || *w == "porsiyon"
+                || *w == "+"
+                || *w == "-"
+                || *w == "/"
+        })
+    {
+        return true;
+    }
+
+    false
+}
+
+/// İki satırın bileşik bir yemek oluşturup oluşturmadığını denetler (örn: "Peynirli / Ispanaklı" + "Börek").
+pub fn should_merge_with_next_line(current: &str) -> bool {
+    let trimmed = current.trim();
+    if trimmed.ends_with('/')
+        || trimmed.ends_with('+')
+        || trimmed.ends_with('-')
+        || trimmed.ends_with(" veya")
+        || trimmed.ends_with(" ve")
+    {
+        return true;
+    }
+
+    let lower = trimmed.to_lowercase();
+    const INCOMPLETE_PREFIXES: &[&str] = &[
+        "peynirli",
+        "ispanaklı",
+        "ispanakli",
+        "patatesli",
+        "kıymalı",
+        "kiymali",
+        "kaşarlı",
+        "kasarli",
+        "sucuklu",
+        "tavuklu",
+        "sebzeli",
+        "meyveli",
+        "zeytinli",
+        "dereotlu",
+        "kakaolu",
+        "sade",
+        "süzme",
+        "suzme",
+        "kremalı",
+        "kremali",
+        "haşlanmış",
+        "haslanmis",
+        "kızartılmış",
+        "kizartilmis",
+        "fırın",
+        "firin",
+        "soslu",
+        "çikolatalı",
+        "cikolatali",
+        "milföy",
+        "milfoy",
+        "sürebilir",
+        "surebilir",
+        "karışık",
+        "karisik",
+        "salçalı",
+        "salcali",
+    ];
+
+    let words: Vec<&str> = lower.split_whitespace().collect();
+    if let Some(&last_word) = words.last() {
+        let clean_last = last_word.trim_matches(|c: char| c == '/' || c == '+' || c == '-');
+        if INCOMPLETE_PREFIXES.contains(&clean_last) {
+            return true;
+        }
+    }
+
+    false
+}
+
+/// Hücre satırlarını birleştirme ve temizleme ön işleminden geçirir.
+pub fn prepare_cell_lines(lines: &[String]) -> Vec<String> {
+    let mut cleaned: Vec<String> = Vec::new();
+
+    for line in lines {
+        let trimmed = line.trim();
+        if is_non_dish_header(trimmed) {
+            continue;
+        }
+        cleaned.push(trimmed.to_string());
+    }
+
+    if cleaned.is_empty() {
+        return Vec::new();
+    }
+
+    let mut merged: Vec<String> = Vec::new();
+    let mut idx = 0;
+
+    while idx < cleaned.len() {
+        let cur = &cleaned[idx];
+
+        if idx + 1 < cleaned.len() && should_merge_with_next_line(cur) {
+            let next = &cleaned[idx + 1];
+            merged.push(format!("{} {}", cur, next));
+            idx += 2;
+        } else {
+            merged.push(cur.clone());
+            idx += 1;
+        }
+    }
+
+    merged
 }
 
 /// Menü türünü tespit eder (varsayılan: dinner).
@@ -149,7 +413,6 @@ pub fn assemble_grid_matrix_to_payload(
     let meal_type = infer_meal_type(file_name_hint, &all_text);
 
     // 2. Hafta bloklarını ve satır tiplerini tara
-    // Her satırın tarih içerip içermediğini ve hangi tarihlere karşılık geldiğini tespit et
     let mut row_dates: Vec<Option<Vec<Option<NaiveDate>>>> = vec![None; row_count];
 
     for r in 0..row_count {
@@ -164,8 +427,7 @@ pub fn assemble_grid_matrix_to_payload(
         }
 
         if found_any {
-            // Eğer 7 sütunlu standart takvimse ve satırda en az bir tarih varsa,
-            // haftanın diğer günlerini bu tarihe göre matematiksel olarak doldur
+            // 7 sütunlu standart takvimse ve satırda en az bir tarih varsa diğer günleri doldur
             if col_count == 7 {
                 for c in 0..col_count {
                     if let Some(known_date) = dates_in_row[c] {
@@ -210,7 +472,9 @@ pub fn assemble_grid_matrix_to_payload(
                 continue;
             }
 
-            for line in &cell.lines {
+            let prepared_lines = prepare_cell_lines(&cell.lines);
+
+            for line in &prepared_lines {
                 let trimmed = line.trim();
                 if is_non_dish_header(trimmed) {
                     continue;
@@ -226,7 +490,7 @@ pub fn assemble_grid_matrix_to_payload(
                         .replace("kalori", "")
                         .replace("tarih", "")
                         .chars()
-                        .filter(|c| c.is_alphabetic())
+                        .filter(|ch| ch.is_alphabetic())
                         .collect();
 
                     if remaining.is_empty() {
@@ -255,35 +519,6 @@ pub fn assemble_grid_matrix_to_payload(
                     }
                 }
 
-                // Yemek ve alternatifleri ayrıştır
-                let dish_expanded = crate::parser::kykyemek::expand_dish_shorthands(candidate_dish);
-                let alt_parts = split_outside_parens(&dish_expanded, '/');
-
-                let alternatives: Vec<MenuComponent> = if alt_parts.len() > 1
-                    && !trimmed.starts_with("500 ml")
-                {
-                    alt_parts
-                        .into_iter()
-                        .map(|part| {
-                            let norm = crate::parser::normalizer::normalize_food_item(part.trim());
-                            MenuComponent {
-                                name: norm.name,
-                                amount: norm.amount,
-                                calories: None,
-                                category: None,
-                            }
-                        })
-                        .collect()
-                } else {
-                    let norm = crate::parser::normalizer::normalize_food_item(&dish_expanded);
-                    vec![MenuComponent {
-                        name: norm.name,
-                        amount: norm.amount,
-                        calories: None,
-                        category: None,
-                    }]
-                };
-
                 let day_data = menu_db.entry(date_key.clone()).or_insert_with(|| DayData {
                     metadata: Some(DayMetadata {
                         trust_score: 100,
@@ -294,39 +529,184 @@ pub fn assemble_grid_matrix_to_payload(
                     ..Default::default()
                 });
 
-                // Eğer isim boşsa ve sadece miktar varsa, önceki yemeğin miktarına bağla
-                if alternatives.iter().all(|a| a.name.trim().is_empty()) {
-                    let maybe_amt = alternatives.first().and_then(|a| a.amount.clone());
-                    if let Some(amt) = maybe_amt {
-                        let list = match meal_type {
-                            "breakfast" => &mut day_data.normal.breakfast,
-                            "lunch" => &mut day_data.normal.lunch,
-                            _ => &mut day_data.normal.dinner,
-                        };
-                        if let Some(last_alt) = list
-                            .last_mut()
-                            .and_then(|item| item.alternatives.first_mut())
-                            .filter(|a| a.amount.is_none())
-                        {
-                            last_alt.amount = Some(amt);
+                // Satır bağımsız yemek değil de gramaj veya porsiyon eki ise önceki yemeğe bağla
+                if is_pure_portion_or_specifier(&candidate_dish) {
+                    let list = match meal_type {
+                        "breakfast" => &mut day_data.normal.breakfast,
+                        "lunch" => &mut day_data.normal.lunch,
+                        _ => &mut day_data.normal.dinner,
+                    };
+                    if let Some(last_alt) = list
+                        .last_mut()
+                        .and_then(|item| item.alternatives.first_mut())
+                    {
+                        let norm_portion =
+                            crate::parser::normalizer::normalize_food_item(&candidate_dish);
+                        if let Some(amt) = norm_portion.amount {
+                            if last_alt.amount.is_none() {
+                                last_alt.amount = Some(amt);
+                            } else if let Some(ref existing) = last_alt.amount {
+                                last_alt.amount = Some(format!("{} ({})", existing, amt));
+                            }
+                        } else if last_alt.amount.is_none() {
+                            let cleaned_amt = candidate_dish
+                                .trim_matches(|ch: char| ch == '(' || ch == ')')
+                                .trim();
+                            if !cleaned_amt.is_empty() {
+                                last_alt.amount = Some(cleaned_amt.to_string());
+                            }
                         }
                     }
                     continue;
                 }
 
-                let menu_item = MenuItem {
-                    takeaway_id: None,
-                    alternatives,
+                // Yemek ve alternatifleri ayrıştır
+                let dish_expanded = expand_dish_shorthands(candidate_dish.clone());
+                let alt_parts = split_outside_parens(&dish_expanded, '/');
+
+                let mut alternatives: Vec<MenuComponent> = Vec::new();
+
+                for part in alt_parts {
+                    let p_trim = part.trim();
+                    if is_non_dish_header(p_trim) {
+                        continue;
+                    }
+
+                    // Parçanın içine sızan dipnot cümlelerini temizle
+                    let mut cleaned_part = p_trim.to_string();
+                    let lower_p = p_trim.to_lowercase();
+                    for kw in &["verilen gün", "öğrenci", "alacak", "bulun"] {
+                        if let Some(pos) = lower_p.find(kw) {
+                            cleaned_part = p_trim[..pos].trim().to_string();
+                            break;
+                        }
+                    }
+
+                    if cleaned_part.is_empty() || is_non_dish_header(&cleaned_part) {
+                        continue;
+                    }
+
+                    let norm = crate::parser::normalizer::normalize_food_item(&cleaned_part);
+                    if !norm.name.trim().is_empty() {
+                        alternatives.push(MenuComponent {
+                            name: norm.name,
+                            amount: norm.amount,
+                            calories: None,
+                            category: None,
+                        });
+                    }
+                }
+
+                if alternatives.is_empty() {
+                    continue;
+                }
+
+                // Alternatif grubunun sonundaki ortak gramajı diğer alternatiflere de yay
+                let maybe_shared_amount = alternatives.last().and_then(|a| a.amount.clone());
+                if let Some(ref amt) = maybe_shared_amount {
+                    for a in &mut alternatives {
+                        if a.amount.is_none() {
+                            a.amount = Some(amt.clone());
+                        }
+                    }
+                }
+
+                let list = match meal_type {
+                    "breakfast" => &mut day_data.normal.breakfast,
+                    "lunch" => &mut day_data.normal.lunch,
+                    _ => &mut day_data.normal.dinner,
                 };
 
-                match meal_type {
-                    "breakfast" => day_data.normal.breakfast.push(menu_item),
-                    "lunch" => day_data.normal.lunch.push(menu_item),
-                    _ => day_data.normal.dinner.push(menu_item),
+                // Eğer önceki yemeğin ismi tamamlanmamış bir sıfat ise (örn: "Peynirli / Ispanaklı")
+                // ve yeni gelen tekil alternatif (örn: "Börek (120 g)") ise, önceki yemeği güncelle
+                let merged_with_prev = if let Some(last_item) = list.last_mut() {
+                    let prev_name = last_item
+                        .alternatives
+                        .iter()
+                        .map(|a| a.name.as_str())
+                        .collect::<Vec<_>>()
+                        .join(" / ");
+                    if should_merge_with_next_line(&prev_name) && alternatives.len() == 1 {
+                        let combined_raw = format!("{} {}", prev_name, candidate_dish);
+                        let expanded = expand_dish_shorthands(combined_raw);
+                        let parts = split_outside_parens(&expanded, '/');
+                        let mut new_alts = Vec::new();
+                        for part in parts {
+                            let norm = crate::parser::normalizer::normalize_food_item(part.trim());
+                            if !norm.name.trim().is_empty() {
+                                new_alts.push(MenuComponent {
+                                    name: norm.name,
+                                    amount: norm.amount,
+                                    calories: None,
+                                    category: None,
+                                });
+                            }
+                        }
+                        if !new_alts.is_empty() {
+                            let maybe_shared = new_alts.last().and_then(|a| a.amount.clone());
+                            if let Some(ref amt) = maybe_shared {
+                                for a in &mut new_alts {
+                                    if a.amount.is_none() {
+                                        a.amount = Some(amt.clone());
+                                    }
+                                }
+                            }
+                            last_item.alternatives = new_alts;
+                            true
+                        } else {
+                            false
+                        }
+                    } else {
+                        false
+                    }
+                } else {
+                    false
+                };
+
+                if !merged_with_prev {
+                    list.push(MenuItem {
+                        takeaway_id: None,
+                        alternatives,
+                    });
                 }
             }
         }
     }
+
+    // 4. Hayalet ve takvim dolgu günlerini ayıkla
+    let mut month_counts: HashMap<u32, usize> = HashMap::new();
+    for date_str in menu_db.keys() {
+        if let Ok(d) = NaiveDate::parse_from_str(date_str, "%Y-%m-%d") {
+            *month_counts.entry(d.month()).or_insert(0) += 1;
+        }
+    }
+    let dominant_month = month_counts
+        .into_iter()
+        .max_by_key(|&(_, count)| count)
+        .map(|(m, _)| m);
+
+    menu_db.retain(|date_str, day_data| {
+        let total_items = day_data.normal.breakfast.len()
+            + day_data.normal.lunch.len()
+            + day_data.normal.dinner.len();
+
+        if total_items < 2 {
+            return false;
+        }
+
+        let is_padding_month = dominant_month
+            .and_then(|dom| {
+                NaiveDate::parse_from_str(date_str, "%Y-%m-%d")
+                    .ok()
+                    .map(|d| d.month() != dom)
+            })
+            .unwrap_or(false);
+        if is_padding_month && total_items < 3 {
+            return false;
+        }
+
+        true
+    });
 
     if menu_db.is_empty() {
         anyhow::bail!("Izgara matrisinden geçerli bir menü kaydı çıkarılamadı.");
@@ -357,14 +737,36 @@ mod tests {
         assert!(is_non_dish_header("Gramaj"));
         assert!(is_non_dish_header("PAZARTESİ"));
         assert!(is_non_dish_header("AL GÖTÜR MENÜ"));
+        assert!(is_non_dish_header("Al Gator Menu"));
+        assert!(is_non_dish_header("1 ve 2"));
+        assert!(is_non_dish_header("1 ve 3"));
+        assert!(is_non_dish_header("Merji"));
         assert!(!is_non_dish_header("Ezogelin Çorbası"));
         assert!(!is_non_dish_header("Patates Kroket 60g"));
+        assert!(!is_non_dish_header("Beyaz Peynir"));
+    }
+
+    #[test]
+    fn test_is_pure_portion_or_specifier() {
+        assert!(is_pure_portion_or_specifier("(1 adet l Boy Yumurta)"));
+        assert!(is_pure_portion_or_specifier("L Boy (1 adet)"));
+        assert!(is_pure_portion_or_specifier("120 g-20 g"));
+        assert!(is_pure_portion_or_specifier("25 g + 1 adet"));
+        assert!(!is_pure_portion_or_specifier("Patates Kroket 60g"));
+        assert!(!is_pure_portion_or_specifier("Kaşarlı Omlet"));
+    }
+
+    #[test]
+    fn test_should_merge_with_next_line() {
+        assert!(should_merge_with_next_line("Peynirli / Ispanaklı"));
+        assert!(should_merge_with_next_line("Çikolatalı Milföy"));
+        assert!(should_merge_with_next_line("Pişi +"));
+        assert!(!should_merge_with_next_line("Beyaz Peynir 40 g"));
     }
 
     #[test]
     fn test_assemble_grid_matrix_synthetic() {
         let cells = vec![
-            // Row 0: Date row
             CellOcrResult {
                 row_idx: 0,
                 col_idx: 0,
@@ -372,13 +774,13 @@ mod tests {
                 lines: vec!["21.09.2026".to_string()],
                 is_empty: false,
             },
-            // Row 1: Dishes
             CellOcrResult {
                 row_idx: 1,
                 col_idx: 0,
-                raw_text: "Haşlanmış Yumurta\nPatates Kroket 60g".to_string(),
+                raw_text: "Haşlanmış Yumurta\nL Boy (1 adet)\nPatates Kroket 60g".to_string(),
                 lines: vec![
                     "Haşlanmış Yumurta".to_string(),
+                    "L Boy (1 adet)".to_string(),
                     "Patates Kroket 60g".to_string(),
                 ],
                 is_empty: false,
@@ -397,17 +799,68 @@ mod tests {
             ParsedDocumentPayload::DailyMenu(db) => {
                 assert!(db.contains_key("2026-09-21"));
                 let day21 = db.get("2026-09-21").unwrap();
+                // "L Boy (1 adet)" portion Haşlanmış Yumurta'ya amount olarak bağlandı, bağımsız yemek olmadı!
                 assert_eq!(day21.normal.breakfast.len(), 2);
                 assert_eq!(
                     day21.normal.breakfast[0].alternatives[0].name,
                     "Haşlanmış Yumurta"
                 );
+                assert!(day21.normal.breakfast[0].alternatives[0].amount.is_some());
 
-                // Tuesday (2026-09-22) should be automatically inferred!
+                // Salı (2026-09-22) takvim kuralıyla otomatik türetildi
                 assert!(db.contains_key("2026-09-22"));
                 let day22 = db.get("2026-09-22").unwrap();
                 assert_eq!(day22.normal.breakfast.len(), 2);
                 assert_eq!(day22.normal.breakfast[0].alternatives[0].name, "Menemen");
+            }
+            _ => panic!("DailyMenu bekleniyordu"),
+        }
+    }
+
+    #[test]
+    fn test_assemble_grid_matrix_cross_cell_merge() {
+        let cells = vec![
+            CellOcrResult {
+                row_idx: 0,
+                col_idx: 0,
+                raw_text: "21.09.2026".to_string(),
+                lines: vec!["21.09.2026".to_string()],
+                is_empty: false,
+            },
+            CellOcrResult {
+                row_idx: 1,
+                col_idx: 0,
+                raw_text: "Peynirli / Ispanaklı".to_string(),
+                lines: vec!["Peynirli / Ispanaklı".to_string()],
+                is_empty: false,
+            },
+            CellOcrResult {
+                row_idx: 2,
+                col_idx: 0,
+                raw_text: "Börek (120 g)".to_string(),
+                lines: vec!["Börek (120 g)".to_string()],
+                is_empty: false,
+            },
+            CellOcrResult {
+                row_idx: 3,
+                col_idx: 0,
+                raw_text: "Beyaz Peynir (40 g)".to_string(),
+                lines: vec!["Beyaz Peynir (40 g)".to_string()],
+                is_empty: false,
+            },
+        ];
+
+        let payload = assemble_grid_matrix_to_payload(&cells, 4, 7, "corum_kahvalti.jpg").unwrap();
+        match payload {
+            ParsedDocumentPayload::DailyMenu(db) => {
+                let day21 = db.get("2026-09-21").unwrap();
+                // 3 yemek: Peynirli Börek / Ispanaklı Börek birleşmeli, Beyaz Peynir 2. yemek olmalı!
+                assert_eq!(day21.normal.breakfast.len(), 2);
+                let borek_item = &day21.normal.breakfast[0];
+                assert_eq!(borek_item.alternatives.len(), 2);
+                assert_eq!(borek_item.alternatives[0].name, "Peynirli Börek");
+                assert_eq!(borek_item.alternatives[1].name, "Ispanaklı Börek");
+                assert_eq!(borek_item.alternatives[0].amount.as_deref(), Some("120 g"));
             }
             _ => panic!("DailyMenu bekleniyordu"),
         }
