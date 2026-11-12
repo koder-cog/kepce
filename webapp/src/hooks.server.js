@@ -39,8 +39,8 @@ export async function handle({ event, resolve }) {
     }
   }
 
-  // Standalone Node / Preview ortamında /api ve /static isteklerini backend API'ye proxy'le
-  if (pathname.startsWith('/api/') || pathname.startsWith('/static/')) {
+  // Standalone Node / Preview ortamında /api/v1 ve /static isteklerini backend API'ye proxy'le
+  if (pathname.startsWith('/api/v1/') || pathname.startsWith('/static/')) {
     const apiInternal = process.env.API_INTERNAL || 'http://127.0.0.1:8000';
     const targetUrl = `${apiInternal}${pathname}${search}`;
     try {

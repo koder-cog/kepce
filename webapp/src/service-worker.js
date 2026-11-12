@@ -31,11 +31,7 @@ self.addEventListener('fetch', (event) => {
   if (!url.protocol.startsWith('http')) return;
 
   // API isteklerini, dinamik backend sorgularını ve kullanıcı medyalarını SW ele almaz
-  if (
-    url.pathname.startsWith('/api/') ||
-    url.pathname.includes('/api/v1/') ||
-    url.pathname.startsWith('/static/avatars/')
-  ) {
+  if (url.pathname.startsWith('/api/v1/') || url.pathname.startsWith('/static/avatars/')) {
     return;
   }
 

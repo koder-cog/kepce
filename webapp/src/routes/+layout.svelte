@@ -14,6 +14,8 @@
   import VerificationBanner from '$lib/components/ui/VerificationBanner.svelte';
   import { initScrollbar } from '$lib/dom/scrollbar.js';
   import { initTooltipManager } from '$lib/dom/tooltips.js';
+  import { initCodeSelection } from '$lib/dom/codeSelection.js';
+  import { initCodeBlockCopy } from '$lib/dom/codeBlockCopy.js';
   import { openMenuReportModal } from '$lib/components/features/moderation/report-modal.js';
   import ExternalLinkWarningModal from '$lib/components/features/auth/ExternalLinkWarningModal.svelte';
   import OfflineBanner from '$lib/components/ui/OfflineBanner.svelte';
@@ -255,12 +257,18 @@
 
   let updateCheckTimer;
   let unsubUpdated;
+  let cleanupCodeSelection;
+  let cleanupCodeCopy;
   onDestroy(() => {
     if (updateCheckTimer) clearInterval(updateCheckTimer);
     if (unsubUpdated) unsubUpdated();
+    if (cleanupCodeSelection) cleanupCodeSelection();
+    if (cleanupCodeCopy) cleanupCodeCopy();
   });
 
   onMount(async () => {
+    cleanupCodeSelection = initCodeSelection();
+    cleanupCodeCopy = initCodeBlockCopy();
     // SvelteKit updated store'unu initialize et
     unsubUpdated = updated.subscribe(() => {});
     updateCheckTimer = setInterval(
