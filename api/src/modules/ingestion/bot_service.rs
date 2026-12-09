@@ -52,7 +52,7 @@ impl BotService {
         directive: &str,
         context: &str,
     ) -> Result<String, BotError> {
-        // SA-6: API key URL query'sinde değil, header'da taşınır (log sızıntısı önlemi).
+        // API key URL query'sinde değil, header'da taşınır (log sızıntısı önlemi).
         let url = format!(
             "https://generativelanguage.googleapis.com/v1beta/models/{}:generateContent",
             model

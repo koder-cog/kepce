@@ -192,7 +192,7 @@ fn print_decision_preview(file_name: &str, db: &MenuDatabase, diag: &ParseDiagno
         | IngestOutcome::Permanent { reason }
         | IngestOutcome::Transient { reason } => {
             println!(
-                "       sebep: {} — {}",
+                "       sebep: {} - {}",
                 reason.as_str(),
                 reason_message(*reason, &parsed, &scope)
             );

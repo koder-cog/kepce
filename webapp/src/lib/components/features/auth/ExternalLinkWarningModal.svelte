@@ -18,7 +18,7 @@
       Şu anda Kepçe'den ayrılıyorsunuz ve aşağıdaki bağlantıya yönlendirileceksiniz. Devam etmek
       istediğinize emin misiniz?
     </p>
-    <div class="u-bg-sunken u-radius-lg u-break-all u-mt-md u-p-sm u-text-sm u-color-muted">
+    <div class="u-radius-lg u-break-all u-mt-md u-p-sm u-text-sm u-color-muted">
       {url}
     </div>
   {/snippet}

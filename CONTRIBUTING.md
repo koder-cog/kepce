@@ -49,7 +49,7 @@ Kepçe'ye katkıda bulunmak istediğiniz için teşekkür ederiz! Açık kaynakl
 3. PR açmadan önce testlerin geçtiğinden emin olun:
    ```bash
    # Tüm kontrolleri (Clippy, Rust testleri, svelte-check, vitest, SSR smoke) tek seferde çalıştırmak için:
-   bash scripts/ci-local.sh
+   bash ops/scripts/deploy/ci_local.sh
 
    # Veya ayrı ayrı:
    cargo test --workspace

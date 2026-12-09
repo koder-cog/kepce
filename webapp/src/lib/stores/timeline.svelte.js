@@ -76,7 +76,7 @@ export function createTimelineStore() {
     ];
   });
   // #21: Şehir çölyak desteklese bile o ay çölyak menüsü yoksa
-  // selector gizlenir. Görev #26: Probu sonucu henüz bilinmiyorsa (undefined)
+  // selector gizlenir. Probu sonucu henüz bilinmiyorsa (undefined)
   // yanlış pozitif (layout shift) olmaması için gizli tutulur.
   let isDietVisible = $derived(cityHasCeliac && viewMonthHasCeliac === true);
   let daysInMonth = $derived(new Date(viewYear, viewMonth + 1, 0).getDate());

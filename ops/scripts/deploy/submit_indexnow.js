@@ -7,7 +7,7 @@
  * DuckDuckGo'ya tek komutla bildirir.
  *
  * Kullanım:
- *   node scripts/submit_indexnow.js [--dry-run] [--endpoint=URL]
+ *   node ops/scripts/deploy/submit_indexnow.js [--dry-run] [--endpoint=URL]
  */
 
 const INDEXNOW_KEY = process.env.INDEXNOW_KEY || '2a72faa3a595fc8f63e5754ec96aa8d0';

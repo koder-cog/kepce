@@ -482,7 +482,7 @@ fn fastmenu_max_per_cycle() -> usize {
 }
 
 /// Bu turda yeni INSERT edilen menülerin (city_id, serve_date) kaydı.
-/// IndexNow otomasyonu (Faz 1.6) döngü sonunda bu kaydı kanonik
+/// IndexNow otomasyonu döngü sonunda bu kaydı kanonik
 /// /{sehir}/{tarih} gün URL'lerine çevirip bildirir. Upsert'in tüm
 /// çağıranları (scraper + fallback + gap-fill) buradan otomatik geçer.
 static INSERTED_MENUS: OnceLock<Mutex<HashSet<(i32, NaiveDate)>>> = OnceLock::new();
@@ -1369,7 +1369,7 @@ async fn fetch_and_save(
     Ok(Some(count))
 }
 
-// GÜVENLİK NOTU (SA-15): "kepce-kullanici" kaynağı `upsert_menu` içinde otomatik
+// GÜVENLİK NOTU: "kepce-kullanici" kaynağı `upsert_menu` içinde otomatik
 // APPROVED yapılır ve önceliği kykyemek'ten yüksektir. Bu kaynak türü YALNIZCA
 // operatörün lokal drop-zone klasöründen (file_ingest) gelmelidir. Kullanıcı
 // kaynaklı API akışları (ingestion) bu fonksiyona bağlanırsa otomatik onay

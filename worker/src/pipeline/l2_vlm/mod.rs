@@ -593,7 +593,7 @@ pub fn llm_available(gemini_api_key: Option<&str>) -> bool {
 ///
 /// Boş menü "başarı" sayılırsa dosya vault'a taşınır ve veri sessizce
 /// kaybolur; bu yüzden 0 gün dönen sonuç hata olarak ele alınır.
-/// İkinci değer, `date_raw` çapraz doğrulama uyuşmazlıklarını taşır (Faz 3.4).
+/// İkinci değer, `date_raw` çapraz doğrulama uyuşmazlıklarını taşır.
 #[allow(dead_code)]
 fn parse_and_finalize(text: &str, file_name_hint: &str) -> Result<(MenuDatabase, Vec<String>)> {
     let (payload, mismatches) = parse_and_finalize_polymorphic(text, file_name_hint)?;

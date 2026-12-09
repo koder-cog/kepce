@@ -1,6 +1,6 @@
 name: Bağımlılık Audit
 
-# Faz 1 (1.4): haftalık bağımlılık güvenlik taraması.
+# Haftalık bağımlılık güvenlik taraması.
 # Başarısızlıkta Actions sekmesinde kırmızı işaret yeterlidir
 # (bildirim entegrasyonu yok). Manuel tetikleme de mümkündür.
 on:

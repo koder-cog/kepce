@@ -79,9 +79,6 @@ WEB_DEV_PORT="${WEB_DEV_PORT:-5173}"
 WEB_PREVIEW_PORT="${WEB_PREVIEW_PORT:-4173}"
 
 DB_CONTAINER="kepce-db"
-SEARXNG_CONTAINER="kepce-searxng"
-SEARXNG_PORT="${SEARXNG_PORT:-8080}"
-SEARXNG_DIR="${SEARXNG_CONFIG_DIR:-config/searxng}"
 
 BACKUP_DIR="${BACKUP_DIR:-backups}"
 
@@ -208,103 +205,8 @@ container_exists() {
 }
 
 # ==============================================================================
-# 1. SERVİS YÖNETİM FONKSİYONLARI (DB, SEARXNG, API, WORKER, WEB)
+# 1. SERVİS YÖNETİM FONKSİYONLARI (DB, API, WORKER, WEB)
 # ==============================================================================
-
-# --- SEARXNG ---
-generate_searxng_config() {
-    mkdir -p "$ROOT_DIR/$SEARXNG_DIR"
-    log_info "Varsayılan SearXNG settings.yml oluşturuluyor ($SEARXNG_DIR/settings.yml)..."
-    cat << 'EOF' > "$ROOT_DIR/$SEARXNG_DIR/settings.yml"
-use_default_settings: true
-general:
-  debug: false
-  instance_name: "Kepçe Ara"
-server:
-  port: 8080
-  bind_address: "0.0.0.0"
-  secret_key: "kepce_searxng_secret_development_key_1234567890"
-  image_proxy: true
-search:
-  safe_search: 0
-  autocomplete: "duckduckgo"
-  autocomplete_min: 2
-  default_lang: "auto"
-  request_timeout: 5.0
-  formats:
-    - html
-    - json
-outgoing:
-  request_timeout: 5.0
-  max_request_timeout: 8.0
-  pool_connections: 100
-  pool_maxsize: 20
-  enable_http2: true
-engines:
-  - name: duckduckgo
-    engine: duckduckgo
-    shortcut: ddg
-    disabled: false
-    weight: 2
-  - name: brave
-    engine: brave
-    shortcut: br
-    disabled: false
-    weight: 2
-  - name: google
-    engine: google
-    shortcut: g
-    disabled: false
-    weight: 1
-  - name: bing
-    engine: bing
-    shortcut: b
-    disabled: false
-    weight: 1
-  - name: qwant
-    engine: qwant
-    shortcut: qw
-    disabled: false
-    weight: 1
-  - name: wikipedia
-    engine: wikipedia
-    shortcut: w
-    disabled: false
-    weight: 1
-EOF
-}
-
-start_searxng() {
-    log_step "SearXNG Başlatılıyor ($SEARXNG_CONTAINER - Port: $SEARXNG_PORT)..."
-    if is_container_running "$SEARXNG_CONTAINER"; then
-        log_warn "SearXNG zaten çalışıyor."
-    else
-        mkdir -p "$ROOT_DIR/$SEARXNG_DIR"
-        if [ ! -f "$ROOT_DIR/$SEARXNG_DIR/settings.yml" ]; then
-            generate_searxng_config
-        fi
-
-        if container_exists "$SEARXNG_CONTAINER"; then
-            "$CONTAINER_ENGINE" start "$SEARXNG_CONTAINER" >/dev/null
-        else
-            "$CONTAINER_ENGINE" run --name "$SEARXNG_CONTAINER" \
-                -p "$SEARXNG_PORT:8080" \
-                -v "$ROOT_DIR/$SEARXNG_DIR:/etc/searxng:Z" \
-                -d docker.io/searxng/searxng:latest >/dev/null
-        fi
-        log_ok "SearXNG başlatıldı: http://localhost:$SEARXNG_PORT"
-    fi
-}
-
-stop_searxng() {
-    log_step "SearXNG Durduruluyor ($SEARXNG_CONTAINER)..."
-    if is_container_running "$SEARXNG_CONTAINER"; then
-        "$CONTAINER_ENGINE" stop "$SEARXNG_CONTAINER" >/dev/null
-        log_ok "SearXNG durduruldu."
-    else
-        log_warn "SearXNG zaten çalışmıyor."
-    fi
-}
 
 # --- DATABASE (PostgreSQL) ---
 start_db() {
@@ -501,24 +403,15 @@ ensure_web_deps() {
 }
 
 start_web() {
-    log_step "Webapp Production Derlemesi (Nginx) Başlatılıyor..."
+    log_step "Webapp Production Derlemesi Başlatılıyor..."
     ensure_web_deps || return 1
 
     if ! (cd "$ROOT_DIR/$WEB_DIR" && npm run build); then
-        log_err "Webapp build hatası! Deploy iptal edildi."
+        log_err "Webapp build hatası! İşlem iptal edildi."
         return 1
     fi
 
-    log_info "Build başarılı. Nginx yapılandırması test ediliyor..."
-    if ! sudo nginx -t; then
-        log_err "Nginx yapılandırma hatası! Reload iptal edildi."
-        return 1
-    fi
-    if ! sudo systemctl reload nginx; then
-        log_err "Nginx reload hatası! Nginx servisinin aktif (running) olduğundan emin olun."
-        return 1
-    fi
-    log_ok "Webapp production'a alındı (Nginx reload tamamlandı)."
+    log_ok "Webapp production build tamamlandı (SSR önizleme için 'web-preview' kullanın)."
 }
 
 start_web_dev() {
@@ -701,12 +594,8 @@ status() {
         echo -e "  Worker   : ${BOLD_RED}STOPPED${NC}"
     fi
 
-    # 3. Web (Dev / Preview) & Nginx
+    # 3. Web (Dev / Preview)
     local web_pid_file="$ROOT_DIR/$WEB_DIR/$WEB_PID_FILE"
-    local nginx_state=""
-    if command -v systemctl >/dev/null 2>&1 && systemctl is-active --quiet nginx 2>/dev/null; then
-        nginx_state=" | ${GREEN}Nginx: AKTİF${NC}"
-    fi
     if [ -f "$web_pid_file" ] && kill -0 "$(cat "$web_pid_file")" 2>/dev/null; then
         local webpid
         webpid=$(cat "$web_pid_file")
@@ -715,19 +604,12 @@ status() {
         local webmode="Node/Vite"
         is_port_open "$WEB_DEV_PORT" && webmode="DEV :$WEB_DEV_PORT"
         is_port_open "$WEB_PREVIEW_PORT" && webmode="PREVIEW :$WEB_PREVIEW_PORT"
-        echo -e "  Web      : ${BOLD_GREEN}RUNNING${NC} (PID: $webpid, $webmode)${nginx_state} ${GRAY}($webstats)${NC}"
+        echo -e "  Web      : ${BOLD_GREEN}RUNNING${NC} (PID: $webpid, $webmode) ${GRAY}($webstats)${NC}"
     else
-        echo -e "  Web      : ${BOLD_RED}STOPPED${NC} (Dev/Preview kapalı)${nginx_state}"
+        echo -e "  Web      : ${BOLD_RED}STOPPED${NC} (Dev/Preview kapalı)"
     fi
 
-    # 4. SearXNG
-    if is_container_running "$SEARXNG_CONTAINER"; then
-        echo -e "  SearXNG  : ${BOLD_GREEN}RUNNING${NC} ($SEARXNG_CONTAINER, Port: $SEARXNG_PORT)"
-    else
-        echo -e "  SearXNG  : ${BOLD_RED}STOPPED${NC}"
-    fi
-
-    # 5. DB
+    # 4. DB
     if is_container_running "$DB_CONTAINER"; then
         local db_ready="${YELLOW}BAĞLANTI BEKLENİYOR${NC}"
         if "$CONTAINER_ENGINE" exec "$DB_CONTAINER" pg_isready -U "${POSTGRES_USER:-kepce_admin}" -d "${POSTGRES_DB:-kepce}" >/dev/null 2>&1; then
@@ -787,17 +669,9 @@ show_logs() {
             log_info "Webapp logları izleniyor ($WEB_DIR/$WEB_LOG) - Çıkış: Ctrl+C"
             tail -n "$lines" -f "$ROOT_DIR/$WEB_DIR/$WEB_LOG"
             ;;
-        searxng)
-            log_info "SearXNG container logları izleniyor ($SEARXNG_CONTAINER) - Çıkış: Ctrl+C"
-            "$CONTAINER_ENGINE" logs -f --tail "$lines" "$SEARXNG_CONTAINER"
-            ;;
         db)
             log_info "PostgreSQL container logları izleniyor ($DB_CONTAINER) - Çıkış: Ctrl+C"
             "$CONTAINER_ENGINE" logs -f --tail "$lines" "$DB_CONTAINER"
-            ;;
-        nginx)
-            log_info "Nginx logları izleniyor (/var/log/nginx/*) - Çıkış: Ctrl+C"
-            sudo tail -n "$lines" -f /var/log/nginx/error.log /var/log/nginx/access.log
             ;;
         all)
             log_info "Tüm uygulama logları (API + Worker + Web) aynı anda izleniyor - Çıkış: Ctrl+C"
@@ -811,7 +685,7 @@ show_logs() {
             log_ok "API, Worker ve Web log dosyalarının içeriği temizlendi."
             ;;
         *)
-            echo -e "${YELLOW}Kullanım:${NC} $0 logs {api|worker|web|searxng|db|nginx|all|clean} [--errors]"
+            echo -e "${YELLOW}Kullanım:${NC} $0 logs {api|worker|web|db|all|clean} [--errors]"
             ;;
     esac
 }
@@ -912,7 +786,7 @@ system_doctor() {
     echo -e "  • Sistem Mimarisi : ${WHITE}$arch${NC} (Glibc: ${glibc_ver:-Bilinmiyor})"
 
     # 2. Gerekli Araçlar
-    local tools=("$CONTAINER_ENGINE" "cargo" "rustc" "node" "npm" "nginx" "curl" "fuser")
+    local tools=("$CONTAINER_ENGINE" "cargo" "rustc" "node" "npm" "curl" "fuser")
     for t in "${tools[@]}"; do
         if command -v "$t" >/dev/null 2>&1; then
             local ver
@@ -982,9 +856,6 @@ init_env_wizard() {
     read -r -p "PostgreSQL Veritabanı Adı [kepce]: " in_db
     in_db="${in_db:-kepce}"
 
-    read -r -p "SearXNG Portu [8080]: " in_sx_port
-    in_sx_port="${in_sx_port:-8080}"
-
     cat << EOF > "$target_env"
 # Kepçe Sistem Ortam Değişkenleri (Oluşturulma: $(date))
 POSTGRES_USER=${in_user}
@@ -997,9 +868,6 @@ KEPCE_SECRET_KEY=${rand_secret}
 KEPCE_CORS_ORIGIN=http://localhost:5173
 COOKIE_SECURE=false
 RUST_LOG=info
-
-SEARXNG_PORT=${in_sx_port}
-SEARXNG_URL=http://127.0.0.1:${in_sx_port}
 EOF
     chmod 600 "$target_env"
     load_env
@@ -1015,7 +883,7 @@ interactive_wizard() {
         print_banner
         status
         echo -e "${BOLD_CYAN}  [ SERVİS KONTROLÜ ]                    [ WEB & ÖNYÜZ MODLARI ]${NC}"
-        echo -e "   ${WHITE}1)${NC} Tüm Sistemi Başlat (Prod)           ${WHITE}10)${NC} Web Production Deploy (Build + Nginx)"
+        echo -e "   ${WHITE}1)${NC} Tüm Sistemi Başlat (Prod)           ${WHITE}10)${NC} Web Production Build (Vite)"
         echo -e "   ${WHITE}2)${NC} Tüm Sistemi Başlat (Geliştirici)    ${WHITE}11)${NC} Web Dev Sunucusu Başlat (Port $WEB_DEV_PORT)"
         echo -e "   ${WHITE}3)${NC} Tüm Sistemi Durdur                  ${WHITE}12)${NC} Web Preview SSR Başlat (Port $WEB_PREVIEW_PORT)"
         echo -e "   ${WHITE}4)${NC} Tüm Sistemi Yeniden Başlat          ${WHITE}13)${NC} Web Sunucusunu Durdur"
@@ -1030,18 +898,18 @@ interactive_wizard() {
         echo -e "${BOLD_CYAN}  [ VERİTABANI & YEDEKLEME ]             [ SİSTEM & BAKIM ]${NC}"
         echo -e "   ${WHITE}17)${NC} PostgreSQL Kabuğu Aç (psql)        ${WHITE}22)${NC} Sistem Doktoru (Doctor)"
         echo -e "   ${WHITE}18)${NC} Veritabanı Tablo/Boyut Analizi     ${WHITE}23)${NC} .env Yapılandırma Sihirbazı (Init)"
-        echo -e "   ${WHITE}19)${NC} Veritabanı Yedeği Al (Backup)      ${WHITE}24)${NC} SearXNG Ayarlarını Sıfırla"
-        echo -e "   ${WHITE}20)${NC} Ingest Yedeği Al (Ingest-Backup)   ${WHITE}0)${NC}  ${BOLD_RED}Çıkış${NC}"
+        echo -e "   ${WHITE}19)${NC} Veritabanı Yedeği Al (Backup)      ${WHITE}0)${NC}  ${BOLD_RED}Çıkış${NC}"
+        echo -e "   ${WHITE}20)${NC} Ingest Yedeği Al (Ingest-Backup)"
         echo -e "   ${WHITE}21)${NC} Yedekten Geri Yükle (Restore)"
         echo -e "${GRAY}──────────────────────────────────────────────────────────────────────────────${NC}"
-        read -r -p "$(echo -e "${BOLD_GREEN}Seçiminiz [0-24]: ${NC}")" choice
+        read -r -p "$(echo -e "${BOLD_GREEN}Seçiminiz [0-23]: ${NC}")" choice
 
         case "$choice" in
-            1)  start_db; start_searxng; start_api; start_worker; start_web; pause_key ;;
-            2)  start_db; start_searxng; start_api; start_worker; start_web_dev; pause_key ;;
-            3)  stop_api; stop_worker; stop_web; stop_searxng; stop_db; pause_key ;;
-            4)  stop_api; stop_worker; stop_web; stop_searxng; stop_db
-                start_db; start_searxng; start_api; start_worker; start_web; pause_key ;;
+            1)  start_db; start_api; start_worker; start_web; pause_key ;;
+            2)  start_db; start_api; start_worker; start_web_dev; pause_key ;;
+            3)  stop_api; stop_worker; stop_web; stop_db; pause_key ;;
+            4)  stop_api; stop_worker; stop_web; stop_db
+                start_db; start_api; start_worker; start_web; pause_key ;;
             5)  submenu_single_service ;;
             6)  watch_status ;;
             7)  submenu_logs ;;
@@ -1061,7 +929,6 @@ interactive_wizard() {
             21) run_restore; pause_key ;;
             22) system_doctor; pause_key ;;
             23) init_env_wizard; pause_key ;;
-            24) generate_searxng_config; stop_searxng; start_searxng; pause_key ;;
             0|q|Q) echo -e "${GREEN}İyi çalışmalar!${NC}"; exit 0 ;;
             *) log_warn "Geçersiz seçim: $choice"; sleep 1 ;;
         esac
@@ -1070,8 +937,8 @@ interactive_wizard() {
 
 submenu_single_service() {
     echo ""
-    echo -e "${BOLD_CYAN}Servis Seçin:${NC} 1) API  2) Worker  3) DB (Postgres)  4) SearXNG  5) Web  0) Geri"
-    read -r -p "Servis [0-5]: " srv_c
+    echo -e "${BOLD_CYAN}Servis Seçin:${NC} 1) API  2) Worker  3) DB (Postgres)  4) Web  0) Geri"
+    read -r -p "Servis [0-4]: " srv_c
     [ "$srv_c" = "0" ] || [ -z "$srv_c" ] && return 0
 
     echo -e "${BOLD_CYAN}İşlem Seçin:${NC} 1) Başlat (Start)  2) Durdur (Stop)  3) Yeniden Başlat (Restart)  4) Hızlı Başlat (--no-build)"
@@ -1089,12 +956,9 @@ submenu_single_service() {
         3:1) start_db ;;
         3:2) stop_db ;;
         3:3) stop_db; start_db ;;
-        4:1) start_searxng ;;
-        4:2) stop_searxng ;;
-        4:3) stop_searxng; start_searxng ;;
-        5:1) start_web ;;
-        5:2) stop_web ;;
-        5:3) stop_web; start_web ;;
+        4:1) start_web ;;
+        4:2) stop_web ;;
+        4:3) stop_web; start_web ;;
         *) log_warn "Geçersiz seçim." ;;
     esac
     pause_key
@@ -1102,17 +966,15 @@ submenu_single_service() {
 
 submenu_logs() {
     echo ""
-    echo -e "${BOLD_CYAN}İzlenecek Log:${NC} 1) API  2) Worker  3) Web  4) SearXNG  5) DB  6) Nginx  7) Tümü (All)  0) Geri"
-    read -r -p "Log Seçimi [0-7]: " log_c
+    echo -e "${BOLD_CYAN}İzlenecek Log:${NC} 1) API  2) Worker  3) Web  4) DB  5) Tümü (All)  0) Geri"
+    read -r -p "Log Seçimi [0-5]: " log_c
     trap 'return 0' INT
     case "$log_c" in
         1) show_logs api ;;
         2) show_logs worker ;;
         3) show_logs web ;;
-        4) show_logs searxng ;;
-        5) show_logs db ;;
-        6) show_logs nginx ;;
-        7) show_logs all ;;
+        4) show_logs db ;;
+        5) show_logs all ;;
         *) return 0 ;;
     esac
 }
@@ -1128,14 +990,14 @@ ${BOLD_CYAN}KULLANIM:${NC}
   $0 <komut> [hedef] [seçenekler]       Doğrudan CLI komutunu çalıştırır
 
 ${BOLD_CYAN}SERVİS KOMUTLARI:${NC}
-  start   {api|worker|web|web-dev|web-preview|searxng|db|all|all-dev} [--no-build]
-  stop    {api|worker|web|web-dev|web-preview|searxng|db|all}
-  restart {api|worker|web|web-dev|web-preview|searxng|db|all|all-dev} [--no-build]
+  start   {api|worker|web|web-dev|web-preview|db|all|all-dev} [--no-build]
+  stop    {api|worker|web|web-dev|web-preview|db|all}
+  restart {api|worker|web|web-dev|web-preview|db|all|all-dev} [--no-build]
 
 ${BOLD_CYAN}İZLEME VE LOG KOMUTLARI:${NC}
   status                                Tüm servislerin PID, RAM, CPU ve Port durumunu gösterir
   watch                                 Canlı yenilenen (2sn) durum ve log paneli açar
-  logs    {api|worker|web|searxng|db|nginx|all|clean} [--errors]
+  logs    {api|worker|web|db|all|clean} [--errors]
 
 ${BOLD_CYAN}DERLEME VE DAĞITIM KOMUTLARI:${NC}
   build   {api|worker|web|arm64|all|clean}
@@ -1185,11 +1047,10 @@ case "$COMMAND" in
             web)         start_web ;;
             web-dev)     start_web_dev ;;
             web-preview) start_web_preview ;;
-            searxng)     start_searxng ;;
             db)          start_db ;;
-            all|"")      start_db; start_searxng; start_api "$EXTRA_FLAG"; start_worker "$EXTRA_FLAG"; start_web ;;
-            all-dev)     start_db; start_searxng; start_api "$EXTRA_FLAG"; start_worker "$EXTRA_FLAG"; start_web_dev ;;
-            *)           log_err "Kullanım: $0 start {api|worker|web|web-dev|web-preview|searxng|db|all|all-dev} [--no-build]"; exit 1 ;;
+            all|"")      start_db; start_api "$EXTRA_FLAG"; start_worker "$EXTRA_FLAG"; start_web ;;
+            all-dev)     start_db; start_api "$EXTRA_FLAG"; start_worker "$EXTRA_FLAG"; start_web_dev ;;
+            *)           log_err "Kullanım: $0 start {api|worker|web|web-dev|web-preview|db|all|all-dev} [--no-build]"; exit 1 ;;
         esac
         ;;
     stop)
@@ -1197,10 +1058,9 @@ case "$COMMAND" in
             api)                 stop_api ;;
             worker)              stop_worker ;;
             web|web-dev|web-preview) stop_web ;;
-            searxng)             stop_searxng ;;
             db)                  stop_db ;;
-            all|"")              stop_api; stop_worker; stop_web; stop_searxng; stop_db ;;
-            *)                   log_err "Kullanım: $0 stop {api|worker|web|web-dev|web-preview|searxng|db|all}"; exit 1 ;;
+            all|"")              stop_api; stop_worker; stop_web; stop_db ;;
+            *)                   log_err "Kullanım: $0 stop {api|worker|web|web-dev|web-preview|db|all}"; exit 1 ;;
         esac
         ;;
     restart)
@@ -1210,13 +1070,12 @@ case "$COMMAND" in
             web)         stop_web; start_web ;;
             web-dev)     stop_web; start_web_dev ;;
             web-preview) stop_web; start_web_preview ;;
-            searxng)     stop_searxng; start_searxng ;;
             db)          stop_db; start_db ;;
-            all|"")      stop_api; stop_worker; stop_web; stop_searxng; stop_db
-                         start_db; start_searxng; start_api "$EXTRA_FLAG"; start_worker "$EXTRA_FLAG"; start_web ;;
-            all-dev)     stop_api; stop_worker; stop_web; stop_searxng; stop_db
-                         start_db; start_searxng; start_api "$EXTRA_FLAG"; start_worker "$EXTRA_FLAG"; start_web_dev ;;
-            *)           log_err "Kullanım: $0 restart {api|worker|web|web-dev|web-preview|searxng|db|all|all-dev} [--no-build]"; exit 1 ;;
+            all|"")      stop_api; stop_worker; stop_web; stop_db
+                         start_db; start_api "$EXTRA_FLAG"; start_worker "$EXTRA_FLAG"; start_web ;;
+            all-dev)     stop_api; stop_worker; stop_web; stop_db
+                         start_db; start_api "$EXTRA_FLAG"; start_worker "$EXTRA_FLAG"; start_web_dev ;;
+            *)           log_err "Kullanım: $0 restart {api|worker|web|web-dev|web-preview|db|all|all-dev} [--no-build]"; exit 1 ;;
         esac
         ;;
     status)

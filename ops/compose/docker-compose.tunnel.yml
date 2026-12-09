@@ -1,9 +1,10 @@
-# Cloudflare Tunnel (cloudflared) — origin'i dünyaya kapatıp tüm trafiği
+# Cloudflare Tunnel (cloudflared) - origin'i dünyaya kapatıp tüm trafiği
 # tünel üzerinden yayınlar. Varsayılan olarak BAŞLATILMAZ (compose profile: tunnel).
 #
 # Etkinleştirmek için (operatör, tünel token'ı .env'de tanımlıyken):
-#   docker compose -f docker-compose.yml -f docker-compose.prod.yml \
-#     -f docker-compose.tunnel.yml --profile tunnel up -d cloudflared
+#   docker compose -p kepce --env-file .env -f ops/compose/docker-compose.yml \
+#     -f ops/compose/docker-compose.prod.yml -f ops/compose/docker-compose.tunnel.yml \
+#     --profile tunnel up -d cloudflared
 #
 # Tünel ingress'i Cloudflare panelinden yönetilir (token tabanlı uzak yapılandırma).
 # Public hostname'lerin "service" alanı Caddy'ye işaret etmelidir:

@@ -58,7 +58,7 @@ impl CommentService {
         }
 
         // 2. Tabldot (Yemek) Kontrolü
-        // SA-12: is_tabldot is now passed from the frontend explicitly
+        // is_tabldot is now passed from the frontend explicitly
         let is_tabldot = dto.is_tabldot.unwrap_or(false);
         if let Some(d_id) = dto.dish_id {
             // Önce yemeğin sistemde var olduğunu doğrula
@@ -119,7 +119,7 @@ impl CommentService {
                 }
             }
 
-            // SA-10: Yanıt zinciri derinlik sınırı. Sınırsız derinlik, okuma
+            // Yanıt zinciri derinlik sınırı. Sınırsız derinlik, okuma
             // sırasında özyinelemeli `build_tree`'de stack-overflow DoS'una yol
             // açıyordu. Zincirde yukarı doğru en fazla MAX_REPLY_DEPTH adım çıkılır.
             const MAX_REPLY_DEPTH: usize = 10;

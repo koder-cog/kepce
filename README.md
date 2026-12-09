@@ -97,7 +97,7 @@ curl -s "https://kepce.org/api/v1/menus?city=istanbul&date=today"
 ```
 </details>
 
-Kota sınırları, filtreleme parametreleri ve yetkilendirme detayları için [REST API Referansı](docs/API.md) sayfasını inceleyebilirsiniz.
+Kota sınırları, filtreleme parametreleri ve yetkilendirme detayları için [REST API Referansı](docs/api/README.md) sayfasını inceleyebilirsiniz.
 
 ## Ekran Görüntüleri
 
@@ -116,8 +116,8 @@ Kota sınırları, filtreleme parametreleri ve yetkilendirme detayları için [R
 
 ## Dokümantasyon
 
-- [Sistem Mimarisi ve Veri Akışı](docs/ARCHITECTURE.md)
-- [REST API Referansı](docs/API.md)
+- [Sistem Mimarisi ve Veri Akışı](docs/architecture/ARCHITECTURE.md)
+- [REST API Referansı](docs/api/README.md)
 - [Katkıda Bulunma Rehberi](CONTRIBUTING.md)
 - [Güvenlik Politikası](SECURITY.md)
 - [Topluluk Kuralları](CODE_OF_CONDUCT.md)
@@ -153,10 +153,10 @@ cp .env.example .env
 ### 2. Konteynerli Dağıtım
 ```bash
 # Konteynerleri derle ve arka planda çalıştır
-docker compose up -d --build
+docker compose -p kepce --env-file .env -f ops/compose/docker-compose.yml -f ops/compose/docker-compose.prod.yml up -d --build
 
 # Konteyner loglarını takip et
-docker compose logs -f
+docker compose -p kepce --env-file .env -f ops/compose/docker-compose.yml -f ops/compose/docker-compose.prod.yml logs -f
 ```
 
 ## Katkıda Bulunma

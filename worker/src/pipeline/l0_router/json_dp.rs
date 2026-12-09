@@ -68,7 +68,7 @@ pub struct IngestDayJson {
     pub date: String,
     /// Belgede YAZILI HAM tarih (örn. `01.04.2026`). LLM'in ISO çıktısı bu
     /// alanla deterministik olarak çapraz doğrulanır; tarih yorumu LLM'e
-    /// bırakılmaz (Faz 3.4).
+    /// bırakılmaz.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub date_raw: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -158,7 +158,7 @@ pub fn parse_json_str(content: &str, file_name_hint: &str) -> Result<MenuDatabas
     parse_json_str_with_diagnostics(content, file_name_hint).map(|(db, _)| db)
 }
 
-/// `parse_json_str` + LLM `date_raw` çapraz doğrulaması (Faz 3.4).
+/// `parse_json_str` + LLM `date_raw` çapraz doğrulaması.
 ///
 /// Dönen vektör, LLM'in ISO tarihi ile ham yazılı tarihin deterministik
 /// (DMY, Türkiye standardı) çözümünün UYUŞMADIĞI günlerin açıklamalarını taşır.
@@ -184,7 +184,7 @@ pub fn parse_json_str_with_diagnostics(
             }
         };
 
-        // Faz 3.4: ham yazılı tarihi deterministik motorla yeniden çöz ve
+        // Ham yazılı tarihi deterministik motorla yeniden çöz ve
         // LLM'in ISO çıktısıyla karşılaştır.
         if let Some(raw) = day
             .date_raw

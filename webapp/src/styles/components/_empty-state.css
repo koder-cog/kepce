@@ -86,7 +86,7 @@
     justify-content: center;
   }
 
-  /* Görev #19: Kompakt varyant - içeriksiz öğün/bot kartları gibi
+  /* Kompakt varyant - içeriksiz öğün/bot kartları gibi
      satır-içi durumlarda tam boyut empty-state yerine kullanılır.
      translateY(0): satır-içi kullanımda giriş animasyonunun dikey
      sıçraması istenmez; element akışta sabit durur. */

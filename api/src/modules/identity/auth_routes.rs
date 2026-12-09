@@ -290,7 +290,7 @@ async fn refresh(
         .map_err(|e| AppError::Internal(e.to_string()))?
         .ok_or_else(|| AppError::Unauthorized("Kullanıcı bulunamadı.".to_string()))?;
 
-    // SA-3: Banlanan/askıya alınan kullanıcı refresh token ile yeni access token üretemez
+    // Banlanan/askıya alınan kullanıcı refresh token ile yeni access token üretemez
     if user.account_status != shared::entities::sea_orm_active_enums::AccountStatusEnum::Active {
         return Err(AppError::Forbidden(
             "Hesabınız askıya alınmış veya yasaklanmış.".to_string(),
@@ -382,7 +382,7 @@ async fn logout(
     State(config): State<std::sync::Arc<Config>>,
     req_headers: HeaderMap,
 ) -> Result<(HeaderMap, Json<serde_json::Value>), AppError> {
-    // SA-4: Logout artık sadece ilgili cihazdaki (tarayıcıdaki) oturumu siler.
+    // Logout artık sadece ilgili cihazdaki (tarayıcıdaki) oturumu siler.
     // Diğer cihazlardaki oturumlar (farklı jti'ler) açık kalmaya devam eder.
     if let Some(refresh_token) = req_headers
         .get(axum::http::header::COOKIE)
@@ -484,7 +484,7 @@ async fn delete_me(
     user: AuthenticatedUser,
     ValidatedJson(payload): ValidatedJson<crate::modules::identity::dto::DeleteAccountDto>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    // SA-12: Hesap silme step-up auth ister - mevcut şifre doğrulanmadan silme yapılmaz.
+    // Hesap silme step-up auth ister - mevcut şifre doğrulanmadan silme yapılmaz.
     let db_user = Users::find_by_id(user.id)
         .one(&db)
         .await

@@ -10,7 +10,6 @@ env:
   CARGO_TERM_COLOR: always
   DATABASE_URL: postgresql://kepce_admin:SIFRE@localhost:5432/kepce
   KEPCE_SECRET_KEY: test-secret-key-at-least-thirty-two-characters-long
-  KEPCE_PII_SECRET_KEY: test-pii-secret-key-for-database-encryption
 
 jobs:
   backend-test:

@@ -19,7 +19,7 @@ graph TD
 
 1. `api` (Rust / Axum):
    - REST API uç noktalarını sunar.
-   - Kimlik doğrulama (JWT ve Magic Link), oylama ve yorum işlerini yönetir.
+   - Kimlik doğrulama (JWT), oylama ve yorum işlerini yönetir.
    - Şehre ve tarihe göre resmî fiyat/porsiyon hesaplamalarını yapar.
    - Hız sınırlama (Rate Limiting) ve önbellek başlıklarını yönetir.
 
@@ -29,7 +29,7 @@ graph TD
    - Eksik veya kopya verileri temizler.
 
 3. `webapp` (SvelteKit):
-   - Kullanıcıların menüleri incelediği, arama ve filtreleme yaptığı mobil uyumlu web ara yüzü.
+   - Kullanıcıların menüleri incelediği, oyladığı ve yorumladığı mobil uyumlu web ara yüzü.
 
 4. `db` (PostgreSQL):
    - Şehir, menü, yemek, fiyat tarifesi ve kullanıcı verilerini saklayan ilişkisel veri tabanı.

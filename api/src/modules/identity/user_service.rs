@@ -782,7 +782,7 @@ impl UserService {
 
             user_model.password_hash = Set(hashed_password);
 
-            // SA-4: Şifre değişiminde tüm mevcut oturumları (refresh token'ları) geçersiz kıl
+            // Şifre değişiminde tüm mevcut oturumları (refresh token'ları) geçersiz kıl
             user_model.token_version = Set(user.token_version + 1);
             let _ = shared::entities::prelude::UserSessions::delete_many()
                 .filter(shared::entities::user_sessions::Column::UserId.eq(user_id))

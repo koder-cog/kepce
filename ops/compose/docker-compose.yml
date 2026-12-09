@@ -5,7 +5,7 @@ services:
       dockerfile: Dockerfile
     container_name: kepce-db
     environment:
-      # SA-1: Secret'lar için varsayılan (fallback) değer YOK - env eksikse compose
+      # Secret'lar için varsayılan (fallback) değer YOK - env eksikse compose
       # başlamaz. Public repodaki bilinen şifrelerle sessizce ayağa kalkma riski kaldırıldı.
       POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER tanimli olmali (.env)}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD tanimli olmali (.env)}
@@ -25,7 +25,7 @@ services:
       - pgbackrest_data:/opt/kepce/backups/pgbackrest
       - ../../db/pgbackrest.conf:/etc/pgbackrest.conf:ro
     ports:
-      # SA-1: Sadece localhost'a bağlanır; internete/dış ağa açık değil.
+      # Sadece localhost'a bağlanır; internete/dış ağa açık değil.
       - "127.0.0.1:5432:5432"
     networks:
       - backend-net
@@ -42,7 +42,7 @@ services:
     container_name: kepce-api
     environment:
       - DATABASE_URL=postgresql://${POSTGRES_USER:?POSTGRES_USER tanimli olmali}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD tanimli olmali}@db:5432/${POSTGRES_DB:-kepce}
-      # SA-1: Bilinen bir varsayılan JWT secret ile çalışmak = admin token sahteciliği.
+      # Bilinen bir varsayılan JWT secret ile çalışmak = admin token sahteciliği.
       - KEPCE_SECRET_KEY=${KEPCE_SECRET_KEY:?KEPCE_SECRET_KEY tanimli olmali (openssl rand -hex 32)}
       # KEPCE_PII_SECRET_KEY kaldırıldı: kodda hiç kullanılmıyordu (ölü yapılandırma).
       # PII şifrelemesi ileride uygulanırsa KVKK kararıyla birlikte yeniden eklenmeli.

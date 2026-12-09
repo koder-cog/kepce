@@ -61,7 +61,7 @@ section "O-2: kykyemek devre kesici durumu"
 $SSH "docker exec kepce-worker cat /app/cache/kykyemek_ban_until 2>&1"
 
 section "O-2: konteyner durumu"
-$SSH "cd $DEST && docker compose ps --format '{{.Name}} {{.Status}}'"
+$SSH "cd $DEST && docker compose -p kepce --env-file .env -f ops/compose/docker-compose.yml -f ops/compose/docker-compose.prod.yml ps --format '{{.Name}} {{.Status}}'"
 
 # --- O-3: yetim karantina dosyaları ---
 section "O-3: bekleyen dosyalar"

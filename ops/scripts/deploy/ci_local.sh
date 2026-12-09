@@ -11,7 +11,7 @@
 #   6) SSR smoke testi (gerçek node sunucusu üzerinde)
 #   7) Güvenlik: cargo audit + npm audit
 #
-# Kullanım: ./scripts/ci-local.sh
+# Kullanım: ./ops/scripts/deploy/ci_local.sh
 # Çıkış kodu: 0 = hepsi geçti, 1 = en az bir adım başarısız
 # ==============================================================================
 
@@ -73,7 +73,7 @@ fi
 section "4/7 Rust: stray binary guard"
 # ------------------------------------------------------------------------------
 # CI'daki (ci.yml: "Stray Binary Guard") ile aynı kontrol: fixtures dışında
-# *.pdf/*.xlsx/*.xls/*.exe bulunmamalı — yanlışlıkla commit'lenen ikili dosyaları
+# *.pdf/*.xlsx/*.xls/*.exe bulunmamalı, yanlışlıkla commit'lenen ikili dosyaları
 # yakalar. NOT: yerelde data/ ve .scratch/ (gitignored çalışma dizinleri) PDF
 # içerir; CI checkout'unda bulunmadıkları için burada hariç tutulur, aksi halde
 # yanlış pozitif verir.

@@ -108,7 +108,7 @@ impl GateConfig {
 }
 
 // ---------------------------------------------------------------------------
-// Karar motoru (saf, G/Ç ve veritabanı yok — Faz 0.2)
+// Karar motoru (saf, G/Ç ve veritabanı yok)
 // ---------------------------------------------------------------------------
 
 /// Karar motorunun girdisi: ayrıştırılmış dosyanın saf özeti.
@@ -153,7 +153,7 @@ impl ParsedFile {
     }
 }
 
-/// Karar motorunun çıktısı (Faz 0.1).
+/// Karar motorunun çıktısı.
 #[derive(Debug, Clone, PartialEq)]
 pub enum IngestOutcome {
     /// Tam ve tutarlı: `vault`'a gider, veritabanına yazılır.
@@ -368,7 +368,7 @@ pub fn is_contiguous_weekly_span(dates: &BTreeSet<NaiveDate>) -> bool {
     (max_d.signed_duration_since(*min_d)).num_days() + 1 == dates.len() as i64
 }
 
-/// Saf karar fonksiyonu (Faz 0.2, karar matrisi 4.4).
+/// Saf karar fonksiyonu.
 ///
 /// Hiçbir G/Ç veya veritabanı çağrısı içermez; sıralı zincir:
 /// 1. `day_count == 0` -> `Permanent(NO_DATES)`
@@ -839,7 +839,7 @@ fn meal_mix_warning(parsed: &ParsedFile) -> Option<String> {
 }
 
 // ---------------------------------------------------------------------------
-// Tek taşıma noktası (Faz 0.3)
+// Tek taşıma noktası
 // ---------------------------------------------------------------------------
 
 /// Dosyanın son durağı.
@@ -1061,7 +1061,7 @@ pub fn filter_to_scope(db: MenuDatabase, scope_month: (i32, u32)) -> (MenuDataba
     (kept, dropped)
 }
 
-/// Kapsam içi veriyi yazar + ay atomikliğini (Faz 5.2) uygular.
+/// Kapsam içi veriyi yazar ve ay atomikliğini uygular.
 async fn write_scoped_menu(
     db: &DatabaseConnection,
     city_id: i32,
@@ -1110,13 +1110,13 @@ async fn write_scoped_menu(
     let written_days = filtered.len();
     crate::pipeline::save_menu_database(db, city_id, source_type, filtered, city_slug).await?;
     tracing::info!(
-        "{}: menü yazımı tamamlandı — {} gün normal, {} gün çölyak menüsü veritabanına işlendi.",
+        "{}: menü yazımı tamamlandı: {} gün normal, {} gün çölyak menüsü veritabanına işlendi.",
         filename,
         normal_days,
         colyak_days
     );
 
-    // Faz 5.2: ay atomikliği. Bu kaynak için (şehir, ay) kapsamında yeni dosyada
+    // Ay atomikliği: bu kaynak için (şehir, ay) kapsamında yeni dosyada
     // bulunmayan (tarih, öğün) ikilileri sert DELETE ile silinir.
     if let Some((y, m)) = scope_month
         && let Some(month_start) = NaiveDate::from_ymd_opt(y, m, 1)
@@ -1134,7 +1134,7 @@ async fn write_scoped_menu(
         {
             Ok(0) => {}
             Ok(n) => tracing::warn!(
-                "{}: ay atomikliği — kapsamda yeni dosyada olmayan {} kayıt silindi.",
+                "{}: ay atomikliği - kapsamda yeni dosyada olmayan {} kayıt silindi.",
                 filename,
                 n
             ),
@@ -1168,7 +1168,7 @@ pub async fn process_local_files(
     let base_dir = env::var("WORKER_MENU_DIR").unwrap_or_else(|_| "../data/menuler".to_string());
     let cfg = GateConfig::from_env();
 
-    // Faz 0.6 / 5.4: uyarı kanalı zorunluluğu. Operatörsüz karantina sessiz
+    // Uyarı kanalı zorunluluğu: operatörsüz karantina sessiz
     // kaybın yeni adı olur; bu yüzden açılışta gürültülü şekilde işaretlenir.
     if !shared::infra::alerting::AlertingService::alert_channel_configured() {
         tracing::error!(
@@ -1209,7 +1209,7 @@ pub async fn process_local_files(
         while let Ok(Some(city_entry)) = cities_iter.next_entry().await {
             let city_path = city_entry.path();
 
-            // Faz 2.1 (D-1): bekleyen/ KÖKÜNDEKİ dosyalar artık sessizce
+            // bekleyen/ kökündeki dosyalar artık sessizce
             // atlanmaz; karantinaya düşer ve operatöre şehir sorulur.
             if !city_path.is_dir() {
                 let entry_type = city_entry.file_type().await;
@@ -1278,7 +1278,7 @@ pub async fn process_local_files(
             let city_id = match city_opt {
                 Some(c) => c.id,
                 None => {
-                    // Faz 2.2 (D-1b): bilinmeyen şehir klasörü artık sessizce
+                    // Bilinmeyen şehir klasörü artık sessizce
                     // bekletilmez; içindeki her dosya karantinaya düşer.
                     tracing::warn!(
                         "Lokal dosya taraması: '{}' adlı şehir veritabanında bulunamadı; klasördeki dosyalar karantinaya alınıyor.",
@@ -1462,7 +1462,7 @@ pub async fn process_local_files(
                         | IngestOutcome::Suspect { reason }
                         | IngestOutcome::Permanent { reason } => {
                             tracing::warn!(
-                                "{}: STRICT OLMAYAN mod — {} kararı yok sayılıyor, eski davranışla yazılacak.",
+                                "{}: STRICT OLMAYAN mod - {} kararı yok sayılıyor, eski davranışla yazılacak.",
                                 filename,
                                 reason.as_str()
                             );
@@ -1552,7 +1552,7 @@ pub async fn process_local_files(
                             "ŞÜPHELİ"
                         };
                         tracing::warn!(
-                            "{}: {} — {} ({}). Karantina kuyruğuna alındı, veritabanına yazılmadı.",
+                            "{}: {} - {} ({}). Karantina kuyruğuna alındı, veritabanına yazılmadı.",
                             filename,
                             label,
                             reason.as_str(),
@@ -1600,7 +1600,7 @@ pub async fn process_local_files(
                     }
                     IngestOutcome::Permanent { reason } => {
                         tracing::error!(
-                            "{}: KALICI HATA — {} ({}). hatali/ altına taşınıyor.",
+                            "{}: KALICI HATA - {} ({}). hatali/ altına taşınıyor.",
                             filename,
                             reason.as_str(),
                             reason_message(reason, &parsed, &scope)
@@ -1637,7 +1637,7 @@ pub async fn process_local_files(
 }
 
 // ---------------------------------------------------------------------------
-// Operatör komutları (Telegram botu buradan çağırır — Faz 0.5)
+// Operatör komutları (Telegram botu buradan çağırır)
 // ---------------------------------------------------------------------------
 
 /// Onay sırasında kullanılan ayrıştırma kaynağı.
@@ -1662,7 +1662,7 @@ impl ParseSource {
 /// Karantina ögesi için ayrıştırma kaynağını çözer.
 ///
 /// Sıra:
-/// 1. Yan dosyada saklanan çıkarım — dosya `sha256` ile doğrulanır. Böylece
+/// 1. Yan dosyada saklanan çıkarım - dosya `sha256` ile doğrulanır. Böylece
 ///    sağlayıcı (LLM/ağ) erişilemez olduğunda bile onay tamamlanabilir; karantina
 ///    kuyruğu tek bir dış servisin keyfine bırakılmaz.
 /// 2. Yeniden ayrıştırma: görüntü/PDF için LLM, xlsx/json için deterministik yol.
@@ -2692,7 +2692,7 @@ mod tests {
         );
     }
 
-    /// Satır 5: Haziran vakası — 2026-06 + 2026-05 karışımı MULTI_MONTH_SCOPE.
+    /// Haziran vakası: 2026-06 + 2026-05 karışımı MULTI_MONTH_SCOPE.
     #[test]
     fn test_classify_multi_month_scope() {
         let mut dates = full_month(2026, 6);
@@ -2745,7 +2745,7 @@ mod tests {
         assert_eq!(scope.expected_days, Some(30));
     }
 
-    /// Satır 8: 20/30 gün (>= 0.6) kısmi düşük kapsama — ikisi de karar ister.
+    /// 20/30 gün (>= 0.6) kısmi düşük kapsama - ikisi de karar ister.
     #[test]
     fn test_classify_partial_low_coverage() {
         let dates: Vec<String> = (1..=20).map(|d| format!("2026-09-{:02}", d)).collect();
@@ -2979,7 +2979,7 @@ mod tests {
         let _ = tokio::fs::remove_dir_all(&base).await;
     }
 
-    /// Faz 2.1 (D-1) entegrasyon: bekleyen/ kökündeki dosya karantinaya düşer.
+    /// bekleyen/ kökündeki dosya karantinaya düşer.
     ///
     /// `DatabaseConnection::Disconnected` kalıbıyla veritabanı gerektirmeden
     /// çalışır; kök dosya şehir sorgusundan ÖNCE karantinaya alınır.

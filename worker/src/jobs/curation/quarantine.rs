@@ -421,7 +421,7 @@ pub async fn list_queue(base_dir: &str) -> Vec<QueueItem> {
                         meta_path: path,
                     }),
                     Err(e) => tracing::error!(
-                        "Karantina meta dosyası okunamadı ({:?}): {} — ÖKSÜZ KAYIT, elle inceleyin",
+                        "Karantina meta dosyası okunamadı ({:?}): {} - ÖKSÜZ KAYIT, elle inceleyin",
                         path,
                         e
                     ),
@@ -722,7 +722,7 @@ pub async fn notify_item(item: &mut QueueItem, kind: NotifyKind) {
     if !shared::infra::alerting::AlertingService::alert_channel_configured() {
         tracing::error!(
             "[KARANTİNA] Uyarı kanalı TANIMLI DEĞİL (TELEGRAM_ADMIN_CHAT_ID / ALERT_WEBHOOK_URL yok). \
-             Karantinaya düşen öge operatöre ULAŞMAYACAK: {} ({}) — {}",
+             Karantinaya düşen öge operatöre ULAŞMAYACAK: {} ({}) - {}",
             item.meta.id,
             item.meta.reason_code.as_str(),
             item.meta.file
