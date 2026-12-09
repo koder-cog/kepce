@@ -19,9 +19,7 @@ pub mod parser {
     pub use crate::pipeline::l2_vlm::strip_ocr;
     pub use crate::quality::anomaly;
     pub use crate::quality::cqs_validator as validation;
-    pub use crate::quality::decision;
     pub use crate::quality::dictionary;
-    pub use crate::quality::normalizer;
     pub use crate::quality::stale_detector;
     pub use crate::quality::takeaway;
     pub use crate::sources::kykmenum;
@@ -29,6 +27,7 @@ pub mod parser {
     pub use crate::sources::yurtmenu;
     pub use crate::telemetry::cost_monitor as openrouter_monitor;
     pub use crate::telemetry::profiler;
+    pub use shared::domain::quality::normalizer;
 
     pub use crate::pipeline::save_menu_database;
 }

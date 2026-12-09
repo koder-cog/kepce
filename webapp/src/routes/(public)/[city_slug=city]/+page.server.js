@@ -33,10 +33,10 @@ export async function load({ params, url, setHeaders }) {
   if (!hasMenus) {
     const monthStr = date.slice(0, 7);
     try {
-      const monthDays = await apiGet(
-        `/api/v1/public/menus/days?month=${encodeURIComponent(monthStr)}`,
-        { fallback: [], timeout: 5000 }
-      );
+      const monthDays = await apiGet(`/api/v1/menus/days?month=${encodeURIComponent(monthStr)}`, {
+        fallback: [],
+        timeout: 5000
+      });
       const cityDays = (Array.isArray(monthDays) ? monthDays : [])
         .filter((d) => d.city_slug === citySlug)
         .map((d) => d.date);

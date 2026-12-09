@@ -281,16 +281,6 @@ async fn remove_empty_subdirectories(
 
 use sea_orm::{ConnectionTrait, DatabaseBackend, Statement};
 
-/// Açık kimlik verileri (e-posta vb.) yurt dışında tutulmadığından ve ilgili sütunlar silindiğinden,
-/// yurt dışı aktarım onayı kontrolü gereksiz kılınmıştır.
-/// Geriye uyumluluk adına bu fonksiyon korunmuş olup no-op olarak 0 döner.
-pub async fn deactivate_expired_unconsented_accounts(
-    _db: &sea_orm::DatabaseConnection,
-    _dry_run: bool,
-) -> Result<usize> {
-    Ok(0)
-}
-
 /// Çözümlenen veya süresi dolan iletişim mesajlarını temizler.
 /// Yasal bildirimler (category = 'legal') hariç tutulmak üzere;
 /// çözülmüş (resolved/dismissed) ve üzerinden 30 gün geçmiş mesajlar ile

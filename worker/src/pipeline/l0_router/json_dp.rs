@@ -7,7 +7,7 @@ use std::path::Path;
 use crate::domain::models::{
     DailyMenu, DayData, DayMetadata, MenuComponent, MenuDatabase, MenuItem,
 };
-use crate::quality::normalizer;
+use shared::domain::quality::normalizer;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(untagged)]

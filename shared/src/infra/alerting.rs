@@ -58,10 +58,10 @@ impl AlertingService {
         false
     }
 
-    /// Birleşik alarm gönderir: Hem Telegram hem Discord yapılandırılmışsa ikisine de iletir.
+    /// Birleşik alarm gönderir: Discord veya alternatif webhook yapılandırılmışsa iletir
+    /// (Telegram gönderimi `send_webhook_alert` içinde yönetilir).
     pub async fn send_alert(message: &str) -> anyhow::Result<()> {
         let _ = Self::send_webhook_alert(message).await;
-        let _ = Self::send_telegram_alert(message).await;
         Ok(())
     }
 

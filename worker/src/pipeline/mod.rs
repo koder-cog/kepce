@@ -1,7 +1,6 @@
 pub mod l0_router;
 pub mod l1_vision;
 pub mod l2_vlm;
-pub mod l3_grid;
 
 use crate::parser::models::{DayData, DayMetadata, MenuComponent, MenuDatabase, MenuItem};
 
@@ -488,9 +487,8 @@ pub fn parse_grid_with_order(
         MealType::Dinner => "AKŞAM",
     };
 
-    for r in 0..height {
-        for c in 0..sheet.rows[r].len() {
-            let text = &sheet.rows[r][c];
+    for row in sheet.rows.iter().take(height) {
+        for text in row {
             if let Some(caps) = re_kcal.captures(text) {
                 let upper = text.to_uppercase();
                 let val = format!("{} kcal", caps[1].replace(' ', ""));

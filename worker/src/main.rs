@@ -62,14 +62,6 @@ async fn main() -> anyhow::Result<()> {
             e
         );
     }
-    if let Err(e) =
-        tasks::cleanup::deactivate_expired_unconsented_accounts(&db, retention_dry_run).await
-    {
-        tracing::error!(
-            "[RETENTION] Süresi dolmuş onaysız hesapları pasifleştirme hatası: {:?}",
-            e
-        );
-    }
     if let Err(e) = tasks::cleanup::clean_expired_contact_messages(&db, retention_dry_run).await {
         tracing::error!(
             "[RETENTION] Süresi dolmuş iletişim mesajlarını temizleme hatası: {:?}",
@@ -588,15 +580,6 @@ async fn main() -> anyhow::Result<()> {
                 );
                 if let Err(e) = tasks::cleanup::clean_expired_files(false).await {
                     tracing::error!("[RECONCILE] Gece dosya saklama temizleme hatası: {:?}", e);
-                }
-                if let Err(e) =
-                    tasks::cleanup::deactivate_expired_unconsented_accounts(&db_reconcile, false)
-                        .await
-                {
-                    tracing::error!(
-                        "[RECONCILE] Gece süresi dolmuş onaysız hesapları pasifleştirme hatası: {:?}",
-                        e
-                    );
                 }
                 if let Err(e) =
                     tasks::cleanup::clean_expired_contact_messages(&db_reconcile, false).await

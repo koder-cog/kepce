@@ -1,4 +1,7 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, it, expect } from 'vitest';
+import specialDatesData from './specialDates.json';
 import {
   parseDateKey,
   isMourningDay,
@@ -81,5 +84,14 @@ describe('specialDates Utility', () => {
     const info = getSpecialDayInfo('2026-02-06');
     expect(info?.name).toContain('6 Şubat');
     expect(info?.isMourning).toBe(false);
+  });
+
+  it('Rust config takvimi ile webapp takvimi aynı olmalı', () => {
+    const fromWebapp = resolve(process.cwd(), '../config/calendar/special_dates.json');
+    const path = existsSync(fromWebapp)
+      ? fromWebapp
+      : resolve(process.cwd(), 'config/calendar/special_dates.json');
+    const raw = readFileSync(path, 'utf8');
+    expect(JSON.parse(raw)).toEqual(specialDatesData);
   });
 });

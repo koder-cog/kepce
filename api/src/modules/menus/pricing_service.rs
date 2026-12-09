@@ -1,9 +1,8 @@
-use lazy_static::lazy_static;
 use sea_orm::{DatabaseConnection, EntityTrait, ModelTrait};
 use serde::Deserialize;
 use shared::entities::prelude::*;
 use std::collections::HashMap;
-use std::sync::RwLock;
+use std::sync::{LazyLock, RwLock};
 
 #[derive(Debug, Deserialize, Clone)]
 pub struct PriceInfo {
@@ -31,12 +30,11 @@ pub struct PeriodPricing {
     pub dinner: Option<MealPricing>,
 }
 
-lazy_static! {
-    /// Şehir adı → o şehre ait tüm dönem fiyatlandırmaları (kronolojik sıralı).
-    /// `load_pricing_from_db()` çağrıldığında `pricing_periods` ve
-    /// `meal_category_prices` tablolarındaki tüm dönemler hafızaya alınır.
-    static ref PRICING_CACHE: RwLock<HashMap<String, Vec<PeriodPricing>>> = RwLock::new(HashMap::new());
-}
+/// Şehir adı → o şehre ait tüm dönem fiyatlandırmaları (kronolojik sıralı).
+/// `load_pricing_from_db()` çağrıldığında `pricing_periods` ve
+/// `meal_category_prices` tablolarındaki tüm dönemler hafızaya alınır.
+static PRICING_CACHE: LazyLock<RwLock<HashMap<String, Vec<PeriodPricing>>>> =
+    LazyLock::new(|| RwLock::new(HashMap::new()));
 
 /// Veritabanındaki `pricing_periods` ve `meal_category_prices` tablolarındaki tüm fiyat dönemlerini yükler.
 pub async fn load_pricing_from_db(db: &DatabaseConnection) -> Result<(), anyhow::Error> {
@@ -236,25 +234,72 @@ pub struct CityPricingResponseDto {
     pub lunch: Vec<CategoryPriceItemDto>,
 }
 
-/// Belirtilen şehre ait aktif dönem tavan fiyat tarifesini döndürür.
+/// Belirtilen şehre ait aktif dönem tavan fiyat tarifesini döndürür (`PRICING_CACHE` öncelikli).
 pub async fn get_city_pricing(
     db: &DatabaseConnection,
     city_slug: &str,
     target_date: Option<chrono::NaiveDate>,
 ) -> Result<Option<CityPricingResponseDto>, anyhow::Error> {
-    use sea_orm::{ColumnTrait, QueryFilter};
+    use sea_orm::{ColumnTrait, QueryFilter, QueryOrder};
     use shared::entities::pricing_periods;
 
     let date = target_date.unwrap_or_else(crate::utils::time::istanbul_today);
     let off_season = is_off_season_date(date);
 
+    let map_meal = |meal_opt: &Option<MealPricing>| -> Vec<CategoryPriceItemDto> {
+        let mut list: Vec<CategoryPriceItemDto> = meal_opt
+            .as_ref()
+            .map(|m| {
+                m.categories
+                    .iter()
+                    .map(|(k, v)| CategoryPriceItemDto {
+                        category_name: k.clone(),
+                        portion_amount: if v.amount == "-" {
+                            None
+                        } else {
+                            Some(v.amount.clone())
+                        },
+                        price: v.price,
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        list.sort_by(|a, b| a.category_name.cmp(&b.category_name));
+        list
+    };
+
+    if let Ok(cache) = PRICING_CACHE.read()
+        && let Some(periods) = cache.get(city_slug)
+        && !periods.is_empty()
+    {
+        let matched = periods
+            .iter()
+            .rev()
+            .find(|p| date >= p.period_start && date <= p.period_end)
+            .or_else(|| periods.last());
+
+        if let Some(p) = matched {
+            return Ok(Some(CityPricingResponseDto {
+                city_slug: city_slug.to_string(),
+                period_start: p.period_start,
+                period_end: p.period_end,
+                is_off_season: off_season,
+                breakfast: map_meal(&p.breakfast),
+                dinner: map_meal(&p.dinner),
+                lunch: map_meal(&p.lunch),
+            }));
+        }
+    }
+
     let periods = PricingPeriods::find()
         .filter(pricing_periods::Column::CitySlug.eq(city_slug))
+        .order_by_asc(pricing_periods::Column::PeriodStart)
         .all(db)
         .await?;
 
     let matched_period = periods
         .iter()
+        .rev()
         .find(|p| date >= p.period_start && date <= p.period_end)
         .or_else(|| periods.last());
 

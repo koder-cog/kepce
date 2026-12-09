@@ -1,7 +1,4 @@
-pub mod gemini;
 pub mod llama_local;
-pub mod openrouter;
-pub mod prompts;
 pub mod strip_ocr;
 
 use crate::parser::models::MenuDatabase;
@@ -1329,11 +1326,7 @@ fn is_table_row_or_footnote(line: &str) -> bool {
     }
 
     let has_date = t.contains(".202") || t.contains("-202") || t.contains("/202");
-    if has_date && (comma_count >= 1 || semi_count >= 1 || tab_count >= 1) {
-        return true;
-    }
-
-    false
+    has_date && (comma_count >= 1 || semi_count >= 1 || tab_count >= 1)
 }
 
 pub fn clean_csv_markdown(raw: &str) -> &str {

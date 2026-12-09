@@ -46,9 +46,11 @@ impl ImmutableStore {
         meal_type: &crate::entities::sea_orm_active_enums::MealTypeEnum,
         serve_date: NaiveDate,
     ) -> Result<Option<String>, DbErr> {
+        use crate::entities::sea_orm_active_enums::MenuStatusEnum;
         let prev_menu = menus::Entity::find()
             .filter(menus::Column::CityId.eq(city_id))
             .filter(menus::Column::MealType.eq(meal_type.clone()))
+            .filter(menus::Column::Status.eq(MenuStatusEnum::Approved))
             .filter(menus::Column::ServeDate.lt(serve_date))
             .order_by_desc(menus::Column::ServeDate)
             .one(db)

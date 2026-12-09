@@ -445,13 +445,13 @@ impl StatisticsService {
 
         let sql = r#"
             SELECT 
-                u.username AS nickname, 
+                u.nickname AS nickname, 
                 u.opt_out_statistics,
                 CAST(COUNT(r.id) AS INTEGER) as resolved_count
             FROM users u
             JOIN reports r ON u.id = r.reporter_id
             WHERE r.status = 'resolved'
-            GROUP BY u.id, u.username, u.opt_out_statistics
+            GROUP BY u.id, u.nickname, u.opt_out_statistics
             ORDER BY resolved_count DESC
             LIMIT 5
         "#;

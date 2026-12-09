@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs;
-use std::sync::{OnceLock, RwLock};
+use std::sync::{LazyLock, OnceLock, RwLock};
 
 #[derive(Debug, Clone)]
 pub struct TakeawayParsedPackage {
@@ -28,10 +28,10 @@ enum RawFastMenuEntry {
 type TakeawayCacheMap = HashMap<String, HashMap<u32, TakeawayParsedPackage>>;
 type DynamicFastMenuMap = HashMap<String, FastMenuCachedItem>;
 
-lazy_static::lazy_static! {
-    pub static ref TAKEAWAY_CACHE: RwLock<TakeawayCacheMap> = RwLock::new(HashMap::new());
-    pub(crate) static ref FASTMENU_DYNAMIC_CACHE: RwLock<DynamicFastMenuMap> = RwLock::new(HashMap::new());
-}
+pub static TAKEAWAY_CACHE: LazyLock<RwLock<TakeawayCacheMap>> =
+    LazyLock::new(|| RwLock::new(HashMap::new()));
+pub(crate) static FASTMENU_DYNAMIC_CACHE: LazyLock<RwLock<DynamicFastMenuMap>> =
+    LazyLock::new(|| RwLock::new(HashMap::new()));
 
 /// Kalıcı Al Götür önbellek dosyası.
 ///

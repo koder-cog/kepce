@@ -40,18 +40,7 @@ pub fn get_rules() -> &'static [CategoryRule] {
 
 /// Türkçe karakterleri küçük harfe dönüştürür ve normalize eder.
 pub fn normalize_turkish(s: &str) -> String {
-    s.chars()
-        .map(|c| match c {
-            'I' => 'ı',
-            'İ' => 'i',
-            'Ç' => 'ç',
-            'Ş' => 'ş',
-            'Ğ' => 'ğ',
-            'Ü' => 'ü',
-            'Ö' => 'ö',
-            other => other.to_ascii_lowercase(),
-        })
-        .collect::<String>()
+    crate::domain::quality::normalizer::tr_lowercase(s)
         .trim()
         .to_string()
 }

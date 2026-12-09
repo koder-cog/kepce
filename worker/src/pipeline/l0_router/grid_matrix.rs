@@ -170,7 +170,7 @@ pub fn is_non_dish_header(line: &str) -> bool {
 
     // "1 ve 3", "1 ve 2", "2 ve 3", "1-2" gibi opsiyon numaraları
     let words: Vec<&str> = trimmed.split_whitespace().collect();
-    if !words.is_empty()
+    !words.is_empty()
         && words.iter().all(|w| {
             w.chars().all(|c| c.is_numeric())
                 || *w == "ve"
@@ -180,11 +180,6 @@ pub fn is_non_dish_header(line: &str) -> bool {
                 || *w == "nolu"
                 || *w == "paket"
         })
-    {
-        return true;
-    }
-
-    false
 }
 
 /// Satırın bağımsız bir yemek değil, porsiyon/gramaj belirteci olup olmadığını kontrol eder.
@@ -236,7 +231,7 @@ pub fn is_pure_portion_or_specifier(line: &str) -> bool {
             || *w == "porsiyon"
     });
 
-    if has_unit
+    has_unit
         && tokens.iter().all(|w| {
             w.chars().any(|c| c.is_numeric())
                 || *w == "g"
@@ -255,11 +250,6 @@ pub fn is_pure_portion_or_specifier(line: &str) -> bool {
                 || *w == "-"
                 || *w == "/"
         })
-    {
-        return true;
-    }
-
-    false
 }
 
 /// İki satırın bileşik bir yemek oluşturup oluşturmadığını denetler (örn: "Peynirli / Ispanaklı" + "Börek").
@@ -701,11 +691,7 @@ pub fn assemble_grid_matrix_to_payload(
                     .map(|d| d.month() != dom)
             })
             .unwrap_or(false);
-        if is_padding_month && total_items < 3 {
-            return false;
-        }
-
-        true
+        !(is_padding_month && total_items < 3)
     });
 
     if menu_db.is_empty() {

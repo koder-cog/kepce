@@ -374,7 +374,7 @@ impl ContentGuard {
     /// - "555x562xx7xt12x3", "sss a0e as 72", "555ı234567" gibi gizlenmiş numaraları yakalar.
     pub fn contains_phone_number(text: &str) -> bool {
         let cleaned_text = strip_invisible_chars(text);
-        let lower = turkish_to_lower(&cleaned_text);
+        let lower = crate::domain::quality::normalizer::tr_lowercase(&cleaned_text);
         let chars: Vec<char> = lower.chars().collect();
         let len = chars.len();
         if len < 10 {
@@ -525,16 +525,6 @@ impl ContentGuard {
         let clean = Self::sanitize_html(trimmed);
         Ok(clean)
     }
-}
-
-fn turkish_to_lower(s: &str) -> String {
-    s.chars()
-        .map(|c| match c {
-            'İ' => 'i',
-            'I' => 'ı',
-            _ => c.to_ascii_lowercase(),
-        })
-        .collect()
 }
 
 fn map_leetspeak_digit(c: char) -> Option<char> {

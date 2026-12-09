@@ -36,7 +36,7 @@ Aşağıdaki liste yalnızca İstanbul için günün örnek vitrin menüsüdür.
 
   if (Array.isArray(menus) && menus.length > 0) {
     for (const menu of menus) {
-      const typeLabel = menu.menu_type === 'breakfast' ? 'Kahvaltı' : 'Akşam Yemeği';
+      const typeLabel = menu.meal_type === 'breakfast' ? 'Kahvaltı' : 'Akşam Yemeği';
       sections.push(`### ${typeLabel} (İstanbul)`);
       if (Array.isArray(menu.items) && menu.items.length > 0) {
         for (const item of menu.items) {
@@ -98,7 +98,7 @@ Parametreler:
 curl "https://kepce.org/api/v1/menus?city=istanbul&date=${date}"
 
 ### Bugünün menüsü (kısa yol)
-GET https://kepce.org/api/v1/public/menus/today/{city}
+GET https://kepce.org/api/v1/menus/today/{city}
 
 ### Aktif şehirler listesi
 GET https://kepce.org/api/v1/public/cities

@@ -105,7 +105,7 @@ export function formatRootJson(date, menus) {
     },
     endpoints: {
       menus: '/api/v1/menus?city={city}&date={YYYY-MM-DD}',
-      today_menu: '/api/v1/public/menus/today/{city}',
+      today_menu: '/api/v1/menus/today/{city}',
       cities: '/api/v1/public/cities'
     }
   };
