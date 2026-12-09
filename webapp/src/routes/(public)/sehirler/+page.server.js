@@ -1,20 +1,5 @@
-import { ACTIVE_CITIES, CITY_MAP } from '$lib/utils/turkish.js';
+import { ACTIVE_CITIES, CITY_MAP, TURKISH_MONTHS as MONTHS_TR } from '$lib/utils/turkish.js';
 import { apiGet, istanbulToday } from '$lib/server/api.js';
-
-const MONTHS_TR = [
-  'Ocak',
-  'Şubat',
-  'Mart',
-  'Nisan',
-  'Mayıs',
-  'Haziran',
-  'Temmuz',
-  'Ağustos',
-  'Eylül',
-  'Ekim',
-  'Kasım',
-  'Aralık'
-];
 
 function formatMonthYear(dateStr) {
   if (!dateStr || dateStr.length < 7) return null;

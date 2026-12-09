@@ -6,8 +6,7 @@
   import { timelineState } from '$lib/stores/timeline.svelte.js';
   import { getHolidayInfo } from '$lib/domain/calendar/holidays.js';
   import { icon } from '$lib/components/ui/icons.js';
-
-  const FULL_WEEKDAYS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+  import { TURKISH_DAYS as FULL_WEEKDAYS } from '$lib/utils/turkish.js';
   const MID_WEEKDAYS = ['Pazar', 'Pztsi', 'Salı', 'Çarş', 'Perş', 'Cuma', 'Cmtsi'];
   const WEEKDAYS = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
 

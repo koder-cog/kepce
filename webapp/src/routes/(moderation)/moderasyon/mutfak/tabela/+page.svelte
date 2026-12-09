@@ -13,8 +13,8 @@
   import MenuTableGroup from '$lib/components/features/moderation/MenuTableGroup.svelte';
   import MenuEditorModal from '$lib/components/features/moderation/MenuEditorModal.svelte';
   import CreateMenuModal from '$lib/components/features/moderation/CreateMenuModal.svelte';
+  import { TURKISH_MONTHS as MONTHS_TR } from '$lib/utils/turkish.js';
   import {
-    MONTHS_TR,
     groupMenusByCityMonth,
     sortGroupedMenus,
     sliceDisplayedMenus

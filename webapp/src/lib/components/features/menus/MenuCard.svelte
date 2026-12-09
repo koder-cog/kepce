@@ -1,7 +1,7 @@
 <script>
   import { globalState, authActions } from '$lib/stores/appState.svelte.js';
 
-  import { icon } from '$lib/components/ui/icons.js';
+  import { TURKISH_MONTHS } from '$lib/utils/turkish.js';
   import { sanitizeText } from '$lib/utils/sanitize.js';
   import { groupItems, normalizeItems } from '$lib/domain/menu/menu.js';
   import { api } from '$lib/api/index.js';
@@ -381,23 +381,8 @@
     if (dateStr) {
       const parts = dateStr.split('-');
       if (parts.length === 3) {
-        const months = [
-          '',
-          'Ocak',
-          'Şubat',
-          'Mart',
-          'Nisan',
-          'Mayıs',
-          'Haziran',
-          'Temmuz',
-          'Ağustos',
-          'Eylül',
-          'Ekim',
-          'Kasım',
-          'Aralık'
-        ];
         const dayNum = parseInt(parts[2], 10);
-        const monthName = months[parseInt(parts[1], 10)] || '';
+        const monthName = TURKISH_MONTHS[parseInt(parts[1], 10) - 1] || '';
         if (monthName) {
           dateLabel = `${dayNum} ${monthName} `;
         }

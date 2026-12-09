@@ -248,7 +248,7 @@
         await api.deleteComment(comment.id);
         if (onloadData) await onloadData();
       } else if (action === 'purge') {
-        await api.purgeComment(comment.id);
+        await api.purgeVote(comment.id);
         if (onloadData) await onloadData();
       }
     } catch (err) {

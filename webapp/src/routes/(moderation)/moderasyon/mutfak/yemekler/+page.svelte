@@ -1,7 +1,7 @@
 <script>
   import { onMount } from 'svelte';
   import { page } from '$app/stores';
-  import { goto } from '$app/navigation';
+  import { navigateToPage } from '$lib/utils/pagination.js';
   import { api } from '$lib/api/index.js';
   import EmptyState from '$lib/components/ui/EmptyState.svelte';
   import Loader from '$lib/components/ui/Loader.svelte';
@@ -147,11 +147,9 @@
   });
 
   function handlePageChange(newPage) {
-    currentPage = newPage;
-    const url = new URL(window.location.href);
-    if (newPage > 1) url.searchParams.set('sayfa', String(newPage));
-    else url.searchParams.delete('sayfa');
-    goto(url.pathname + url.search, { keepFocus: true, noScroll: false });
+    navigateToPage(newPage, (p) => {
+      currentPage = p;
+    });
   }
 
   function openAddDish() {

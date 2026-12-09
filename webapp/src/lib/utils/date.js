@@ -2,24 +2,12 @@
  * Calendar component for monthly view.
  */
 
+import { TURKISH_MONTHS } from '$lib/utils/turkish.js';
+
 const DAYS_TR = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
-const MONTHS_TR = [
-  'Ocak',
-  'Şubat',
-  'Mart',
-  'Nisan',
-  'Mayıs',
-  'Haziran',
-  'Temmuz',
-  'Ağustos',
-  'Eylül',
-  'Ekim',
-  'Kasım',
-  'Aralık'
-];
 
 export function getMonthName(month) {
-  return MONTHS_TR[month - 1] || '';
+  return TURKISH_MONTHS[month - 1] || '';
 }
 
 /**

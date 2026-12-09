@@ -1,5 +1,6 @@
 <script>
   import { api } from '$lib/api/index.js';
+  import { TURKISH_MONTHS } from '$lib/utils/turkish.js';
   import Loader from '$lib/components/ui/Loader.svelte';
   import TabBar from '$lib/components/ui/TabBar.svelte';
   import { icon } from '$lib/components/ui/icons.js';
@@ -130,23 +131,9 @@
   };
 
   function getMonthNameForPulse() {
-    const monthNames = [
-      'Ocak',
-      'Şubat',
-      'Mart',
-      'Nisan',
-      'Mayıs',
-      'Haziran',
-      'Temmuz',
-      'Ağustos',
-      'Eylül',
-      'Ekim',
-      'Kasım',
-      'Aralık'
-    ];
     const currentDate = new Date();
     const pastMonthIdx = (currentDate.getMonth() - 1 + 12) % 12;
-    return monthNames[pastMonthIdx];
+    return TURKISH_MONTHS[pastMonthIdx];
   }
 
   function actionStagger(node, idx) {

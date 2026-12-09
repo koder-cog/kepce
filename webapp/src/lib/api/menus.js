@@ -116,13 +116,6 @@ export const menusApi = {
   // Kanonik yol /public/cities (kökteki duplicate route 308 ile yönlendirir)
   getCities: () => request('/public/cities'),
   detectCity: () => request('/public/cities/detect'),
-  getTodayMenu: async (city, dietary_type = 'standard', options = {}) => {
-    const data = await request(
-      `/menus${buildQuery({ city, date: 'today', dietary_type })}`,
-      options
-    );
-    return Array.isArray(data) ? data.map(normalizeMenu) : normalizeMenu(data);
-  },
   getMenusByDate: async (city, date, dietary_type = 'standard', options = {}) => {
     const data = await request(`/menus${buildQuery({ city, date, dietary_type })}`, options);
     return normalizeMenuList(data);
@@ -136,10 +129,6 @@ export const menusApi = {
   getArchiveHighlights: (limit = 4, options = {}) =>
     request(`/menus/archive/highlights${buildQuery({ limit })}`, options),
   getMenu: async (menuId, dietary_type = 'standard', options = {}) => {
-    const data = await request(`/menus/${menuId}${buildQuery({ dietary_type })}`, options);
-    return normalizeMenu(data);
-  },
-  getMenuDetail: async (menuId, dietary_type = 'standard', options = {}) => {
     const data = await request(`/menus/${menuId}${buildQuery({ dietary_type })}`, options);
     return normalizeMenu(data);
   },

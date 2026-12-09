@@ -31,7 +31,7 @@
   let allReports = $state([]);
   let contactMessages = $state([]);
   import Pagination from '$lib/components/ui/Pagination.svelte';
-  import { goto } from '$app/navigation';
+  import { navigateToPage } from '$lib/utils/pagination.js';
 
   let errorMsg = $state(null);
   let limit = 20;
@@ -67,14 +67,9 @@
   });
 
   function handlePageChange(newPage) {
-    currentPage = newPage;
-    const url = new URL(window.location.href);
-    if (newPage > 1) {
-      url.searchParams.set('sayfa', String(newPage));
-    } else {
-      url.searchParams.delete('sayfa');
-    }
-    goto(url.pathname + url.search, { keepFocus: true, noScroll: false });
+    navigateToPage(newPage, (p) => {
+      currentPage = p;
+    });
   }
 
   $effect(() => {

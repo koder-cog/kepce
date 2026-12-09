@@ -1,15 +1,6 @@
 import { request, buildQuery } from './client.js';
 
 export const moderationApi = {
-  getPendingMenus: () => request('/moderation/pending'),
-  getMenus: (status = '', city = '', month = '') => {
-    return request(`/moderation/menus${buildQuery({ status, city_slug: city, month })}`);
-  },
-  createMenu: (payload) =>
-    request('/moderation/menus', {
-      method: 'POST',
-      body: JSON.stringify(payload)
-    }),
   getMenuDishIds: (menuId) => request(`/moderation/${menuId}/items`),
   approveMenu: (menuId, notes = '') =>
     request(`/moderation/${menuId}/approve`, {
@@ -31,21 +22,13 @@ export const moderationApi = {
       method: 'PUT',
       body: JSON.stringify({ content: bot_commentary })
     }),
-  getPendingVotes: () => request('/moderation/votes/pending'),
   getAllVotes: (search = '', limit = 20, offset = 0) =>
     request(`/moderation/votes/all${buildQuery({ search, limit, offset })}`),
-  getComplaints: () => request('/moderation/votes/complaints'),
   approveVote: (voteId) => request(`/moderation/votes/${voteId}/approve`, { method: 'POST' }),
   rejectVote: (voteId) => request(`/moderation/votes/${voteId}/reject`, { method: 'POST' }),
-  resetVote: (voteId) => request(`/moderation/votes/${voteId}/reset`, { method: 'POST' }),
   purgeVote: (voteId) => request(`/moderation/votes/${voteId}/purge`, { method: 'DELETE' }),
 
   getUsers: (search = '') => request(`/moderation/users${buildQuery({ search })}`),
-  updateUserStatus: (userId, status) =>
-    request(`/moderation/users/${userId}/status`, {
-      method: 'PUT',
-      body: JSON.stringify({ status })
-    }),
   updateUser: (userId, data) =>
     request(`/moderation/users/${userId}`, {
       method: 'PUT',

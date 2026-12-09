@@ -9,21 +9,7 @@
 
   import SegmentedControl from '$lib/components/ui/SegmentedControl.svelte';
   import { getSpecialDayInfo } from '$lib/domain/calendar/specialDates.js';
-
-  const MONTHS = [
-    'Ocak',
-    'Şubat',
-    'Mart',
-    'Nisan',
-    'Mayıs',
-    'Haziran',
-    'Temmuz',
-    'Ağustos',
-    'Eylül',
-    'Ekim',
-    'Kasım',
-    'Aralık'
-  ];
+  import { TURKISH_MONTHS as MONTHS } from '$lib/utils/turkish.js';
 
   let specialDay = $derived(
     getSpecialDayInfo(timelineState.selectedDateString, timelineState.currentCity)

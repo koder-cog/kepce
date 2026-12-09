@@ -1,6 +1,7 @@
 <script>
   import { timelineState } from '$lib/stores/timeline.svelte.js';
   import { setCurrentCity } from '$lib/stores/city.svelte.js';
+  import { TURKISH_MONTHS as turkishMonths } from '$lib/utils/turkish.js';
   import DailyHeader from '$lib/components/features/timeline/DailyHeader.svelte';
   import CalendarSelector from '$lib/components/features/timeline/CalendarSelector.svelte';
   import TimelineView from '$lib/components/features/timeline/TimelineView.svelte';
@@ -27,21 +28,6 @@
     }
     timelineState.init();
   });
-
-  const turkishMonths = [
-    'Ocak',
-    'Şubat',
-    'Mart',
-    'Nisan',
-    'Mayıs',
-    'Haziran',
-    'Temmuz',
-    'Ağustos',
-    'Eylül',
-    'Ekim',
-    'Kasım',
-    'Aralık'
-  ];
 
   let dateParts = $derived.by(() => {
     const dStr = data?.date || '';

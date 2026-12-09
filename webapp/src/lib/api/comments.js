@@ -16,16 +16,7 @@ export const commentsApi = {
         sentiment: 'neutral'
       })
     }),
-  reportComment: (commentId, description = 'Yorum şikayet edildi') =>
-    request('/reports', {
-      method: 'POST',
-      body: JSON.stringify({
-        reported_comment_id: commentId,
-        reason: description
-      })
-    }),
   getMenuComments: (menuId) => request(`/comments/menu/${menuId}`),
-  getComments: (menuId) => request(`/comments/menu/${menuId}`),
   voteComment: (voteId, type) =>
     request('/comments/react', {
       method: 'POST',
@@ -36,6 +27,5 @@ export const commentsApi = {
       method: 'PUT',
       body: JSON.stringify({ comment })
     }),
-  deleteComment: (voteId) => request(`/comments/${voteId}`, { method: 'DELETE' }),
-  purgeComment: (voteId) => request(`/moderation/votes/${voteId}/purge`, { method: 'DELETE' })
+  deleteComment: (voteId) => request(`/comments/${voteId}`, { method: 'DELETE' })
 };

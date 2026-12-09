@@ -56,20 +56,7 @@ export function buildMenuItemsPayload(slots) {
   return items;
 }
 
-export const MONTHS_TR = [
-  'Ocak',
-  'Şubat',
-  'Mart',
-  'Nisan',
-  'Mayıs',
-  'Haziran',
-  'Temmuz',
-  'Ağustos',
-  'Eylül',
-  'Ekim',
-  'Kasım',
-  'Aralık'
-];
+import { TURKISH_MONTHS as MONTHS_TR } from '$lib/utils/turkish.js';
 
 export function groupMenusByCityMonth(menus) {
   return menus.reduce((acc, menu) => {

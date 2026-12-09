@@ -4,6 +4,7 @@
   import Loader from '$lib/components/ui/Loader.svelte';
   import { showToast } from '$lib/components/ui/toast.js';
   import Dropdown from '$lib/components/ui/Dropdown.svelte';
+  import { TURKISH_MONTHS as monthsTR } from '$lib/utils/turkish.js';
 
   let cities = $state([]);
   let botCitySelect = $state('');
@@ -11,21 +12,6 @@
   const now = new Date();
   let botMonthSelect = $state(String(now.getMonth() + 1).padStart(2, '0'));
   let botYearSelect = $state(now.getFullYear().toString());
-
-  const monthsTR = [
-    'Ocak',
-    'Şubat',
-    'Mart',
-    'Nisan',
-    'Mayıs',
-    'Haziran',
-    'Temmuz',
-    'Ağustos',
-    'Eylül',
-    'Ekim',
-    'Kasım',
-    'Aralık'
-  ];
 
   let cityOptions = $derived(cities.map((c) => ({ label: c.name, value: c.slug })));
   let monthOptions = $derived(

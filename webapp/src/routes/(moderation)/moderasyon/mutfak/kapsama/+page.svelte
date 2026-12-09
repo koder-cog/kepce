@@ -7,6 +7,10 @@
   import { icon } from '$lib/components/ui/icons.js';
   import FilterBar from '$lib/components/ui/FilterBar.svelte';
   import { showToast } from '$lib/components/ui/toast.js';
+  import {
+    ACTIVE_CITIES as ACTIVE_CITY_LIST,
+    TURKISH_MONTHS as MONTH_NAMES
+  } from '$lib/utils/turkish.js';
 
   const PILOT_CITIES = new Set([
     'istanbul',
@@ -18,39 +22,7 @@
     'antalya'
   ]);
 
-  const ACTIVE_CITIES = new Set([
-    'istanbul',
-    'ankara',
-    'izmir',
-    'antalya',
-    'canakkale',
-    'erzurum',
-    'eskisehir',
-    'gaziantep',
-    'isparta',
-    'kahramanmaras',
-    'karabuk',
-    'kirklareli',
-    'konya',
-    'sakarya',
-    'sivas',
-    'trabzon'
-  ]);
-
-  const MONTH_NAMES = [
-    'Ocak',
-    'Şubat',
-    'Mart',
-    'Nisan',
-    'Mayıs',
-    'Haziran',
-    'Temmuz',
-    'Ağustos',
-    'Eylül',
-    'Ekim',
-    'Kasım',
-    'Aralık'
-  ];
+  const ACTIVE_CITIES = new Set(ACTIVE_CITY_LIST);
 
   const DAY_NAMES = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
 

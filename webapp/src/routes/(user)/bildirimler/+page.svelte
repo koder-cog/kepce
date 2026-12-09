@@ -22,7 +22,7 @@
   import Seo from '$lib/components/ui/Seo.svelte';
   import Pagination from '$lib/components/ui/Pagination.svelte';
   import { page } from '$app/stores';
-  import { goto } from '$app/navigation';
+  import { navigateToPage } from '$lib/utils/pagination.js';
 
   let user = $derived(globalState?.user);
   let notifications = $state([]);
@@ -118,14 +118,9 @@
   });
 
   function handlePageChange(newPage) {
-    currentPage = newPage;
-    const url = new URL(window.location.href);
-    if (newPage > 1) {
-      url.searchParams.set('sayfa', String(newPage));
-    } else {
-      url.searchParams.delete('sayfa');
-    }
-    goto(url.pathname + url.search, { keepFocus: true, noScroll: false });
+    navigateToPage(newPage, (p) => {
+      currentPage = p;
+    });
   }
 
   let hasFetched = false;

@@ -1,7 +1,6 @@
 <script>
   import '../styles/main.css';
   import { onMount, onDestroy } from 'svelte';
-  import { fade } from 'svelte/transition';
   import { beforeNavigate, afterNavigate, onNavigate, goto } from '$app/navigation';
   import { page, updated } from '$app/stores';
   import { dev } from '$app/environment';
@@ -16,7 +15,6 @@
   import { initTooltipManager } from '$lib/dom/tooltips.js';
   import { initCodeSelection } from '$lib/dom/codeSelection.js';
   import { initCodeBlockCopy } from '$lib/dom/codeBlockCopy.js';
-  import { openMenuReportModal } from '$lib/components/features/moderation/report-modal.js';
   import ExternalLinkWarningModal from '$lib/components/features/auth/ExternalLinkWarningModal.svelte';
   import OfflineBanner from '$lib/components/ui/OfflineBanner.svelte';
 
@@ -149,8 +147,11 @@
     return { title: 'Günün Menüsü', isRoot: false, hideBottomNav: false };
   }
 
-  beforeNavigate(() => {
-    // Prepare for navigation if needed
+  beforeNavigate(({ willUnload, to }) => {
+    navigationSettled = false;
+    if ($updated && !willUnload && to?.url) {
+      location.href = to.url.href;
+    }
   });
 
   afterNavigate(({ to }) => {
@@ -166,6 +167,15 @@
       });
       // Sayfa geçişinde overlay durumunu sıfırla
       nativeBridge.sendOverlayToggle(false);
+    }
+    if (!viewTransitionActive) {
+      navigationSettled = true;
+    }
+    if (
+      typeof document !== 'undefined' &&
+      !document.querySelector('.c-modal--open, dialog[open]')
+    ) {
+      forceUnlockScroll();
     }
   });
 
@@ -224,29 +234,6 @@
         resolve();
       }
     });
-  });
-
-  beforeNavigate(() => {
-    navigationSettled = false;
-  });
-
-  afterNavigate(() => {
-    if (!viewTransitionActive) {
-      navigationSettled = true;
-    }
-    if (
-      typeof document !== 'undefined' &&
-      !document.querySelector('.c-modal--open, dialog[open]')
-    ) {
-      forceUnlockScroll();
-    }
-  });
-
-  // Handle initial mount effects
-  beforeNavigate(({ willUnload, to }) => {
-    if ($updated && !willUnload && to?.url) {
-      location.href = to.url.href;
-    }
   });
 
   let updateCheckTimer;
