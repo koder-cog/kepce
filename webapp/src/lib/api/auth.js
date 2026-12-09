@@ -49,29 +49,8 @@ export const authApi = {
       method: 'DELETE',
       body: JSON.stringify({ password })
     }),
-  getProjects: () => request('/auth/projects'),
-  getApiUsage: (projectId = 'all', days = 28) =>
-    request(`/auth/projects/usage${buildQuery({ project_id: projectId, days })}`),
-  createProject: (name) =>
-    request('/auth/projects', {
-      method: 'POST',
-      body: JSON.stringify({ name })
-    }),
-  updateProject: (id, name) =>
-    request(`/auth/projects/${id}`, {
-      method: 'PUT',
-      body: JSON.stringify({ name })
-    }),
-  deleteProject: (id) => request(`/auth/projects/${id}`, { method: 'DELETE' }),
   blockUser: (blockedId) => request(`/profile/block/${blockedId}`, { method: 'POST' }),
   unblockUser: (blockedId) => request(`/profile/block/${blockedId}`, { method: 'DELETE' }),
-  getApiKeys: () => request('/auth/apikeys'),
-  createApiKey: (projectId, name) =>
-    request('/auth/apikeys', {
-      method: 'POST',
-      body: JSON.stringify({ project_id: projectId, name })
-    }),
-  revokeApiKey: (id) => request(`/auth/apikeys/${id}`, { method: 'DELETE' }),
   getPublicProfile: (nickname) => request(`/profile/${nickname}`),
   updatePinnedBadges: (pinned_badges) =>
     request('/profile/me/pinned-badges', {

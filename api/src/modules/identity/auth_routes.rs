@@ -11,9 +11,9 @@ use crate::services::auth::{AuthError, AuthService};
 use crate::services::user::UserService;
 use axum::{
     Json, Router,
-    extract::{Multipart, Path, Query, State},
+    extract::{Multipart, Path, State},
     http::{HeaderMap, header::SET_COOKIE},
-    routing::{delete, get, post, put},
+    routing::{delete, get, post},
 };
 use sea_orm::{ActiveModelTrait, ActiveValue::Set, ColumnTrait, EntityTrait, QueryFilter};
 use shared::entities::{prelude::Users, users};
@@ -45,13 +45,6 @@ pub fn router() -> Router<crate::config::AppState> {
             post(mark_all_notifications_read),
         )
         .route("/avatar", post(upload_avatar).delete(delete_avatar))
-        // Projects
-        .route("/projects", get(get_projects).post(create_project))
-        .route("/projects/:id", put(update_project).delete(delete_project))
-        .route("/projects/usage", get(get_api_usage))
-        // API Keys
-        .route("/apikeys", get(get_api_keys).post(create_api_key))
-        .route("/apikeys/:id", delete(revoke_api_key))
 }
 
 impl From<AuthError> for AppError {
@@ -322,9 +315,14 @@ async fn refresh(
         crate::core::crypto::compute_subnet_hash(&prefix, &config.subnet_blind_key).ok()
     });
 
-    let access_token =
-        AuthService::generate_token(user.id, &user.nickname, &role, &config.jwt_secret)
-            .map_err(|e| AppError::Internal(format!("Failed to generate access token: {:?}", e)))?;
+    let access_token = AuthService::generate_token(
+        user.id,
+        &user.nickname,
+        &role,
+        user.token_version,
+        &config.jwt_secret,
+    )
+    .map_err(|e| AppError::Internal(format!("Failed to generate access token: {:?}", e)))?;
     let new_refresh_token = AuthService::generate_refresh_token(
         &db,
         user.id,
@@ -864,92 +862,5 @@ async fn delete_all_notifications(
         .await
         .map_err(|e| AppError::Internal(e.to_string()))?;
 
-    Ok(Json(serde_json::json!({ "status": "success" })))
-}
-
-// Geliştirici portalı (Developer Portal) uç noktaları
-
-use crate::dto::developer::{
-    ApiKeyResponseDto, ApiUsageDto, CreateApiKeyDto, CreateProjectDto, ProjectResponseDto,
-};
-use crate::services::developer::DeveloperService;
-
-async fn get_projects(
-    State(db): State<sea_orm::DatabaseConnection>,
-    user: AuthenticatedUser,
-) -> Result<Json<Vec<ProjectResponseDto>>, AppError> {
-    let projs = DeveloperService::get_projects(&db, user.id).await?;
-    Ok(Json(projs))
-}
-
-async fn create_project(
-    State(db): State<sea_orm::DatabaseConnection>,
-    user: AuthenticatedUser,
-    ValidatedJson(payload): ValidatedJson<CreateProjectDto>,
-) -> Result<Json<ProjectResponseDto>, AppError> {
-    let proj = DeveloperService::create_project(&db, user.id, payload.name).await?;
-    Ok(Json(proj))
-}
-
-async fn update_project(
-    State(db): State<sea_orm::DatabaseConnection>,
-    user: AuthenticatedUser,
-    axum::extract::Path(project_id): axum::extract::Path<Uuid>,
-    ValidatedJson(payload): ValidatedJson<CreateProjectDto>,
-) -> Result<Json<ProjectResponseDto>, AppError> {
-    let proj = DeveloperService::update_project(&db, user.id, project_id, payload.name).await?;
-    Ok(Json(proj))
-}
-
-async fn delete_project(
-    State(db): State<sea_orm::DatabaseConnection>,
-    user: AuthenticatedUser,
-    axum::extract::Path(project_id): axum::extract::Path<Uuid>,
-) -> Result<Json<serde_json::Value>, AppError> {
-    DeveloperService::delete_project(&db, user.id, project_id).await?;
-    Ok(Json(serde_json::json!({ "status": "success" })))
-}
-
-#[derive(serde::Deserialize)]
-struct ApiUsageQuery {
-    project_id: Option<String>,
-    days: Option<i32>,
-}
-
-async fn get_api_usage(
-    State(db): State<sea_orm::DatabaseConnection>,
-    user: AuthenticatedUser,
-    Query(query): Query<ApiUsageQuery>,
-) -> Result<Json<Vec<ApiUsageDto>>, AppError> {
-    let project_id = query.project_id.unwrap_or_else(|| "all".to_string());
-    let days = query.days.unwrap_or(28);
-    let usage = DeveloperService::get_api_usage(&db, user.id, &project_id, days).await?;
-    Ok(Json(usage))
-}
-
-async fn get_api_keys(
-    State(db): State<sea_orm::DatabaseConnection>,
-    user: AuthenticatedUser,
-) -> Result<Json<Vec<ApiKeyResponseDto>>, AppError> {
-    let keys = DeveloperService::get_api_keys(&db, user.id).await?;
-    Ok(Json(keys))
-}
-
-async fn create_api_key(
-    State(db): State<sea_orm::DatabaseConnection>,
-    user: AuthenticatedUser,
-    ValidatedJson(payload): ValidatedJson<CreateApiKeyDto>,
-) -> Result<Json<ApiKeyResponseDto>, AppError> {
-    let key =
-        DeveloperService::create_api_key(&db, user.id, payload.project_id, payload.name).await?;
-    Ok(Json(key))
-}
-
-async fn revoke_api_key(
-    State(db): State<sea_orm::DatabaseConnection>,
-    user: AuthenticatedUser,
-    axum::extract::Path(key_id): axum::extract::Path<Uuid>,
-) -> Result<Json<serde_json::Value>, AppError> {
-    DeveloperService::revoke_api_key(&db, user.id, key_id).await?;
     Ok(Json(serde_json::json!({ "status": "success" })))
 }

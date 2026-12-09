@@ -8,7 +8,7 @@
  * böylece SSR render ekstra network hop ödemez.
  */
 
-const API_INTERNAL = env('API_INTERNAL', 'http://127.0.0.1:8000');
+export const API_INTERNAL = env('API_INTERNAL', 'http://127.0.0.1:8000');
 const DEFAULT_TIMEOUT_MS = 1500;
 
 function env(key, fallback) {
@@ -43,7 +43,10 @@ export function istanbulToday() {
 export async function apiGet(path, { timeout = DEFAULT_TIMEOUT_MS, fallback = null } = {}) {
   try {
     const res = await fetch(`${API_INTERNAL}${path}`, {
-      headers: { Accept: 'application/json' },
+      headers: {
+        Accept: 'application/json',
+        'X-Kepce-Internal-Ssr': '1'
+      },
       signal: AbortSignal.timeout(timeout)
     });
     if (!res.ok) return fallback;

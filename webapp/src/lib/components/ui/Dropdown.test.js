@@ -474,8 +474,8 @@ describe('Dropdown Race Condition and Synthetic Click Simulation', () => {
     const backSpy = vi.spyOn(history, 'back');
 
     const navOptions = [
-      { href: '/api/menuler', label: 'Menüler' },
-      { href: '/api/sehirler', label: 'Şehirler' }
+      { href: '/arsiv', label: 'Arşiv' },
+      { href: '/sehirler', label: 'Şehirler' }
     ];
 
     const { getByRole } = render(Dropdown, {

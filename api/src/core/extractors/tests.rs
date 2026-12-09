@@ -16,11 +16,9 @@ mod tests {
 
     use crate::config::{AppState, Config};
     use crate::dto::user::UserRole;
-    use crate::extractors::api_key::ValidApiKey;
     use crate::extractors::auth::{AuthenticatedUser, Claims};
     use crate::extractors::validated::ValidatedJson;
     use crate::middleware::rate_limiter::RateLimiter;
-    use crate::services::usage_tracker::UsageTracker;
 
     #[derive(Debug, Serialize, Deserialize, Validate)]
     struct DummyDto {
@@ -38,24 +36,15 @@ mod tests {
             gemini_api_key: None,
             gemini_model: "gemini-flash-latest".to_string(),
             bot_directive: String::new(),
-            initial_admin_email: None,
             initial_admin_password: None,
             cookie_secure: false,
             resend_api_key: "mock_key".to_string(),
             base_url: "http://localhost:5173".to_string(),
-            google_client_id: None,
-            google_client_secret: None,
-            google_redirect_uri: None,
-            searxng_url: None,
             smtp_host: None,
             smtp_port: 587,
             smtp_username: None,
             smtp_password: None,
             internal_ingest_secret: None,
-            auth_pepper: "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff"
-                .to_string(),
-            email_blind_key: "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff"
-                .to_string(),
             subnet_blind_key: "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff"
                 .to_string(),
             traffic_log_public_key: None,
@@ -69,10 +58,9 @@ mod tests {
         let config = mock_test_config();
         let db = sea_orm::DatabaseConnection::Disconnected;
         AppState {
-            db: db.clone(),
+            db,
             config: Arc::new(config),
             rate_limiter: Arc::new(RateLimiter::new()),
-            usage_tracker: Arc::new(UsageTracker::new(db)),
         }
     }
 
@@ -142,6 +130,7 @@ mod tests {
             exp: 10000000000, // far future
             iss: "kepce".to_string(),
             aud: "kepce-web".to_string(),
+            token_version: Some(0),
         };
 
         let token = encode(
@@ -177,6 +166,7 @@ mod tests {
             exp: 10000000000,
             iss: "kepce".to_string(),
             aud: "kepce-web".to_string(),
+            token_version: Some(0),
         };
 
         let token = encode(
@@ -215,18 +205,5 @@ mod tests {
             err.to_string()
                 .contains("Missing or invalid authorization header or cookie")
         );
-    }
-
-    #[tokio::test]
-    async fn test_api_key_extractor_missing() {
-        let state = mock_app_state().await;
-        let req = Request::builder().body(axum::body::Body::empty()).unwrap();
-
-        let (mut parts, _) = req.into_parts();
-        let result = ValidApiKey::from_request_parts(&mut parts, &state).await;
-
-        assert!(result.is_err());
-        let err = result.unwrap_err();
-        assert!(err.to_string().contains("API Key eksik"));
     }
 }

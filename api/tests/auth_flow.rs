@@ -29,12 +29,10 @@ async fn setup_app() -> Option<(axum::Router, AppState)> {
         .expect("Migration çalıştırma başarısız oldu!");
     let cors = build_cors(&config.cors_origin).unwrap();
     let rate_limiter = Arc::new(api::middleware::rate_limiter::RateLimiter::new());
-    let usage_tracker = Arc::new(api::services::usage_tracker::UsageTracker::new(db.clone()));
     let state = AppState {
         db: db.clone(),
         config: Arc::new(config),
         rate_limiter,
-        usage_tracker,
     };
     let app = build_router(state.clone(), cors);
     Some((app, state))

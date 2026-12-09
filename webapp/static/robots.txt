@@ -1,12 +1,19 @@
 User-agent: *
 Allow: /
 
-# OAuth ve oturum geri dönüş yolları
-Disallow: /oauth
-
-# Agresif eğitim kazıyıcıları
+# Agresif kazıyıcılar
+User-agent: Amazonbot
 User-agent: Bytespider
 User-agent: CCBot
+User-agent: ClaudeBot
+User-agent: FacebookBot
+User-agent: Google-CloudVertexBot
+User-agent: GPTBot
+User-agent: Novellum
+User-agent: PetalBot
+User-agent: ProRataInc
+User-agent: TikTokSpider
+User-agent: Timpibot
 Disallow: /
 
 Sitemap: https://kepce.org/sitemap.xml

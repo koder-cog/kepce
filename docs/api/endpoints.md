@@ -245,4 +245,4 @@ GET /api/v1/menus/days?month=YYYY-MM
 ```
 
 > [!NOTE]
-> Geliştirici anahtarı (`X-API-Key`), tüm `/api/v1/menus/*` uç noktalarında istek başlığına eklenerek doğrudan kullanılabilir. Anahtar eklendiğinde istekler IP hız sınırından muaf tutulur ve günlük geliştirici kotanızdan düşülür. Geriye dönük uyumluluk adına `/api/v1/public/menus/*` yolları da aynı şekilde hizmet vermeyi sürdürür.
+> Açık okuma uç noktaları anahtarsızdır; yanıtlar `X-Attribution-Required: https://kepce.org` başlığını içerir. Eski `/api/v1/public/menus/{months,days,index,today/:city,:id}` ve `/api/v1/cities*` yolları 1 Şubat 2027 tarihine kadar `308 Permanent Redirect`, `Deprecation: true` ve `Sunset` başlıklarıyla kanonik yollara yönlendirilir, bu tarihten sonra `410 Gone` yanıtına geçer.

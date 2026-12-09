@@ -28,13 +28,11 @@ async fn setup_test_app() -> Option<(axum::Router, Arc<Config>)> {
     };
     let cors = build_cors(&config.cors_origin).unwrap();
     let rate_limiter = Arc::new(api::middleware::rate_limiter::RateLimiter::new());
-    let usage_tracker = Arc::new(api::services::usage_tracker::UsageTracker::new(db.clone()));
     let config_arc = Arc::new(config);
     let state = AppState {
         db,
         config: config_arc.clone(),
         rate_limiter,
-        usage_tracker,
     };
     Some((build_router(state, cors), config_arc))
 }
@@ -82,6 +80,7 @@ async fn test_on_behalf_of_normal_user_forbidden() {
         Uuid::new_v4(),
         "normal_user",
         &UserRole::User,
+        0,
         &config.jwt_secret,
     )
     .unwrap();

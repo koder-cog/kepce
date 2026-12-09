@@ -199,14 +199,13 @@ impl IngestionService {
             return Err(IngestionError::CityNotFound);
         }
 
-        // 4. Save files to disk
-        // SA-9: Pending dosyalar web root DIŞINDA karantinada tutulur. `static/`
-        // ServeDir ile public olduğu için moderasyon öncesi dosyalar oraya yazılmaz;
-        // onay sonrası taşıma/serbest bırakma akışı ayrıca tasarlanmalıdır.
+        // Pending dosyalar web root dışındaki karantinada tutulur.
         let submission_id = Uuid::new_v4();
+        let quarantine_base = std::env::var("MENU_QUARANTINE_DIR")
+            .unwrap_or_else(|_| "uploads/quarantine/menus".to_string());
         let upload_dir = format!(
-            "uploads/quarantine/menus/{}/{}/{}",
-            input.city_slug, effective_year, submission_id
+            "{}/{}/{}/{}",
+            quarantine_base, input.city_slug, effective_year, submission_id
         );
         tokio::fs::create_dir_all(&upload_dir).await?;
 

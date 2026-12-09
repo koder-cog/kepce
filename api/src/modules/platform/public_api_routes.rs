@@ -6,14 +6,12 @@
 
 use crate::error::AppError;
 use crate::services::city::CityService;
-use crate::services::menu::MenuService;
 use axum::{
     Json, Router,
-    extract::{Path, State},
+    extract::{Path, Query, RawQuery, State},
     http::HeaderMap,
     routing::get,
 };
-use chrono::Utc;
 use sea_orm::{ColumnTrait, EntityTrait, QueryFilter};
 use serde_json::{Value, json};
 use shared::entities::cities;
@@ -32,22 +30,54 @@ pub fn router() -> Router<crate::config::AppState> {
     Router::new()
         .route("/cities", get(get_cities))
         .route("/cities/detect", get(detect_city))
-        .route("/menus/months", get(get_menu_months))
-        .route("/menus/index", get(get_menu_index))
-        .route("/menus/days", get(get_menu_days))
+        .route(
+            "/menus/months",
+            get(|RawQuery(q): RawQuery| async move {
+                crate::core::utils::response::deprecated_redirect(
+                    "/api/v1/menus/months",
+                    q.as_deref(),
+                )
+            }),
+        )
+        .route(
+            "/menus/index",
+            get(|RawQuery(q): RawQuery| async move {
+                crate::core::utils::response::deprecated_redirect(
+                    "/api/v1/menus/index",
+                    q.as_deref(),
+                )
+            }),
+        )
+        .route(
+            "/menus/days",
+            get(|RawQuery(q): RawQuery| async move {
+                crate::core::utils::response::deprecated_redirect(
+                    "/api/v1/menus/days",
+                    q.as_deref(),
+                )
+            }),
+        )
         .route("/menus/latest-by-city", get(get_menu_latest_by_city))
-        .route("/menus/today/:city", get(get_today_menu))
-        .route("/menus/:id", get(get_single_menu))
+        .route(
+            "/menus/today/:city",
+            get(
+                |Path(city): Path<String>, RawQuery(q): RawQuery| async move {
+                    let target = format!("/api/v1/menus/today/{city}");
+                    crate::core::utils::response::deprecated_redirect(&target, q.as_deref())
+                },
+            ),
+        )
+        .route(
+            "/menus/:id",
+            get(|Path(id): Path<i32>, RawQuery(q): RawQuery| async move {
+                let target = format!("/api/v1/menus/{id}");
+                crate::core::utils::response::deprecated_redirect(&target, q.as_deref())
+            }),
+        )
         .route("/pricing/:city", get(get_pricing_by_city))
         .nest("/contact", crate::routes::contact::router())
         .nest("/og", crate::routes::og::router())
         .nest("/push", crate::routes::push::router())
-}
-
-pub fn cities_router() -> Router<crate::config::AppState> {
-    Router::new()
-        .route("/", get(get_cities))
-        .route("/detect", get(detect_city))
 }
 
 pub async fn get_cities(
@@ -71,44 +101,6 @@ pub async fn get_cities(
         .collect();
 
     crate::utils::response::cached_json_response(&headers, &response, 3600)
-}
-
-use axum::extract::Query;
-
-#[derive(serde::Deserialize)]
-pub struct MenuQuery {
-    pub dietary_type: Option<String>,
-}
-
-/// GET /api/v1/public/menus/today/:city
-/// Kanonik anahtar slug'dır; geriye dönük uyumluluk için sayısal id de kabul edilir.
-async fn get_today_menu(
-    State(db): State<sea_orm::DatabaseConnection>,
-    _key: crate::extractors::api_key::OptionalApiKey,
-    headers: HeaderMap,
-    Path(city): Path<String>,
-    Query(query): Query<MenuQuery>,
-) -> Result<axum::response::Response, AppError> {
-    // Slug kanonik; sayısal id gelirse olduğu gibi kullanılır.
-    let city_id: i32 = match city.parse::<i32>() {
-        Ok(id) => id,
-        Err(_) => {
-            let c = cities::Entity::find()
-                .filter(cities::Column::Slug.eq(city.to_lowercase()))
-                .one(&db)
-                .await
-                .map_err(|e| {
-                    tracing::error!("DB error resolving city slug: {}", e);
-                    AppError::Internal("DB Error".to_string())
-                })?
-                .ok_or_else(|| AppError::NotFound("Şehir bulunamadı.".to_string()))?;
-            c.id
-        }
-    };
-
-    let today = Utc::now().date_naive();
-    let menus = MenuService::get_daily_menus(&db, city_id, today, query.dietary_type, None).await?;
-    crate::utils::response::cached_json_response(&headers, &menus, 300)
 }
 
 /// GET /cities/detect
@@ -150,17 +142,6 @@ pub async fn detect_city(
             json!({"city_slug": serde_json::Value::Null, "source": "none"}),
         )),
     }
-}
-
-async fn get_single_menu(
-    State(db): State<sea_orm::DatabaseConnection>,
-    _key: crate::extractors::api_key::OptionalApiKey,
-    headers: HeaderMap,
-    Path(id): Path<i32>,
-    Query(query): Query<MenuQuery>,
-) -> Result<axum::response::Response, AppError> {
-    let menu = MenuService::get_menu_with_items(&db, id, query.dietary_type, None).await?;
-    crate::utils::response::cached_json_response(&headers, &menu, 300)
 }
 
 // Sitemap index için aylık bölünmüş veri kaynakları: Yalnızca id ve serve_date

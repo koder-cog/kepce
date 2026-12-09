@@ -20,7 +20,6 @@ pub mod services {
     pub use crate::modules::community::reaction_service as reaction;
     pub use crate::modules::community::vote_service as vote;
     pub use crate::modules::identity::auth_service as auth;
-    pub use crate::modules::identity::email_service as email;
     pub use crate::modules::identity::user_service as user;
     pub use crate::modules::ingestion::bot_service as bot;
     pub use crate::modules::ingestion::ingest_service as ingestion;
@@ -31,11 +30,9 @@ pub mod services {
     pub use crate::modules::menus::pricing_service as pricing;
     pub use crate::modules::moderation::admin_service as admin;
     pub use crate::modules::moderation::migration_service as migration;
-    pub use crate::modules::moderation::moderation_service as moderation;
-    pub use crate::modules::platform::developer_service as developer;
+    pub use crate::modules::platform::email_service as email;
     pub use crate::modules::platform::statistics_service as statistics;
     pub use crate::modules::platform::system_service as system;
-    pub use crate::modules::platform::usage_tracker;
 }
 
 pub mod routes {
@@ -47,9 +44,8 @@ pub mod routes {
     pub use crate::modules::ingestion::public_routes as ingestion;
     pub use crate::modules::menus::og_routes as og;
     pub use crate::modules::menus::routes as menus;
+    pub use crate::modules::moderation;
     pub use crate::modules::moderation::admin_routes as admin;
-    pub use crate::modules::moderation::db_admin_routes as database_admin;
-    pub use crate::modules::moderation::moderation_routes as moderation;
     pub use crate::modules::moderation::report_routes as reports;
     pub use crate::modules::platform::contact_routes as contact;
     pub use crate::modules::platform::public_api_routes as public_api;
@@ -123,14 +119,20 @@ pub fn build_router(state: AppState, cors: CorsLayer) -> Router {
         .nest("/api/v1/menus", routes::menus::router())
         .route(
             "/api/v1/cities",
-            axum::routing::get(|| async {
-                axum::response::Redirect::permanent("/api/v1/public/cities")
+            axum::routing::get(|uri: axum::http::Uri| async move {
+                crate::core::utils::response::deprecated_redirect(
+                    "/api/v1/public/cities",
+                    uri.query(),
+                )
             }),
         )
         .route(
             "/api/v1/cities/detect",
-            axum::routing::get(|| async {
-                axum::response::Redirect::permanent("/api/v1/public/cities/detect")
+            axum::routing::get(|uri: axum::http::Uri| async move {
+                crate::core::utils::response::deprecated_redirect(
+                    "/api/v1/public/cities/detect",
+                    uri.query(),
+                )
             }),
         )
         .nest("/api/v1/comments", routes::comments::router())
@@ -196,12 +198,10 @@ pub async fn run() -> anyhow::Result<()> {
     let cors = build_cors(&config.cors_origin)?;
 
     let rate_limiter = Arc::new(core::middleware::rate_limiter::RateLimiter::new());
-    let usage_tracker = Arc::new(services::usage_tracker::UsageTracker::new(db.clone()));
     let state = AppState {
         db,
         config: Arc::new(config),
         rate_limiter,
-        usage_tracker,
     };
     tokio::fs::create_dir_all("static/avatars").await?;
 

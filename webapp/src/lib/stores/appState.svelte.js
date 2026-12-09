@@ -20,7 +20,6 @@ export const globalState = $state({
   favorites: [],
   isReady: false,
   hasSession: initialHasSession,
-  devMode: false,
   paginationMode: initialPaginationMode,
   isApp: initialIsApp
 });

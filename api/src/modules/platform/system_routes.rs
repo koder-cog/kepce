@@ -1,22 +1,10 @@
 use crate::dto::system::{
     ComponentHistoryDto, SystemHealthResponseDto, SystemStatusDto, VerifyTreeResponseDto,
 };
-use crate::dto::user::UserRole;
 use crate::error::AppError;
-use crate::extractors::auth::AuthenticatedUser;
+use crate::extractors::auth::AdminUser;
 use crate::services::system::SystemService;
 use axum::{Json, Router, extract::State, routing::get};
-
-/// SA-11: Bütünlük doğrulama ve geçmiş sorguları iç altyapı bilgisi sızdırır
-/// ve DB ağırlığı yaratır; yalnızca adminlere açıktır.
-fn require_admin(user: &AuthenticatedUser) -> Result<(), AppError> {
-    if user.role != UserRole::Admin {
-        return Err(AppError::Forbidden(
-            "Bu işlem yalnızca yöneticilere açıktır".to_string(),
-        ));
-    }
-    Ok(())
-}
 
 pub fn router() -> Router<crate::config::AppState> {
     Router::new()
@@ -44,11 +32,11 @@ async fn system_status(
     Ok(Json(result))
 }
 
+/// Bütünlük doğrulaması iç altyapı ayrıntısı içerdiği için yalnız yöneticilere açıktır.
 async fn verify_tree(
     State(db): State<sea_orm::DatabaseConnection>,
-    user: AuthenticatedUser,
+    _admin: AdminUser,
 ) -> Result<Json<VerifyTreeResponseDto>, AppError> {
-    require_admin(&user)?;
     let result = SystemService::verify_chain(&db)
         .await
         .map_err(|e| AppError::Internal(e.to_string()))?;

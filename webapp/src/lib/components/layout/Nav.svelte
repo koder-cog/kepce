@@ -317,16 +317,6 @@
             Moderasyon
           </a>
         {/if}
-        {#if globalState.devMode}
-          <a
-            href="/gelistirici"
-            class="c-menu__item"
-            id="dropdown-developer"
-            data-link
-            onclick={() => (dropdownOpen = false)}>Geliştirici</a
-          >
-          <div class="c-menu__divider"></div>
-        {/if}
       {/if}
 
       <a

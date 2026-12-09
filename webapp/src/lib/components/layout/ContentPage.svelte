@@ -19,30 +19,19 @@
   } = $props();
 
   let pathname = $derived($page.url?.pathname || '');
-  let isApiRoute = $derived(pathname === '/api' || pathname.startsWith('/api/'));
+  let isApiRoute = $derived(pathname === '/api');
 
   let effectiveBreadcrumbs = $derived.by(() => {
     if (breadcrumbs) return breadcrumbs;
     if (isApiRoute) {
-      if (pathname === '/api') {
-        return [{ href: '/', label: 'Ana Sayfa' }, { label: 'API Kılavuzu' }];
-      }
-      return [
-        { href: '/', label: 'Ana Sayfa' },
-        { href: '/api', label: 'API Kılavuzu' },
-        { label: title }
-      ];
+      return [{ href: '/', label: 'Ana Sayfa' }, { label: 'API Kılavuzu' }];
     }
     return null;
   });
 
   let effectiveMarkdownUrl = $derived.by(() => {
     if (markdownUrl) return markdownUrl;
-    if (isApiRoute) {
-      if (pathname === '/api') return '/api.md.txt';
-      const cleanPath = pathname.replace(/^\/api\//, '');
-      return `/api/${cleanPath}.md.txt`;
-    }
+    if (isApiRoute) return '/api.md.txt';
     return null;
   });
 

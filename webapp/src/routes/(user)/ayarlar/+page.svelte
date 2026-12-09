@@ -11,7 +11,6 @@
   import { showToast } from '$lib/components/ui/toast.js';
   import Modal from '$lib/components/ui/Modal.svelte';
   import SegmentedControl from '$lib/components/ui/SegmentedControl.svelte';
-  import * as ui from '$lib/components/ui/forms.js';
   import Dropdown from '$lib/components/ui/Dropdown.svelte';
   import SessionManagerModal from '$lib/components/features/auth/SessionManagerModal.svelte';
   import Seo from '$lib/components/ui/Seo.svelte';
@@ -198,10 +197,6 @@
     window.dispatchEvent(
       new CustomEvent('holiday-banner-setting-changed', { detail: { show: showHolidayBanner } })
     );
-  }
-
-  function handleDevModeToggle() {
-    localStorage.setItem('kepce_dev_mode', globalState.devMode);
   }
 
   function handleScrollbarToggle() {
@@ -1170,24 +1165,6 @@
           <span class="c-switch"><span class="c-switch__handle"></span></span>
         </div>
       </label>
-      {#if globalState.user}
-        <label class="c-list-row c-list-row--clickable c-list-row--tall">
-          <div class="c-list-row__info">
-            <div class="c-list-row__title">Geliştirici modu</div>
-            <div class="c-list-row__desc">Geliştirici panelini göster</div>
-          </div>
-          <div class="c-list-row__control">
-            <input
-              type="checkbox"
-              id="settings-devmode-toggle"
-              class="c-input-hidden"
-              bind:checked={globalState.devMode}
-              onchange={handleDevModeToggle}
-            />
-            <span class="c-switch"><span class="c-switch__handle"></span></span>
-          </div>
-        </label>
-      {/if}
       <!-- ==========================================
            4. VERİ VE PERFORMANS
       =========================================== -->

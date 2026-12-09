@@ -21,14 +21,13 @@ pub fn router() -> Router<AppState> {
         //   /menu/:id            <-> /menu/[id]
         //   /city/:city_slug     <-> /[city_slug]
         //   /thread/:thread_id   <-> yorum derin linki
-        //   /biri/:username      <-> /biri/[username]  (eski /user/ yolu da aynı handler'da)
+        //   /biri/:username      <-> /biri/[username]
         //   /page/:page_slug     <-> statik sayfalar
         //   /tepsi               <-> KYK tepsi simülatörü dinamik kartı
         .route("/menu/:id", get(get_menu_og))
         .route("/city/:city_slug", get(get_city_og))
         .route("/thread/:thread_id", get(get_thread_og))
         .route("/biri/:username", get(get_user_og))
-        .route("/user/:username", get(get_user_og))
         .route("/page/:page_slug", get(get_page_og))
         .route("/tepsi", get(get_tray_og))
 }
@@ -354,12 +353,6 @@ async fn get_page_og(
             Some("Menü Arşivi"),
             "Geçmiş Yemekhane Menüleri",
             Some("Geçmiş Kayıtlar"),
-            "public, max-age=86400, s-maxage=604800",
-        ),
-        "gelistirici" => (
-            Some("Geliştirici Portalı"),
-            "Proje Yönetimi ve API Anahtarları",
-            Some("Geliştirici"),
             "public, max-age=86400, s-maxage=604800",
         ),
         "kyk-yemek-saatleri" => (

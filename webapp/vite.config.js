@@ -8,7 +8,7 @@ function kepceIconChecker() {
     name: 'kepce-icon-checker',
     enforce: 'pre',
     buildStart() {
-      const iconsPath = path.resolve('src/components/ui/icons.js');
+      const iconsPath = path.resolve('src/lib/components/ui/icons.js');
       if (fs.existsSync(iconsPath)) {
         const content = fs.readFileSync(iconsPath, 'utf-8');
         const inlineSvgRegex = /([a-zA-Z0-9_-]+)\s*:\s*['"`]<svg/g;
@@ -27,15 +27,11 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      '/api': {
+      '/api/v1': {
         target: 'http://localhost:8000',
         changeOrigin: true,
       },
       '/static': {
-        target: 'http://localhost:8000',
-        changeOrigin: true,
-      },
-      '/rss.xml': {
         target: 'http://localhost:8000',
         changeOrigin: true,
       },
@@ -45,15 +41,11 @@ export default defineConfig({
   preview: {
     port: 4173,
     proxy: {
-      '/api': {
+      '/api/v1': {
         target: 'http://localhost:8000',
         changeOrigin: true,
       },
       '/static': {
-        target: 'http://localhost:8000',
-        changeOrigin: true,
-      },
-      '/rss.xml': {
         target: 'http://localhost:8000',
         changeOrigin: true,
       },

@@ -1,7 +1,7 @@
 use crate::dto::developer::MenuSubmissionResponseDto;
 use crate::dto::user::UserRole;
 use crate::error::AppError;
-use crate::extractors::api_key::IngestionAuth;
+use crate::extractors::auth::OptionalUser;
 use crate::services::ingestion::{
     IngestedFile, IngestionError, IngestionService, MenuSubmissionInput,
 };
@@ -50,7 +50,7 @@ impl From<IngestionError> for AppError {
 
 async fn submit_menu(
     State(db): State<sea_orm::DatabaseConnection>,
-    auth: IngestionAuth,
+    OptionalUser(auth_user): OptionalUser,
     mut multipart: Multipart,
 ) -> Result<Json<MenuSubmissionResponseDto>, AppError> {
     let mut city_slug: Option<String> = None;
@@ -144,8 +144,8 @@ async fn submit_menu(
         city_slug.ok_or_else(|| AppError::BadRequest("Şehir seçimi zorunludur".to_string()))?;
 
     let user_id = if let Some(ref target_identifier) = on_behalf_of {
-        let admin_user = match auth {
-            IngestionAuth::User(ref u) if u.role == UserRole::Admin => u,
+        let admin_user = match auth_user {
+            Some(ref u) if u.role == UserRole::Admin => u,
             _ => {
                 return Err(AppError::Forbidden(
                     "Yalnızca yöneticiler başkası adına menü gönderebilir.".to_string(),
@@ -189,11 +189,7 @@ async fn submit_menu(
 
         Some(target.id)
     } else {
-        match auth {
-            IngestionAuth::User(user) => Some(user.id),
-            IngestionAuth::Developer(key) => Some(key.user_id),
-            IngestionAuth::Anonymous => None,
-        }
+        auth_user.map(|user| user.id)
     };
 
     let input = MenuSubmissionInput {

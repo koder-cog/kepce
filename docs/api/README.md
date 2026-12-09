@@ -6,7 +6,7 @@ Bu doküman, Discord veya Telegram botu yazarları, üniversite kulüpleri, kamp
 
 ## Modüller ve Kılavuzlar
 
-- [Erişim ve Kimlik Doğrulama](authentication.md): Ücretsiz ve ticari API kotaları, IP hız sınırları ve jeton yönetimi.
+- [Erişim ve İstek Sınırları](authentication.md): Anahtarsız açık API politikası, hız sınırları ve oturum jetonları.
 - [Uç Noktalar](endpoints.md): Menü sorgulama, tekil menü detayları, oy verme, yorum yapma ve site haritası dizinleri.
 - [Veri Modelleri](models.md): Menü (`MenuResponseDto`), yemek (`MenuItemDto`), Al Götür paketleri ve merkezi yemek eşleşme şemaları.
 - [Hata Yönetimi](errors.md): HTTP durum kodları, hata yanıt formatı ve `Retry-After` başlığı.
