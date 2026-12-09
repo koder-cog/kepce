@@ -1,0 +1,198 @@
+@layer components {
+  .c-compact-card {
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-sm);
+    padding: var(--space-xl);
+    margin-bottom: var(--space-xl);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+    position: relative;
+    overflow: hidden;
+    animation: compactCardCascade 260ms var(--ease-standard) backwards;
+  }
+
+  @keyframes compactCardCascade {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .c-compact-card__top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-md);
+    flex-wrap: wrap;
+  }
+
+  .c-compact-card__title {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: 1.25rem;
+    font-weight: 800;
+    line-height: 1.25;
+  }
+
+  .c-compact-card__title a {
+    color: var(--color-text);
+    text-decoration: none;
+    transition: color var(--dur-fast) var(--ease-standard);
+  }
+
+  .c-compact-card__title a:hover {
+    color: var(--color-primary);
+  }
+
+  .c-compact-card__date {
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--color-text-dim);
+  }
+
+  .c-compact-card__desc {
+    margin: var(--space-xs) 0 0;
+    font-size: 0.95rem;
+    color: var(--color-text-dim);
+    line-height: 1.6;
+    max-width: 80ch;
+  }
+
+  .c-compact-card__meals {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: var(--space-md);
+    margin-top: var(--space-xs);
+  }
+
+  .c-compact-card__meal-box {
+    background-color: var(--color-surface-sunken);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    padding: var(--space-md);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+  }
+
+  .c-compact-card__meal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-xs);
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .c-compact-card__meal-type {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--color-text);
+  }
+
+  .c-compact-card__meal-cal {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--color-text-dim);
+  }
+
+  .c-compact-card__dishes {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .c-compact-card__dish-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.9rem;
+    color: var(--color-text);
+    line-height: 1.4;
+  }
+
+  .c-compact-card__dish-bullet {
+    color: var(--color-primary);
+    font-size: 0.95rem;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+
+  .c-compact-card__dish-name {
+    font-weight: 600;
+  }
+
+  .c-compact-card__dish-portion {
+    font-size: 0.78rem;
+    color: var(--color-text-dim);
+    font-weight: 400;
+  }
+
+  .c-compact-card__dish-separator {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    margin: -2px 0;
+    padding-left: 14px;
+  }
+
+  .c-compact-card__dish-separator-text {
+    font-size: var(--text-xs);
+    color: var(--color-muted);
+    font-style: italic;
+    opacity: 0.85;
+  }
+
+  .c-compact-card__dish-empty {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+    font-style: italic;
+  }
+
+  .c-compact-card__footer {
+    margin-top: var(--space-xs);
+    display: flex;
+    align-items: center;
+  }
+
+  .c-compact-card__more-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--color-primary);
+    text-decoration: none;
+    padding: 4px 0;
+    transition:
+      color var(--dur-fast) var(--ease-standard),
+      transform var(--dur-fast) var(--ease-standard);
+  }
+
+  .c-compact-card__more-link:hover {
+    color: var(--color-primary-hover);
+    text-decoration: underline;
+  }
+
+  .c-compact-card__more-link:active {
+    transform: scale(0.98);
+  }
+
+  @media (max-width: 600px) {
+    .c-compact-card {
+      padding: var(--space-md);
+    }
+  }
+}

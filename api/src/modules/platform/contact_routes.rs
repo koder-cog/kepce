@@ -53,14 +53,7 @@ async fn submit_contact_form(
         .and_then(|h| h.to_str().ok())
         .map(|s| s.to_string());
 
-    let source = payload.source.unwrap_or_else(|| {
-        if let Some(ref ref_url) = referer
-            && (ref_url.contains("ara.kepce.org") || ref_url.contains("/ara"))
-        {
-            return "ara".to_string();
-        }
-        "kepce".to_string()
-    });
+    let source = payload.source.unwrap_or_else(|| "kepce".to_string());
 
     let page_url = payload.page_url.or(referer);
 

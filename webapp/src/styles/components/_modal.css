@@ -184,62 +184,6 @@
     flex: 1;
   }
 
-  /* ── 8. Modifiers (Lightbox) ───────────────────────────────── */
-  .c-modal--lightbox .c-modal__surface {
-    padding: 0;
-    background: transparent;
-    box-shadow: none;
-  }
-
-  .c-modal--lightbox .c-modal__header,
-  .c-modal--lightbox .c-modal__footer {
-    display: none;
-  }
-
-  .c-modal--lightbox .c-modal__content {
-    position: relative;
-    padding: 0;
-  }
-
-  .c-lightbox-img {
-    display: block;
-    max-width: 100%;
-    max-height: 80dvh;
-    border-radius: var(--radius-dialog);
-    object-fit: contain;
-  }
-
-  .c-lightbox-close {
-    position: absolute;
-    top: 16px;
-    right: 16px;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-
-    background: rgba(0, 0, 0, 0.4);
-    color: white;
-    border: none;
-    border-radius: 50%;
-    cursor: pointer;
-    line-height: 0;
-    transition:
-      background-color var(--dur-fast) var(--ease-standard),
-      transform var(--dur-fast) var(--ease-standard);
-    z-index: 100;
-  }
-
-  .c-lightbox-close:hover {
-    background: rgba(0, 0, 0, 0.7);
-  }
-
-  .c-lightbox-close:active {
-    transform: scale(0.98);
-  }
-
   /* ── 9. Interactive Widgets ────────────────────────────────── */
   .c-rating-stars {
     display: flex;

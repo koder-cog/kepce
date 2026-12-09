@@ -45,20 +45,6 @@ export const PROJECT_GROUPS = [
     desc: 'Kepçe geliştiricilerinin yaptığı diğer işler',
     projects: [
       {
-        id: 'kepce-ara',
-        title: 'Kepçe Ara',
-        desc: 'SearXNG tabanlı arama motoru',
-        author: {
-          name: 'koder-cog',
-          url: 'https://github.com/koder-cog'
-        },
-        link: {
-          label: 'Siteyi Aç',
-          url: '/ara',
-          isExternal: false
-        }
-      },
-      {
         id: 'turnike',
         title: 'Turnike',
         desc: 'GSBWIFI için GTK4 masaüstü istemcisi',

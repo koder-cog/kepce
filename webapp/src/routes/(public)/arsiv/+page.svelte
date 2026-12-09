@@ -1,31 +1,20 @@
 <script>
   import '@/styles/pages/_archive.css';
   import { api } from '$lib/api/index.js';
-  import { getCurrentCity, setCurrentCity, getCitiesData } from '$lib/stores/city.svelte.js';
+  import { getCurrentCity, getCitiesData } from '$lib/stores/city.svelte.js';
   import { getMonthName } from '$lib/utils/date.js';
+  import { formatFullTurkishDate } from '$lib/utils/turkish.js';
+  import { normalizeItems } from '$lib/domain/menu/menu.js';
   import ArchiveRow from '$lib/components/features/menus/ArchiveRow.svelte';
+  import CompactMenuCard from '$lib/components/features/menus/CompactMenuCard.svelte';
   import CitySelector from '$lib/components/features/menus/CitySelector.svelte';
   import Dropdown from '$lib/components/ui/Dropdown.svelte';
+  import FilterBar from '$lib/components/ui/FilterBar.svelte';
+  import QuickSearchBar from '$lib/components/ui/QuickSearchBar.svelte';
   import Loader from '$lib/components/ui/Loader.svelte';
   import EmptyState from '$lib/components/ui/EmptyState.svelte';
   import Seo from '$lib/components/ui/Seo.svelte';
   import { onMount } from 'svelte';
-
-  const WEEKDAYS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
-  const MONTHS = [
-    'Ocak',
-    'Şubat',
-    'Mart',
-    'Nisan',
-    'Mayıs',
-    'Haziran',
-    'Temmuz',
-    'Ağustos',
-    'Eylül',
-    'Ekim',
-    'Kasım',
-    'Aralık'
-  ];
 
   let cities = $state([]);
   let selectedCity = $state(getCurrentCity());
@@ -35,6 +24,8 @@
   let yearOptions = $state([]);
 
   let groupedMenus = $state(null);
+  let mealFilter = $state('all');
+  let dishQuery = $state('');
   let errorMsg = $state(null);
   let errorCode = $state(null);
   let yearsLoadToken = 0;
@@ -43,11 +34,39 @@
 
   let isLoading = $state(false);
 
-  function formatArchiveDate(dateStr) {
-    const d = new Date(dateStr);
-    if (isNaN(d.getTime())) return dateStr;
-    return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}, ${WEEKDAYS[d.getDay()]}`;
+  const mealFilterItems = [
+    { value: 'all', label: 'Tümü' },
+    { value: 'breakfast', label: 'Kahvaltı' },
+    { value: 'dinner', label: 'Akşam Yemeği' }
+  ];
+
+  function matchesDishQuery(menu, q) {
+    if (!q) return true;
+    const items = normalizeItems(menu);
+    return items.some((item) => {
+      if ((item.name || '').toLocaleLowerCase('tr-TR').includes(q)) return true;
+      return (item.dishes || []).some((d) => (d.name || '').toLocaleLowerCase('tr-TR').includes(q));
+    });
   }
+
+  let filteredDayEntries = $derived.by(() => {
+    if (!groupedMenus) return [];
+    const q = dishQuery.toLocaleLowerCase('tr-TR').trim();
+    return Object.entries(groupedMenus)
+      .sort()
+      .map(([date, dayMenus]) => {
+        const filtered = dayMenus.filter((m) => {
+          const mealOk = mealFilter === 'all' || m.meal_type === mealFilter;
+          return mealOk && matchesDishQuery(m, q);
+        });
+        return [date, filtered];
+      })
+      .filter(([, dayMenus]) => dayMenus.length > 0);
+  });
+
+  let selectedCityName = $derived(
+    cities.find((c) => c.slug === selectedCity)?.name || selectedCity
+  );
 
   let isSearchValid = $derived(!!(selectedCity && selectedYear && selectedMonth));
   let currentKey = $derived(`${selectedCity}-${selectedYear}-${selectedMonth}`);
@@ -253,18 +272,59 @@
         />
       </div>
     {:else}
-      <div class="u-fade-in">
-        {#each Object.entries(groupedMenus).sort() as [date, dayMenus]}
-          {#if dayMenus.length > 0}
-            <h3 class="archive-date-title">{formatArchiveDate(date)}</h3>
+      <div class="u-mb-lg">
+        <FilterBar
+          items={mealFilterItems}
+          activeValue={mealFilter}
+          onSelect={(val) => (mealFilter = val)}
+          hasActiveFilters={mealFilter !== 'all' || dishQuery.trim() !== ''}
+          onClearAll={() => {
+            mealFilter = 'all';
+            dishQuery = '';
+          }}
+        >
+          <QuickSearchBar
+            bind:value={dishQuery}
+            placeholder="Bu ayki yemeklerde ara (ör. mantı, mercimek)..."
+            ariaLabel="Arşiv menülerinde yemek ara"
+          />
+        </FilterBar>
+      </div>
+
+      {#if filteredDayEntries.length === 0}
+        <div class="empty-state-container u-fade-in">
+          <EmptyState
+            statusCode={404}
+            title="Eşleşen yemek bulunamadı."
+            desc="Filtreleri değiştirip tekrar deneyebilirsiniz."
+          />
+        </div>
+      {:else if dishQuery.trim()}
+        <div class="u-fade-in">
+          {#each filteredDayEntries as [date, dayMenus] (date)}
+            <CompactMenuCard
+              card={{
+                title: `${selectedCityName} - ${formatFullTurkishDate(date)}`,
+                date,
+                href: `/${selectedCity}?gun=${date}`,
+                menus: dayMenus,
+                cta: 'Günün menüsünü aç'
+              }}
+            />
+          {/each}
+        </div>
+      {:else}
+        <div class="u-fade-in">
+          {#each filteredDayEntries as [date, dayMenus] (date)}
+            <h3 class="archive-date-title">{formatFullTurkishDate(date, true)}</h3>
             <div class="meal-cards--list">
-              {#each dayMenus as m}
+              {#each dayMenus as m (m.id)}
                 <ArchiveRow menu={m} />
               {/each}
             </div>
-          {/if}
-        {/each}
-      </div>
+          {/each}
+        </div>
+      {/if}
     {/if}
   {:else}
     <section class="archive-discovery u-fade-in">

@@ -145,11 +145,6 @@
       {:else if options.contentHtml}
         {@html options.contentHtml}
       {/if}
-      {#if options.variant === 'lightbox'}
-        <button class="c-lightbox-close" aria-label="Kapat" onclick={close}>
-          {@html icon('close', 20)}
-        </button>
-      {/if}
     </div>
 
     {#if footer}
