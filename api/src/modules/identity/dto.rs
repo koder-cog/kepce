@@ -218,7 +218,7 @@ pub struct FavoriteAuthorDto {
 pub struct UserDashboardStatsDto {
     pub favorite_meals: Vec<SimpleDishDto>,
     pub pinned_meals: Vec<SimpleDishDto>,
-    pub favorite_comments: Vec<crate::dto::comment::CommentResponseDto>,
+    pub favorite_comments: Vec<crate::modules::community::dto::comment::CommentResponseDto>,
     pub favorite_authors: Vec<FavoriteAuthorDto>,
 }
 

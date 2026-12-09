@@ -76,7 +76,7 @@ pub mod comment {
 }
 
 pub mod reaction {
-    use crate::dto::comment::ReactionTypeDto;
+    use crate::modules::community::dto::comment::ReactionTypeDto;
     use serde::{Deserialize, Serialize};
     use validator::Validate;
 

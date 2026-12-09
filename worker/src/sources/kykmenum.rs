@@ -1,5 +1,5 @@
-use crate::parser::models::MenuComponent;
-use shared::services::content_guard::ContentGuard;
+use crate::domain::models::MenuComponent;
+use shared::domain::quality::content_guard::ContentGuard;
 
 /// kykmenum.com bir günün menüsünü JSON-LD (`@type: "Menu"`) olarak gömer.
 /// Bu struct, o günün öğün bazında ayrıştırılmış halini tutar.
@@ -71,7 +71,7 @@ pub fn parse_kykmenum_html(html_content: &str) -> Option<KykMenumDayMenu> {
                     if trimmed.is_empty() || ContentGuard::is_junk_dish_text(trimmed) {
                         continue;
                     }
-                    let group = crate::parser::kykyemek::clean_and_split_dish(trimmed.to_string());
+                    let group = crate::sources::kykyemek::clean_and_split_dish(trimmed.to_string());
                     if !group.is_empty() {
                         dish_groups.push(group);
                     }

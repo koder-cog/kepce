@@ -1,10 +1,10 @@
 //! Kullanıcı profili, istatistikleri ve hesap yönetim endpoint'leri.
-use crate::dto::comment::CommentResponseDto;
-use crate::dto::user::UserProfileDto;
-use crate::error::AppError;
+use crate::core::error::AppError;
+use crate::modules::community::comment_service::CommentService;
+use crate::modules::community::dto::comment::CommentResponseDto;
 use crate::modules::identity::block_service::{BlockError, BlockService};
-use crate::services::comment::CommentService;
-use crate::services::user::UserService;
+use crate::modules::identity::dto::UserProfileDto;
+use crate::modules::identity::user_service::UserService;
 use axum::{
     Json, Router,
     extract::{Path, Query, State},
@@ -12,9 +12,9 @@ use axum::{
 };
 use uuid::Uuid;
 
-use crate::extractors::auth::{AuthenticatedUser, OptionalUser};
+use crate::core::extractors::auth::{AuthenticatedUser, OptionalUser};
 
-pub fn router() -> Router<crate::config::AppState> {
+pub fn router() -> Router<crate::core::config::AppState> {
     Router::new()
         .route("/me/pinned-badges", put(update_my_pinned_badges))
         .route("/:username", get(get_profile))
@@ -29,7 +29,7 @@ pub fn router() -> Router<crate::config::AppState> {
 async fn update_my_pinned_badges(
     State(db): State<sea_orm::DatabaseConnection>,
     user: AuthenticatedUser,
-    Json(payload): Json<crate::dto::user::UpdatePinnedBadgesDto>,
+    Json(payload): Json<crate::modules::identity::dto::UpdatePinnedBadgesDto>,
 ) -> Result<Json<Vec<String>>, AppError> {
     use validator::Validate;
     payload
@@ -71,14 +71,17 @@ async fn get_profile(
     Ok(Json(profile))
 }
 
-use crate::dto::pagination::PaginationQuery;
+use crate::modules::platform::dto::pagination::PaginationQuery;
 
 async fn get_profile_comments(
     State(db): State<sea_orm::DatabaseConnection>,
     user: OptionalUser,
     Path(username): Path<String>,
     Query(query): Query<PaginationQuery>,
-) -> Result<Json<crate::dto::pagination::PaginatedResponse<CommentResponseDto>>, AppError> {
+) -> Result<
+    Json<crate::modules::platform::dto::pagination::PaginatedResponse<CommentResponseDto>>,
+    AppError,
+> {
     let limit = query.limit_num();
     let offset = query.offset();
 
@@ -92,7 +95,7 @@ async fn get_profile_comments(
     Ok(Json(comments))
 }
 
-use crate::dto::moderation::BlockUserDto;
+use crate::modules::moderation::dto::moderation::BlockUserDto;
 
 async fn block_user(
     State(db): State<sea_orm::DatabaseConnection>,
@@ -129,7 +132,7 @@ async fn unblock_user(
 async fn get_profile_dashboard_stats(
     State(db): State<sea_orm::DatabaseConnection>,
     Path(username): Path<String>,
-) -> Result<Json<crate::dto::user::UserDashboardStatsDto>, AppError> {
+) -> Result<Json<crate::modules::identity::dto::UserDashboardStatsDto>, AppError> {
     // Profilin varlığını kontrol et ve user_id al
     let profile = UserService::get_user_profile_by_username(&db, &username).await?;
 

@@ -1,6 +1,6 @@
 //! Kullanıcı profili, karma puanları, rozetler ve hesap yönetimi servisi.
 
-use crate::dto::user::{UserBadgeDto, UserProfileDto, UserRole};
+use crate::modules::identity::dto::{UserBadgeDto, UserProfileDto, UserRole};
 use chrono::{DateTime, Utc};
 use sea_orm::*;
 use shared::entities::{
@@ -429,7 +429,7 @@ impl UserService {
 
         let title = Self::get_title_for_karma(user.karma_score).to_string();
 
-        let level_progress = crate::dto::user::LevelProgressDto {
+        let level_progress = crate::modules::identity::dto::LevelProgressDto {
             level,
             title,
             progress_percent: percent,
@@ -552,7 +552,7 @@ impl UserService {
     pub async fn get_dashboard_stats(
         db: &DatabaseConnection,
         user_id: Uuid,
-    ) -> Result<crate::dto::user::UserDashboardStatsDto, UserError> {
+    ) -> Result<crate::modules::identity::dto::UserDashboardStatsDto, UserError> {
         use sea_orm::{
             ColumnTrait, EntityTrait, FromQueryResult, QueryFilter, QueryOrder, QuerySelect,
             Statement,
@@ -605,7 +605,7 @@ impl UserService {
                 .filter_map(|id| {
                     dish_map
                         .get(&id)
-                        .map(|name| crate::dto::user::SimpleDishDto {
+                        .map(|name| crate::modules::identity::dto::SimpleDishDto {
                             dish_id: id,
                             name: name.clone(),
                         })
@@ -617,7 +617,7 @@ impl UserService {
                 .filter_map(|id| {
                     dish_map
                         .get(&id)
-                        .map(|name| crate::dto::user::SimpleDishDto {
+                        .map(|name| crate::modules::identity::dto::SimpleDishDto {
                             dish_id: id,
                             name: name.clone(),
                         })
@@ -651,13 +651,14 @@ impl UserService {
                 )
                 .await
                 .unwrap_or_default();
-            if let Ok(enriched) = crate::services::comment::CommentService::enrich_comments(
-                db,
-                raw_comments,
-                Some(user_id),
-                &blocked_relations,
-            )
-            .await
+            if let Ok(enriched) =
+                crate::modules::community::comment_service::CommentService::enrich_comments(
+                    db,
+                    raw_comments,
+                    Some(user_id),
+                    &blocked_relations,
+                )
+                .await
             {
                 favorite_comments = enriched.into_iter().map(|(dto, _)| dto).collect();
             }
@@ -692,7 +693,7 @@ impl UserService {
 
         let favorite_authors = authors_res
             .into_iter()
-            .map(|r| crate::dto::user::FavoriteAuthorDto {
+            .map(|r| crate::modules::identity::dto::FavoriteAuthorDto {
                 username: r.username,
                 favorite_count: r.favorite_count as i32,
                 avatar_url: None,
@@ -701,7 +702,7 @@ impl UserService {
             })
             .collect();
 
-        Ok(crate::dto::user::UserDashboardStatsDto {
+        Ok(crate::modules::identity::dto::UserDashboardStatsDto {
             favorite_meals,
             pinned_meals,
             favorite_comments,
@@ -712,9 +713,9 @@ impl UserService {
     pub async fn update_user(
         db: &DatabaseConnection,
         user_id: Uuid,
-        dto: crate::dto::user::UpdateProfileDto,
-    ) -> Result<UserProfileDto, crate::services::auth::AuthError> {
-        use crate::services::auth::AuthError;
+        dto: crate::modules::identity::dto::UpdateProfileDto,
+    ) -> Result<UserProfileDto, crate::modules::identity::auth_service::AuthError> {
+        use crate::modules::identity::auth_service::AuthError;
 
         let user = Users::find_by_id(user_id)
             .one(db)
@@ -747,7 +748,7 @@ impl UserService {
 
         if let Some(nickname) = dto.nickname {
             let trimmed = nickname.trim().to_string();
-            crate::services::auth::AuthService::validate_nickname(&trimmed)?;
+            crate::modules::identity::auth_service::AuthService::validate_nickname(&trimmed)?;
 
             // Case-insensitive benzersizlik kontrolü
             let lower_nickname = trimmed.to_lowercase();

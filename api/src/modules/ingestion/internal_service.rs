@@ -11,7 +11,7 @@ use shared::entities::{
     sea_orm_active_enums::{MealTypeEnum, MenuStatusEnum},
 };
 
-use crate::dto::internal_ingest::{
+use crate::modules::ingestion::dto::{
     InternalIngestResponseDto, InternalKykyemekIngestRequest, InternalMenuDto,
 };
 
@@ -75,14 +75,14 @@ async fn get_or_create_dish_alias(
     category: Option<String>,
 ) -> anyhow::Result<(i32, i32)> {
     let sanitized = sanitize_dish_name(raw_name);
-    let canonical = shared::services::normalizer::normalize_food_name(&sanitized);
+    let canonical = shared::domain::quality::normalizer::normalize_food_name(&sanitized);
     let final_dish_name = if canonical.is_empty() {
         sanitized.clone()
     } else {
         canonical
     };
     let final_category =
-        category.or_else(|| shared::services::categorizer::categorize_dish(&final_dish_name));
+        category.or_else(|| shared::domain::menu::categorizer::categorize_dish(&final_dish_name));
 
     let stmt = sea_orm::Statement::from_sql_and_values(
         sea_orm::DbBackend::Postgres,
@@ -195,7 +195,7 @@ impl InternalIngestService {
                     .filter(|c| {
                         let trimmed = c.name.trim();
                         !trimmed.is_empty()
-                            && !shared::services::content_guard::ContentGuard::is_junk_dish_text(
+                            && !shared::domain::quality::content_guard::ContentGuard::is_junk_dish_text(
                                 trimmed,
                             )
                     })
@@ -213,7 +213,7 @@ impl InternalIngestService {
                     .filter(|c| {
                         let trimmed = c.name.trim();
                         !trimmed.is_empty()
-                            && !shared::services::content_guard::ContentGuard::is_junk_dish_text(
+                            && !shared::domain::quality::content_guard::ContentGuard::is_junk_dish_text(
                                 trimmed,
                             )
                     })
@@ -235,7 +235,7 @@ impl InternalIngestService {
                             .filter(|c| {
                                 let trimmed = c.name.trim();
                                 !trimmed.is_empty()
-                                    && !shared::services::content_guard::ContentGuard::is_junk_dish_text(
+                                    && !shared::domain::quality::content_guard::ContentGuard::is_junk_dish_text(
                                         trimmed,
                                     )
                             })
@@ -258,7 +258,7 @@ impl InternalIngestService {
             return Ok(None);
         }
 
-        let meta = shared::services::source_registry::SourceRegistry::resolve(source_type);
+        let meta = shared::infra::source_registry::SourceRegistry::resolve(source_type);
         let target_status = if meta.is_auto_approvable {
             MenuStatusEnum::Approved
         } else {
@@ -292,13 +292,13 @@ impl InternalIngestService {
 
             let existing_source = m.source_type.as_deref().unwrap_or("");
             let existing_meta =
-                shared::services::source_registry::SourceRegistry::resolve(existing_source);
+                shared::infra::source_registry::SourceRegistry::resolve(existing_source);
             let incoming_meta =
-                shared::services::source_registry::SourceRegistry::resolve(source_type);
+                shared::infra::source_registry::SourceRegistry::resolve(source_type);
 
             // Saha Gerçeği Koruması: Mevcut menü saha teyitliyse (GroundTruth), harici kazıyıcı ezemez.
-            if existing_meta.tier == shared::services::source_registry::TrustTier::GroundTruth
-                && incoming_meta.tier < shared::services::source_registry::TrustTier::GroundTruth
+            if existing_meta.tier == shared::infra::source_registry::TrustTier::GroundTruth
+                && incoming_meta.tier < shared::infra::source_registry::TrustTier::GroundTruth
             {
                 tracing::debug!(
                     "Saha gerçeği koruması: Mevcut menü ({}) GroundTruth, gelen ({}) ezemez. Güncelleme atlandı.",
@@ -611,8 +611,8 @@ impl InternalIngestService {
         txn.commit().await?;
 
         if target_status == MenuStatusEnum::Approved {
-            let _ = shared::services::immutable_store::ImmutableStore::write_menu_hash(db, menu_id)
-                .await;
+            let _ =
+                shared::infra::immutable_store::ImmutableStore::write_menu_hash(db, menu_id).await;
         }
 
         Ok(Some(is_inserted))

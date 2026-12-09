@@ -6,14 +6,14 @@ use std::sync::{LazyLock, OnceLock, RwLock};
 #[derive(Debug, Clone)]
 pub struct TakeawayParsedPackage {
     pub name: String,
-    pub slots: Vec<Vec<crate::parser::models::MenuComponent>>,
+    pub slots: Vec<Vec<crate::domain::models::MenuComponent>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct FastMenuCachedItem {
     #[serde(default)]
     pub name: Option<String>,
-    pub slots: Vec<Vec<crate::parser::models::MenuComponent>>,
+    pub slots: Vec<Vec<crate::domain::models::MenuComponent>>,
     #[serde(default)]
     pub updated_at: Option<String>,
 }
@@ -22,7 +22,7 @@ pub struct FastMenuCachedItem {
 #[serde(untagged)]
 enum RawFastMenuEntry {
     Detailed(FastMenuCachedItem),
-    SimpleSlots(Vec<Vec<crate::parser::models::MenuComponent>>),
+    SimpleSlots(Vec<Vec<crate::domain::models::MenuComponent>>),
 }
 
 type TakeawayCacheMap = HashMap<String, HashMap<u32, TakeawayParsedPackage>>;
@@ -54,7 +54,7 @@ fn cache_file_path() -> String {
 
 /// Dinamik olarak kykyemek.com üzerinden çekilmiş Al Götür yemek slotlarını önbellekten okur.
 /// Kilit (RwLock) mikrosaniyelik RAM okumasıyla açılıp anında bırakılır; hiçbir await sınırından geçmez.
-pub fn get_cached_fastmenu(id: &str) -> Option<Vec<Vec<crate::parser::models::MenuComponent>>> {
+pub fn get_cached_fastmenu(id: &str) -> Option<Vec<Vec<crate::domain::models::MenuComponent>>> {
     ensure_fastmenu_cache_loaded();
     FASTMENU_DYNAMIC_CACHE
         .read()
@@ -74,7 +74,7 @@ pub fn get_cached_fastmenu_item(id: &str) -> Option<FastMenuCachedItem> {
 pub fn insert_cached_fastmenu(
     id: String,
     name: Option<String>,
-    slots: Vec<Vec<crate::parser::models::MenuComponent>>,
+    slots: Vec<Vec<crate::domain::models::MenuComponent>>,
 ) {
     let now = chrono::Utc::now().to_rfc3339();
     let item = FastMenuCachedItem {
@@ -202,7 +202,7 @@ fn load_config_file(file_path: &str) -> Option<HashMap<u32, TakeawayParsedPackag
                 for slot in pkg.items {
                     let mut alts = Vec::new();
                     for alt in slot.alternatives {
-                        alts.push(crate::parser::models::MenuComponent {
+                        alts.push(crate::domain::models::MenuComponent {
                             name: alt.name,
                             amount: alt.gramaj,
                             calories: None,
@@ -238,7 +238,7 @@ fn load_config_file(file_path: &str) -> Option<HashMap<u32, TakeawayParsedPackag
             for slot in slots {
                 let mut alts = Vec::new();
                 for alt in slot.alternatives {
-                    alts.push(crate::parser::models::MenuComponent {
+                    alts.push(crate::domain::models::MenuComponent {
                         name: alt.name,
                         amount: alt.gramaj,
                         calories: None,
@@ -330,7 +330,7 @@ pub fn parse_takeaway_menu(
     text: &str,
     city_slug: &str,
     meal_type: &str,
-) -> Option<Vec<(String, Vec<Vec<crate::parser::models::MenuComponent>>)>> {
+) -> Option<Vec<(String, Vec<Vec<crate::domain::models::MenuComponent>>)>> {
     let text_upper = text.to_uppercase();
     if !text_upper.contains("AL GÖTÜR")
         && !text_upper.contains("AL-GÖTÜR")
@@ -397,7 +397,7 @@ pub fn parse_takeaway_menu(
 
 pub fn parse_fast_menu_foods_html(
     html_str: &str,
-) -> Vec<Vec<crate::parser::models::MenuComponent>> {
+) -> Vec<Vec<crate::domain::models::MenuComponent>> {
     use scraper::{Html, Selector};
     let fragment = Html::parse_fragment(html_str);
     let div_selector = Selector::parse("div").unwrap();
@@ -434,7 +434,7 @@ pub fn parse_fast_menu_foods_html(
                 (part_trimmed.to_string(), None)
             };
 
-            slot_alts.push(crate::parser::models::MenuComponent {
+            slot_alts.push(crate::domain::models::MenuComponent {
                 name,
                 amount,
                 calories: None,

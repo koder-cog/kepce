@@ -1,4 +1,4 @@
-use crate::dto::developer::MenuSubmissionResponseDto;
+use crate::modules::platform::dto::developer::MenuSubmissionResponseDto;
 use sea_orm::*;
 use shared::entities::{cities, menu_submissions, prelude::*};
 use uuid::Uuid;
@@ -227,7 +227,7 @@ impl IngestionService {
 
         // 6. Create database entry
         let sanitized_notes =
-            shared::services::content_guard::ContentGuard::sanitize_html(&final_notes);
+            shared::domain::quality::content_guard::ContentGuard::sanitize_html(&final_notes);
         let new_sub = menu_submissions::ActiveModel {
             user_id: Set(user_id),
             city_slug: Set(input.city_slug),

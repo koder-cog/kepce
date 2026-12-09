@@ -1,6 +1,6 @@
 //! Menü beğenileri, popüler yemekler ve platform aktivitesi istatistik servisi.
 
-use crate::dto::statistics::{
+use crate::modules::platform::dto::statistics::{
     ContributorDto, HumanityStatsDto, ModerationCategorySliceDto, ModerationStatsDto,
     RecentActionDto, TopDishDto, TrendingTagDto,
 };

@@ -9,8 +9,8 @@ use sea_orm::{
     ActiveModelTrait, ColumnTrait, DatabaseBackend, DatabaseConnection, EntityTrait,
     FromQueryResult, QueryFilter, Set, Statement,
 };
+use shared::domain::quality::content_guard::ContentGuard;
 use shared::entities::{dish_aliases, menu_dishes, menus, sea_orm_active_enums::MenuStatusEnum};
-use shared::services::content_guard::ContentGuard;
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct SanitizerReport {

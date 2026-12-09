@@ -1,6 +1,6 @@
-use crate::parser::models::MenuComponent;
+use crate::domain::models::MenuComponent;
 use scraper::{Html, Selector};
-use shared::services::content_guard::ContentGuard;
+use shared::domain::quality::content_guard::ContentGuard;
 
 /// yurtmenu.net şehir/gün sayfasındaki (`/{sehir}?date={YYYY-MM-DD}`)
 /// `article#breakfast-card` ve `article#dinner-card` bloklarını ayrıştırır.
@@ -43,7 +43,7 @@ fn extract_card(
             continue;
         }
         // "Mercimek Çorbası / Köz Biber Çorba" gibi alternatifleri böl
-        let group = crate::parser::kykyemek::clean_and_split_dish(text);
+        let group = crate::sources::kykyemek::clean_and_split_dish(text);
         if !group.is_empty() {
             dish_groups.push(group);
         }

@@ -1,14 +1,14 @@
 //! Yorum ve şikayet moderasyonu uç noktaları.
 
 use super::error::ModerationError;
-use crate::dto::moderation::{
+use crate::core::error::AppError;
+use crate::core::extractors::auth::AdminUser;
+use crate::modules::community::reaction_service::ReactionService;
+use crate::modules::moderation::dto::moderation::{
     ReportModerationResponseDto, VoteModerationReactionSummaryDto, VoteModerationResponseDto,
     VoteModerationUserDto,
 };
-use crate::dto::pagination::{PaginatedResponse, PaginationQuery};
-use crate::error::AppError;
-use crate::extractors::auth::AdminUser;
-use crate::services::reaction::ReactionService;
+use crate::modules::platform::dto::pagination::{PaginatedResponse, PaginationQuery};
 use axum::{
     Json, Router,
     extract::{Path, Query, State},
@@ -25,7 +25,7 @@ use shared::entities::{
 use std::collections::HashMap;
 use uuid::Uuid;
 
-pub fn router() -> Router<crate::config::AppState> {
+pub fn router() -> Router<crate::core::config::AppState> {
     Router::new()
         .route("/votes/all", get(get_all_votes))
         .route("/votes/complaints", get(get_complaints))

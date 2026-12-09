@@ -38,7 +38,7 @@ pub struct EmailService {
 }
 
 impl EmailService {
-    pub fn from_config(config: &crate::config::Config) -> Self {
+    pub fn from_config(config: &crate::core::config::Config) -> Self {
         let smtp_config = match (
             &config.smtp_host,
             &config.smtp_username,

@@ -1,4 +1,4 @@
-use crate::dto::system::{
+use crate::modules::platform::dto::system::{
     ComponentHistoryDto, StatusDayDto, SystemStatusDto, VerifyTreeResponseDto,
 };
 use chrono::{Duration, Utc};
@@ -56,7 +56,7 @@ impl SystemService {
                     };
 
                     let calculated_hash =
-                        shared::services::immutable_store::ImmutableStore::compute_menu_hash(
+                        shared::infra::immutable_store::ImmutableStore::compute_menu_hash(
                             menu.serve_date,
                             menu.city_id,
                             meal_type_str,
@@ -110,7 +110,7 @@ impl SystemService {
 
     pub async fn get_system_health(
         db: &DatabaseConnection,
-    ) -> Result<crate::dto::system::SystemHealthResponseDto, DbErr> {
+    ) -> Result<crate::modules::platform::dto::system::SystemHealthResponseDto, DbErr> {
         let active_incidents_count = shared::entities::system_incidents::Entity::find()
             .filter(shared::entities::system_incidents::Column::Status.ne("resolved"))
             .count(db)
@@ -169,7 +169,7 @@ impl SystemService {
                         shared::entities::sea_orm_active_enums::MealTypeEnum::Dinner => "dinner",
                     };
                     let key = format!("menu:{}:{}", city.slug, meal_type_str);
-                    heads.push(crate::dto::system::HeadDto {
+                    heads.push(crate::modules::platform::dto::system::HeadDto {
                         key,
                         hash: hash.clone(),
                     });
@@ -192,13 +192,15 @@ impl SystemService {
                 .collect::<String>()
         };
 
-        Ok(crate::dto::system::SystemHealthResponseDto {
-            status,
-            global_fingerprint,
-            node_counts,
-            heads,
-            total_nodes,
-        })
+        Ok(
+            crate::modules::platform::dto::system::SystemHealthResponseDto {
+                status,
+                global_fingerprint,
+                node_counts,
+                heads,
+                total_nodes,
+            },
+        )
     }
 
     pub async fn get_system_status(db: &DatabaseConnection) -> Result<SystemStatusDto, DbErr> {
@@ -218,11 +220,11 @@ impl SystemService {
             }
         }
 
-        let incidents_list: Vec<crate::dto::system::IncidentDto> = all_incidents
+        let incidents_list: Vec<crate::modules::platform::dto::system::IncidentDto> = all_incidents
             .into_iter()
             .map(|i| {
                 let resolved = i.resolved_at.map(|d| d.to_rfc3339());
-                crate::dto::system::IncidentDto {
+                crate::modules::platform::dto::system::IncidentDto {
                     id: Some(i.id),
                     component: i.component,
                     title: i.title,

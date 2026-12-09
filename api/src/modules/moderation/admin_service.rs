@@ -1,5 +1,5 @@
-use crate::config::Config;
-use crate::dto::admin::{
+use crate::core::config::Config;
+use crate::modules::moderation::dto::admin::{
     CreateDishDto, DetachDishDto, DishAliasDto, DishModerationStatsDto, MergeDishesDto,
     SplitDishDto, UpdateDishDto,
 };

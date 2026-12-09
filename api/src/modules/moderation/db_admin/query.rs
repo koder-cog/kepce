@@ -1,6 +1,6 @@
 //! Kontrollü SQL konsolu yürütücüsü.
 
-use crate::{config::AppState, error::AppError, extractors::auth::AdminUser};
+use crate::{core::config::AppState, core::error::AppError, core::extractors::auth::AdminUser};
 use axum::{Json, extract::State};
 use sea_orm::{ConnectionTrait, Statement, TransactionTrait};
 use serde::{Deserialize, Serialize};

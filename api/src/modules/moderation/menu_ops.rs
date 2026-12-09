@@ -1,7 +1,9 @@
 //! Menü moderasyon iş mantığı: oluşturma, öğe güncelleme ve il kapsama sorgusu.
 
 use super::error::ModerationError;
-use crate::dto::moderation::{CreateMenuDto, MenuDishItemInputDto, UpdateMenuItemsDto};
+use crate::modules::moderation::dto::moderation::{
+    CreateMenuDto, MenuDishItemInputDto, UpdateMenuItemsDto,
+};
 use chrono::NaiveDate;
 use sea_orm::*;
 use shared::entities::{
@@ -205,7 +207,7 @@ pub async fn refresh_hash_chain(
     meal_type: &MealTypeEnum,
     serve_date: NaiveDate,
 ) -> Result<(), ModerationError> {
-    shared::services::immutable_store::ImmutableStore::recalculate_chain_from_date(
+    shared::infra::immutable_store::ImmutableStore::recalculate_chain_from_date(
         db, city_id, meal_type, serve_date,
     )
     .await

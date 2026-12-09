@@ -1,7 +1,7 @@
 //! Web push bildirim aboneliği ve VAPID anahtar dağıtım endpoint'leri.
 
-use crate::error::AppError;
-use crate::services::push::{PushPayload, PushService};
+use crate::core::error::AppError;
+use crate::modules::community::push_service::{PushPayload, PushService};
 use axum::{
     Router,
     extract::{Json, State},
@@ -41,7 +41,7 @@ pub struct TestPushRequest {
     pub endpoint: String,
 }
 
-pub fn router() -> Router<crate::config::AppState> {
+pub fn router() -> Router<crate::core::config::AppState> {
     Router::new()
         .route("/vapid-public-key", get(get_vapid_key))
         .route("/subscribe", post(subscribe))
@@ -59,7 +59,7 @@ async fn get_vapid_key() -> Json<Value> {
 /// POST /api/v1/public/push/subscribe
 async fn subscribe(
     State(db): State<DatabaseConnection>,
-    opt_user: Option<crate::extractors::auth::AuthenticatedUser>,
+    opt_user: Option<crate::core::extractors::auth::AuthenticatedUser>,
     Json(req): Json<SubscribeRequest>,
 ) -> Result<Json<Value>, AppError> {
     if req.endpoint.trim().is_empty()

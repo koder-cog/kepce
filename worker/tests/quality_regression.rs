@@ -3,14 +3,14 @@
 mod tests {
     use chrono::NaiveDate;
     use std::collections::HashMap;
-    use worker::parser::core::{
+    use worker::domain::models::MenuComponent;
+    use worker::domain::models::MenuDatabase;
+    use worker::pipeline::{
         DateOrderResolution, DateTokenOrder, SheetGrid, parse_date_with_order, parse_grid,
         resolve_file_date_order,
     };
-    use worker::parser::kykyemek::{parse_kykyemek_html, parse_turkish_date};
-    use worker::parser::models::MenuComponent;
-    use worker::parser::models::MenuDatabase;
-    use worker::parser::takeaway::{TAKEAWAY_CACHE, parse_takeaway_menu};
+    use worker::quality::takeaway::{TAKEAWAY_CACHE, parse_takeaway_menu};
+    use worker::sources::kykyemek::{parse_kykyemek_html, parse_turkish_date};
 
     #[test]
     fn test_resolve_file_date_order_anchors() {
@@ -318,7 +318,7 @@ mod tests {
         let mut mock_slots = HashMap::new();
         mock_slots.insert(
             1,
-            worker::parser::takeaway::TakeawayParsedPackage {
+            worker::quality::takeaway::TakeawayParsedPackage {
                 name: "Al Götür 1".to_string(),
                 slots: vec![
                     vec![MenuComponent::from("Ekmek Arası Köfte")],
@@ -328,7 +328,7 @@ mod tests {
         );
         mock_slots.insert(
             2,
-            worker::parser::takeaway::TakeawayParsedPackage {
+            worker::quality::takeaway::TakeawayParsedPackage {
                 name: "Al Götür 2".to_string(),
                 slots: vec![
                     vec![MenuComponent::from("Ekmek Arası Tavuk")],
@@ -399,7 +399,7 @@ mod tests {
             <div class="pb-1">1 Adet 500 Ml Su</div>
         "#;
 
-        let slots = worker::parser::takeaway::parse_fast_menu_foods_html(sample_html);
+        let slots = worker::quality::takeaway::parse_fast_menu_foods_html(sample_html);
         assert_eq!(slots.len(), 5);
         assert_eq!(slots[0].len(), 2);
         assert_eq!(slots[0][0].name, "1 Adet Kaşarlı Soğuk Sandviç");
@@ -432,7 +432,7 @@ mod tests {
         "#;
 
         let parsed =
-            worker::parser::kykyemek::parse_kykyemek_html(card_html, "istanbul", "breakfast");
+            worker::sources::kykyemek::parse_kykyemek_html(card_html, "istanbul", "breakfast");
         assert_eq!(parsed.len(), 1);
         let menu = &parsed[0];
         assert_eq!(menu.takeaways.len(), 2);
@@ -459,7 +459,7 @@ mod tests {
             </div>
         "#;
 
-        let items = worker::parser::kykyemek::extract_fastmenu_items(html);
+        let items = worker::sources::kykyemek::extract_fastmenu_items(html);
         assert_eq!(items.len(), 2);
         let ids: std::collections::HashSet<String> = items.into_iter().map(|(id, _)| id).collect();
         assert!(ids.contains("uuid-1"));
@@ -470,13 +470,13 @@ mod tests {
     fn test_parse_kykyemek_html_with_dynamic_fastmenu_cache() {
         let test_uuid = "dyn-uuid-test-123";
         let mock_slots = vec![
-            vec![worker::parser::models::MenuComponent {
+            vec![worker::domain::models::MenuComponent {
                 name: "Özel Dinamik Börek".to_string(),
                 amount: Some("1 Porsiyon".to_string()),
                 calories: None,
                 category: None,
             }],
-            vec![worker::parser::models::MenuComponent {
+            vec![worker::domain::models::MenuComponent {
                 name: "Kutu Ayran".to_string(),
                 amount: Some("300 ml".to_string()),
                 calories: None,
@@ -484,7 +484,7 @@ mod tests {
             }],
         ];
 
-        worker::parser::takeaway::insert_cached_fastmenu(
+        worker::quality::takeaway::insert_cached_fastmenu(
             test_uuid.to_string(),
             Some("Dinamik Paket 1".to_string()),
             mock_slots,
@@ -508,7 +508,7 @@ mod tests {
         );
 
         let parsed =
-            worker::parser::kykyemek::parse_kykyemek_html(&card_html, "trabzon", "breakfast");
+            worker::sources::kykyemek::parse_kykyemek_html(&card_html, "trabzon", "breakfast");
         assert_eq!(parsed.len(), 1);
         let menu = &parsed[0];
         assert_eq!(menu.takeaways.len(), 1);
@@ -536,7 +536,7 @@ mod tests {
 
         // "yozgat" için statik config yok, önbellek de yok -> uydurma veri üretilmemeli
         let parsed =
-            worker::parser::kykyemek::parse_kykyemek_html(card_html, "yozgat", "breakfast");
+            worker::sources::kykyemek::parse_kykyemek_html(card_html, "yozgat", "breakfast");
         assert_eq!(parsed.len(), 1);
         assert_eq!(parsed[0].takeaways.len(), 0);
     }
@@ -544,26 +544,26 @@ mod tests {
     #[test]
     fn test_takeaway_persistent_json_cache_roundtrip() {
         let test_uuid = "unit-test-persist-uuid-42";
-        let mock_slots = vec![vec![worker::parser::models::MenuComponent {
+        let mock_slots = vec![vec![worker::domain::models::MenuComponent {
             name: "Özel Sandviç".to_string(),
             amount: Some("1 Adet".to_string()),
             calories: None,
             category: None,
         }]];
 
-        worker::parser::takeaway::insert_cached_fastmenu(
+        worker::quality::takeaway::insert_cached_fastmenu(
             test_uuid.to_string(),
             Some("Persist Test Paketi".to_string()),
             mock_slots,
         );
 
         // 1. Slot okuması
-        let cached_slots = worker::parser::takeaway::get_cached_fastmenu(test_uuid);
+        let cached_slots = worker::quality::takeaway::get_cached_fastmenu(test_uuid);
         assert!(cached_slots.is_some());
         assert_eq!(cached_slots.unwrap()[0][0].name, "Özel Sandviç");
 
         // 2. Detaylı öge okuması (isim + zaman)
-        let cached_item = worker::parser::takeaway::get_cached_fastmenu_item(test_uuid);
+        let cached_item = worker::quality::takeaway::get_cached_fastmenu_item(test_uuid);
         assert!(cached_item.is_some());
         let item = cached_item.unwrap();
         assert_eq!(item.name, Some("Persist Test Paketi".to_string()));
@@ -573,7 +573,7 @@ mod tests {
     #[test]
     fn test_split_outside_parens_independent_brackets() {
         let text = "Kuru Fasulye (Etli / Acılı) / Pirinç Pilavı [Tereyağlı / Sade] / Ayran";
-        let parts = worker::parser::core::split_outside_parens(text, '/');
+        let parts = worker::pipeline::split_outside_parens(text, '/');
         assert_eq!(parts.len(), 3);
         assert_eq!(parts[0], "Kuru Fasulye (Etli / Acılı)");
         assert_eq!(parts[1], "Pirinç Pilavı [Tereyağlı / Sade]");
@@ -586,8 +586,9 @@ mod tests {
         if !std::path::Path::new(path).exists() {
             return;
         }
-        let mut db = worker::parser::models::MenuDatabase::new();
-        let diag = worker::parser::excel::parse_excel_with_diagnostics(path, &mut db).unwrap();
+        let mut db = worker::domain::models::MenuDatabase::new();
+        let diag = worker::pipeline::l0_router::excel::parse_excel_with_diagnostics(path, &mut db)
+            .unwrap();
         println!("Parse diag: {:?}", diag);
         println!("Total days: {}", db.len());
 

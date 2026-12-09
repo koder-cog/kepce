@@ -1,5 +1,6 @@
 use crate::{
-    error::AppError, extractors::auth::OptionalUser, extractors::validated::ValidatedJson,
+    core::error::AppError, core::extractors::auth::OptionalUser,
+    core::extractors::validated::ValidatedJson,
 };
 use axum::{
     Json, Router,
@@ -12,7 +13,7 @@ use serde::Deserialize;
 use shared::entities::{contact_messages, sea_orm_active_enums::ReportStatusEnum};
 use validator::Validate;
 
-pub fn router() -> Router<crate::config::AppState> {
+pub fn router() -> Router<crate::core::config::AppState> {
     Router::new().route("/", post(submit_contact_form))
 }
 
@@ -38,7 +39,7 @@ pub struct SubmitContactDto {
 }
 
 async fn submit_contact_form(
-    State(state): State<crate::config::AppState>,
+    State(state): State<crate::core::config::AppState>,
     headers: HeaderMap,
     _user: OptionalUser,
     ValidatedJson(payload): ValidatedJson<SubmitContactDto>,

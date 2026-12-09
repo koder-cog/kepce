@@ -6,8 +6,8 @@ use std::env;
 use std::fs;
 use std::path::Path;
 
-use worker::parser::llm::parse_document_with_llm_polymorphic;
-use worker::parser::models::{MenuDatabase, MenuItem, ParsedDocumentPayload};
+use worker::domain::models::{MenuDatabase, MenuItem, ParsedDocumentPayload};
+use worker::pipeline::l2_vlm::parse_document_with_llm_polymorphic;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct StagedTarget {

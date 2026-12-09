@@ -7,10 +7,10 @@
 use anyhow::Result;
 use std::collections::HashMap;
 
-use crate::parser::core::{parse_date_string, split_outside_parens};
-use crate::parser::models::{
+use crate::domain::models::{
     DayData, DayMetadata, MenuComponent, MenuDatabase, MenuItem, ParsedDocumentPayload,
 };
+use crate::pipeline::{parse_date_string, split_outside_parens};
 
 /// Etiketli ızgara veya saf CSV içeriğini tipli `ParsedDocumentPayload` nesnesine dönüştürür.
 pub fn parse_csv_grid_to_payload(
@@ -185,7 +185,8 @@ pub fn parse_csv_grid_to_payload(
                 alt_parts
                     .into_iter()
                     .map(|part| {
-                        let norm = crate::parser::normalizer::normalize_food_item(part.trim());
+                        let norm =
+                            shared::domain::quality::normalizer::normalize_food_item(part.trim());
                         let comp_amount = amount_val.clone().or(norm.amount);
                         MenuComponent {
                             name: norm.name,
@@ -196,7 +197,7 @@ pub fn parse_csv_grid_to_payload(
                     })
                     .collect()
             } else {
-                let norm = crate::parser::normalizer::normalize_food_item(dish_clean);
+                let norm = shared::domain::quality::normalizer::normalize_food_item(dish_clean);
                 let comp_amount = amount_val.or(norm.amount);
                 vec![MenuComponent {
                     name: norm.name,
@@ -248,7 +249,7 @@ pub fn parse_csv_grid_to_payload(
     }
 
     for day_data in menu_db.values_mut() {
-        crate::parser::validation::finalize_day_metadata(day_data);
+        crate::quality::cqs_validator::finalize_day_metadata(day_data);
     }
 
     Ok(ParsedDocumentPayload::DailyMenu(menu_db))

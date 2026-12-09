@@ -87,7 +87,7 @@ async fn build_batch_prompt(
     for menu in menus_in_batch {
         if current_date != Some(menu.serve_date) {
             let header =
-                shared::services::calendar::format_bot_day_header(menu.serve_date, &city.slug);
+                shared::domain::calendar::format_bot_day_header(menu.serve_date, &city.slug);
             text.push_str(&format!("\n{}\n", header));
             current_date = Some(menu.serve_date);
         }
@@ -110,7 +110,9 @@ async fn build_batch_prompt(
             if let Some(alias) = dish_aliases::Entity::find_by_id(d.dish_alias_id)
                 .one(db)
                 .await?
-                && !shared::services::content_guard::ContentGuard::is_junk_dish_text(&alias.name)
+                && !shared::domain::quality::content_guard::ContentGuard::is_junk_dish_text(
+                    &alias.name,
+                )
             {
                 dish_names.push(alias.name);
             }

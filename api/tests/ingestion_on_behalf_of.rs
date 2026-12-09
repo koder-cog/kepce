@@ -2,9 +2,9 @@ use std::sync::Arc;
 
 use api::{
     build_cors, build_router,
-    config::{AppState, Config},
-    dto::user::UserRole,
-    services::auth::AuthService,
+    core::config::{AppState, Config},
+    modules::identity::auth_service::AuthService,
+    modules::identity::dto::UserRole,
 };
 use axum::{
     body::Body,
@@ -27,7 +27,7 @@ async fn setup_test_app() -> Option<(axum::Router, Arc<Config>)> {
         Err(_) => sea_orm::DatabaseConnection::Disconnected,
     };
     let cors = build_cors(&config.cors_origin).unwrap();
-    let rate_limiter = Arc::new(api::middleware::rate_limiter::RateLimiter::new());
+    let rate_limiter = Arc::new(api::core::middleware::rate_limiter::RateLimiter::new());
     let config_arc = Arc::new(config);
     let state = AppState {
         db,

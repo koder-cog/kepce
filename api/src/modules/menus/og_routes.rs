@@ -1,7 +1,7 @@
 //! Dinamik Open Graph (OG) görsel üretim endpoint'leri.
 
-use crate::config::AppState;
-use crate::services::og_image::{render_og_card, render_og_profile};
+use crate::core::config::AppState;
+use crate::modules::menus::og_image_service::{render_og_card, render_og_profile};
 use axum::{
     Router,
     extract::{Path, Query, State},
@@ -110,7 +110,7 @@ async fn get_city_og(
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
         .ok_or(StatusCode::NOT_FOUND)?;
 
-    let today = crate::utils::time::istanbul_today();
+    let today = crate::core::utils::time::istanbul_today();
     let date_str = format_turkish_date(today);
 
     // Şehrin bugünkü menülerini çek

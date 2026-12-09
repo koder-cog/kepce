@@ -80,7 +80,7 @@ pub fn normalize_alias_name(raw: &str) -> String {
     let trimmed = s.trim_end_matches('.').trim();
 
     // 6. Apply standard Turkish title casing
-    crate::parser::normalizer::turkish_title_case(trimmed)
+    shared::domain::quality::normalizer::turkish_title_case(trimmed)
 }
 
 /// Scans existing dishes and dish aliases, applying normalization rules.
@@ -101,7 +101,7 @@ pub async fn reconcile_and_normalize_dishes(db: &DatabaseConnection) -> Result<R
     .await?;
 
     for dish in dishes {
-        let normalized = crate::parser::normalizer::normalize_food_name(&dish.name);
+        let normalized = shared::domain::quality::normalizer::normalize_food_name(&dish.name);
         if normalized == dish.name {
             continue;
         }

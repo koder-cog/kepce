@@ -101,7 +101,7 @@ pub async fn ingest_historical_menus(db: &DatabaseConnection, file_path: &str) -
             "unknown".to_string()
         };
 
-        let mut dishes: Vec<Vec<crate::parser::models::MenuComponent>> = Vec::new();
+        let mut dishes: Vec<Vec<crate::domain::models::MenuComponent>> = Vec::new();
         let mut seen_dishes = std::collections::HashSet::new();
 
         for d in rec.dishes {
@@ -111,13 +111,14 @@ pub async fn ingest_historical_menus(db: &DatabaseConnection, file_path: &str) -
             }
 
             // Worker'ın kendi parser/sanitizer motoruyla ayrıştırma
-            let alts = crate::parser::kykyemek::clean_and_split_dish(raw_name.to_string());
+            let alts = crate::sources::kykyemek::clean_and_split_dish(raw_name.to_string());
             let mut valid_alts = Vec::new();
 
             for alt in alts {
-                let normalized_name = crate::parser::normalizer::normalize_food_name(&alt.name);
+                let normalized_name =
+                    shared::domain::quality::normalizer::normalize_food_name(&alt.name);
                 if !normalized_name.is_empty() && seen_dishes.insert(normalized_name.clone()) {
-                    valid_alts.push(crate::parser::models::MenuComponent {
+                    valid_alts.push(crate::domain::models::MenuComponent {
                         name: normalized_name,
                         amount: alt.amount,
                         calories: alt.calories.or(d.calories.clone()),
@@ -157,7 +158,7 @@ pub async fn ingest_historical_menus(db: &DatabaseConnection, file_path: &str) -
             (None, None)
         };
 
-        crate::tasks::scraper::upsert_menu(
+        crate::jobs::ingestion::scraper::upsert_menu(
             db,
             city_id,
             date,
@@ -197,7 +198,7 @@ pub async fn recategorize_all_dishes(db: &DatabaseConnection) -> Result<usize> {
     let mut updated = 0usize;
 
     for dish in all_dishes {
-        if let Some(cat) = shared::services::categorizer::categorize_dish(&dish.name)
+        if let Some(cat) = shared::domain::menu::categorizer::categorize_dish(&dish.name)
             && dish.category.as_deref() != Some(&cat)
         {
             let mut active: dishes::ActiveModel = dish.into();

@@ -2,16 +2,16 @@
 
 use super::error::ModerationError;
 use super::menu_ops::meal_type_str;
-use crate::config::Config;
-use crate::dto::moderation::{
+use crate::core::config::Config;
+use crate::core::error::AppError;
+use crate::core::extractors::auth::AdminUser;
+use crate::core::extractors::validated::ValidatedJson;
+use crate::modules::ingestion::bot_service::{BotError, BotService};
+use crate::modules::moderation::dto::moderation::{
     BotExportMonthlyQuery, BotExportMonthlyResponseDto, BotGenerateRequestDto,
     BotGenerateResponseDto, InjectBotCommentEntryDto, InjectBotCommentsDto,
     InjectBotCommentsResponseDto,
 };
-use crate::error::AppError;
-use crate::extractors::auth::AdminUser;
-use crate::extractors::validated::ValidatedJson;
-use crate::services::bot::{BotError, BotService};
 use axum::{
     Json, Router,
     extract::{Query, State},
@@ -26,7 +26,7 @@ use shared::entities::{
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-pub fn router() -> Router<crate::config::AppState> {
+pub fn router() -> Router<crate::core::config::AppState> {
     Router::new()
         .route("/bot/generate", post(generate_bot_comment))
         .route("/bot/export-monthly", get(export_monthly_menu_for_bot))
@@ -212,7 +212,9 @@ async fn export_monthly_menu_op(
                 continue;
             }
             if let Some(alias) = alias_opt {
-                if shared::services::content_guard::ContentGuard::is_junk_dish_text(&alias.name) {
+                if shared::domain::quality::content_guard::ContentGuard::is_junk_dish_text(
+                    &alias.name,
+                ) {
                     continue;
                 }
                 slot_dishes
@@ -231,7 +233,7 @@ async fn export_monthly_menu_op(
         if !meal_lines.is_empty() {
             if last_date != Some(menu.serve_date) {
                 let header =
-                    shared::services::calendar::format_bot_day_header(menu.serve_date, city_slug);
+                    shared::domain::calendar::format_bot_day_header(menu.serve_date, city_slug);
                 text.push_str(&format!("\n{header}\n"));
                 last_date = Some(menu.serve_date);
             }

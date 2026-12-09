@@ -13,7 +13,7 @@ struct BackupMenuRecord {
 
 /// Ingest the `kykyemek-şmnmh-yedek/` backup JSON menus into the DB.
 ///
-/// Idempotent (upsert via [`crate::tasks::scraper::upsert_menu`]). Each city
+/// Idempotent (upsert via [`crate::jobs::ingestion::scraper::upsert_menu`]). Each city
 /// folder name is the slug; the meal type is parsed from the filename token
 /// (`false` -> breakfast, `true` -> dinner). Unmatched city slugs are collected
 /// and reported - never silently skipped.
@@ -92,7 +92,8 @@ pub async fn ingest_backup_menus(db: &DatabaseConnection, base_dir: &str) -> Res
             };
 
             for rec in records {
-                let date: NaiveDate = match crate::parser::kykyemek::parse_turkish_date(&rec.date) {
+                let date: NaiveDate = match crate::sources::kykyemek::parse_turkish_date(&rec.date)
+                {
                     Some(d) => d,
                     None => {
                         tracing::warn!("Tarih ayrıştırılamadı: {}", rec.date);
@@ -100,14 +101,14 @@ pub async fn ingest_backup_menus(db: &DatabaseConnection, base_dir: &str) -> Res
                     }
                 };
 
-                let mut dishes: Vec<Vec<crate::parser::models::MenuComponent>> = Vec::new();
+                let mut dishes: Vec<Vec<crate::domain::models::MenuComponent>> = Vec::new();
                 for item in rec.items {
                     let lower = item.to_lowercase();
                     if lower.contains("al götür") || lower.contains("al-götür") {
                         continue; // package marker, no sub-items in this JSON format
                     }
 
-                    let alts = crate::parser::kykyemek::clean_and_split_dish(item);
+                    let alts = crate::sources::kykyemek::clean_and_split_dish(item);
 
                     if !alts.is_empty() {
                         dishes.push(alts);
@@ -117,7 +118,7 @@ pub async fn ingest_backup_menus(db: &DatabaseConnection, base_dir: &str) -> Res
                     continue;
                 }
 
-                crate::tasks::scraper::upsert_menu(
+                crate::jobs::ingestion::scraper::upsert_menu(
                     db,
                     city_id,
                     date,

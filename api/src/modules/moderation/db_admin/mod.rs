@@ -3,8 +3,8 @@
 mod query;
 mod tables;
 
-use crate::config::AppState;
-use crate::error::AppError;
+use crate::core::config::AppState;
+use crate::core::error::AppError;
 use axum::{
     Router,
     routing::{delete, get, post},

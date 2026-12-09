@@ -1,5 +1,5 @@
-use crate::dto::comment::ReactionTypeDto;
-use crate::dto::reaction::ReactionSummaryDto;
+use crate::modules::community::dto::comment::ReactionTypeDto;
+use crate::modules::community::dto::reaction::ReactionSummaryDto;
 use sea_orm::*;
 use shared::entities::{comments, prelude::*, vote_reactions};
 use uuid::Uuid;
@@ -151,7 +151,7 @@ impl ReactionService {
     pub async fn delete_comment(
         db: &DatabaseConnection,
         user_id: Uuid,
-        user_role: &crate::dto::user::UserRole,
+        user_role: &crate::modules::identity::dto::UserRole,
         comment_id: Uuid,
     ) -> Result<(), ReactionError> {
         let comment = Comments::find_by_id(comment_id)
@@ -161,7 +161,7 @@ impl ReactionService {
             .ok_or(ReactionError::CommentNotFound)?;
 
         // Admin her yorumu silebilir (moderasyon). Normal kullanıcı sadece kendisininkileri.
-        let is_admin = *user_role == crate::dto::user::UserRole::Admin;
+        let is_admin = *user_role == crate::modules::identity::dto::UserRole::Admin;
         if !is_admin && comment.user_id != Some(user_id) {
             return Err(ReactionError::Unauthorized);
         }

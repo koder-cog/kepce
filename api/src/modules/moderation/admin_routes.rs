@@ -1,10 +1,12 @@
-use crate::error::AppError;
-use crate::extractors::auth::AdminUser;
-use crate::extractors::validated::ValidatedJson;
+use crate::core::error::AppError;
+use crate::core::extractors::auth::AdminUser;
+use crate::core::extractors::validated::ValidatedJson;
 use crate::{
-    config::AppState,
-    dto::admin::{CreateDishDto, DetachDishDto, MergeDishesDto, SplitDishDto, UpdateDishDto},
-    services::admin as admin_service,
+    core::config::AppState,
+    modules::moderation::admin_service,
+    modules::moderation::dto::admin::{
+        CreateDishDto, DetachDishDto, MergeDishesDto, SplitDishDto, UpdateDishDto,
+    },
 };
 use axum::{
     Json, Router,

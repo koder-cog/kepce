@@ -1,10 +1,10 @@
-use crate::dto::developer::MenuSubmissionResponseDto;
-use crate::dto::user::UserRole;
-use crate::error::AppError;
-use crate::extractors::auth::OptionalUser;
-use crate::services::ingestion::{
+use crate::core::error::AppError;
+use crate::core::extractors::auth::OptionalUser;
+use crate::modules::identity::dto::UserRole;
+use crate::modules::ingestion::ingest_service::{
     IngestedFile, IngestionError, IngestionService, MenuSubmissionInput,
 };
+use crate::modules::platform::dto::developer::MenuSubmissionResponseDto;
 use axum::{
     Json, Router,
     extract::{DefaultBodyLimit, Multipart, State},
@@ -14,7 +14,7 @@ use sea_orm::{EntityTrait, QueryFilter};
 use shared::entities::{prelude::*, users};
 use uuid::Uuid;
 
-pub fn router() -> Router<crate::config::AppState> {
+pub fn router() -> Router<crate::core::config::AppState> {
     Router::new()
         .route("/submit", post(submit_menu))
         .layer(DefaultBodyLimit::max(50 * 1024 * 1024))

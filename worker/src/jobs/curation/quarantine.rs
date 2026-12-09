@@ -14,7 +14,7 @@
 //! data/menuler/<rol>/_karantina/<dosya>.karantina.json   (karar meta verisi)
 //! ```
 
-use crate::parser::models::MenuDatabase;
+use crate::domain::models::MenuDatabase;
 use anyhow::Result;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -134,9 +134,9 @@ pub struct QuarantineMeta {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub parsed_days: Option<MenuDatabase>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub parsed_pricing: Option<crate::parser::models::OfficialPricingData>,
+    pub parsed_pricing: Option<crate::domain::models::OfficialPricingData>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub parsed_takeaway: Option<crate::parser::models::TakeawayData>,
+    pub parsed_takeaway: Option<crate::domain::models::TakeawayData>,
     pub first_seen_at: String,
     #[serde(default)]
     pub notify_count: u32,
@@ -162,8 +162,8 @@ pub struct QuarantineDetail {
     /// Karar anındaki çıkarım. Onay sırasında yeniden ayrıştırmayı (ve dolayısıyla
     /// LLM bağımlılığını) ortadan kaldırır.
     pub parsed_days: Option<MenuDatabase>,
-    pub parsed_pricing: Option<crate::parser::models::OfficialPricingData>,
-    pub parsed_takeaway: Option<crate::parser::models::TakeawayData>,
+    pub parsed_pricing: Option<crate::domain::models::OfficialPricingData>,
+    pub parsed_takeaway: Option<crate::domain::models::TakeawayData>,
 }
 
 /// Kuyruktaki bir öge: meta + dosya ve yan dosya yolları.
@@ -704,7 +704,7 @@ pub fn format_item_alert(item: &QueueItem, age_days: i64, kind: NotifyKind) -> S
 /// Uyarı kanalı tanımlı değilse ERROR loglar (plan 5.4: operatörsüz karantina
 /// sessiz kaybın yeni adı olur).
 pub async fn notify_item(item: &mut QueueItem, kind: NotifyKind) {
-    if shared::services::alerting::AlertingService::is_test_env() {
+    if shared::infra::alerting::AlertingService::is_test_env() {
         tracing::debug!(
             "[KARANTİNA] Test ortamı: bildirim atlandı ({} - {})",
             item.meta.id,
@@ -719,7 +719,7 @@ pub async fn notify_item(item: &mut QueueItem, kind: NotifyKind) {
     let age = item.age_days().await;
     let message = format_item_alert(item, age, kind);
 
-    if !shared::services::alerting::AlertingService::alert_channel_configured() {
+    if !shared::infra::alerting::AlertingService::alert_channel_configured() {
         tracing::error!(
             "[KARANTİNA] Uyarı kanalı TANIMLI DEĞİL (TELEGRAM_ADMIN_CHAT_ID / ALERT_WEBHOOK_URL yok). \
              Karantinaya düşen öge operatöre ULAŞMAYACAK: {} ({}) — {}",
@@ -737,7 +737,7 @@ pub async fn notify_item(item: &mut QueueItem, kind: NotifyKind) {
 
     if item.file_path.exists() {
         if let Err(e) =
-            shared::services::alerting::AlertingService::send_telegram_document_with_buttons(
+            shared::infra::alerting::AlertingService::send_telegram_document_with_buttons(
                 &message,
                 &item.file_path,
                 kb.clone(),
@@ -749,17 +749,14 @@ pub async fn notify_item(item: &mut QueueItem, kind: NotifyKind) {
                 item.meta.id,
                 e
             );
-            let _ =
-                shared::services::alerting::AlertingService::send_telegram_message_with_buttons(
-                    &message, kb,
-                )
-                .await;
+            let _ = shared::infra::alerting::AlertingService::send_telegram_message_with_buttons(
+                &message, kb,
+            )
+            .await;
         }
     } else if let Err(e) =
-        shared::services::alerting::AlertingService::send_telegram_message_with_buttons(
-            &message, kb,
-        )
-        .await
+        shared::infra::alerting::AlertingService::send_telegram_message_with_buttons(&message, kb)
+            .await
     {
         tracing::error!(
             "[KARANTİNA] Bildirim gönderilemedi ({}): {:?}",
@@ -892,8 +889,7 @@ pub async fn sweep(base_dir: &str) -> Result<SweepReport> {
             lines.push(format!("… ve {} öge daha", remaining.len() - 10));
         }
         let msg = lines.join("\n");
-        if let Err(e) = shared::services::alerting::AlertingService::send_webhook_alert(&msg).await
-        {
+        if let Err(e) = shared::infra::alerting::AlertingService::send_webhook_alert(&msg).await {
             tracing::error!("[KARANTİNA] Özet hatırlatma gönderilemedi: {:?}", e);
         }
         mark_daily_summary(base_dir).await;
@@ -1081,7 +1077,7 @@ mod tests {
         let mut snapshot = MenuDatabase::new();
         snapshot.insert(
             "2026-06-01".to_string(),
-            crate::parser::models::DayData::default(),
+            crate::domain::models::DayData::default(),
         );
 
         let meta = quarantine_file(
@@ -1263,19 +1259,19 @@ mod tests {
     #[test]
     fn test_format_item_alert_polymorphic() {
         let mut meta = test_meta("k_POLY1", &Utc::now().to_rfc3339());
-        meta.parsed_pricing = Some(crate::parser::models::OfficialPricingData {
+        meta.parsed_pricing = Some(crate::domain::models::OfficialPricingData {
             city_slug: Some("istanbul".to_string()),
             academic_year: Some("2026-2027".to_string()),
             period_start: None,
             period_end: None,
             items: vec![
-                crate::parser::models::PricingCategoryItem {
+                crate::domain::models::PricingCategoryItem {
                     meal_type: "dinner".to_string(),
                     category_name: "1. GRUP YEMEKLER (ÇORBALAR)".to_string(),
                     portion_amount: Some("250 GR".to_string()),
                     price: sea_orm::prelude::Decimal::from(35),
                 },
-                crate::parser::models::PricingCategoryItem {
+                crate::domain::models::PricingCategoryItem {
                     meal_type: "breakfast".to_string(),
                     category_name: "KAHVALTI KALEMİ".to_string(),
                     portion_amount: None,
@@ -1283,12 +1279,12 @@ mod tests {
                 },
             ],
         });
-        meta.parsed_takeaway = Some(crate::parser::models::TakeawayData {
+        meta.parsed_takeaway = Some(crate::domain::models::TakeawayData {
             city_slug: Some("istanbul".to_string()),
             academic_year: Some("2026-2027".to_string()),
-            packages: vec![crate::parser::models::TakeawayPackageData {
+            packages: vec![crate::domain::models::TakeawayPackageData {
                 package_name: "Paket A".to_string(),
-                slots: vec![crate::parser::models::TakeawaySlotData {
+                slots: vec![crate::domain::models::TakeawaySlotData {
                     slot_index: 1,
                     slot_title: Some("Ana Sandviç".to_string()),
                     is_required: true,
@@ -1337,17 +1333,17 @@ mod tests {
         meta.internal_gaps = vec!["2026-09-18".to_string(), "2026-09-23".to_string()];
 
         let mut db = MenuDatabase::new();
-        let mut day1 = crate::parser::models::DayData::default();
-        day1.normal.breakfast.push(crate::parser::models::MenuItem {
+        let mut day1 = crate::domain::models::DayData::default();
+        day1.normal.breakfast.push(crate::domain::models::MenuItem {
             takeaway_id: None,
             alternatives: vec![
-                crate::parser::models::MenuComponent {
+                crate::domain::models::MenuComponent {
                     name: "Sade Omlet".to_string(),
                     amount: Some("1 adet".to_string()),
                     calories: Some("115".to_string()),
                     category: None,
                 },
-                crate::parser::models::MenuComponent {
+                crate::domain::models::MenuComponent {
                     name: "Patates Kızartması".to_string(),
                     amount: Some("150 g".to_string()),
                     calories: Some("470".to_string()),
@@ -1357,10 +1353,10 @@ mod tests {
         });
         db.insert("2026-09-14".to_string(), day1);
 
-        let mut day2 = crate::parser::models::DayData::default();
-        day2.normal.breakfast.push(crate::parser::models::MenuItem {
+        let mut day2 = crate::domain::models::DayData::default();
+        day2.normal.breakfast.push(crate::domain::models::MenuItem {
             takeaway_id: None,
-            alternatives: vec![crate::parser::models::MenuComponent {
+            alternatives: vec![crate::domain::models::MenuComponent {
                 name: "Haşlanmış Yumurta".to_string(),
                 amount: Some("1 adet".to_string()),
                 calories: Some("87".to_string()),
@@ -1370,7 +1366,7 @@ mod tests {
         db.insert("2026-09-15".to_string(), day2);
         db.insert(
             "2026-09-30".to_string(),
-            crate::parser::models::DayData::default(),
+            crate::domain::models::DayData::default(),
         );
 
         meta.parsed_days = Some(db);

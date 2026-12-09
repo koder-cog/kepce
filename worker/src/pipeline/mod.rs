@@ -2,10 +2,10 @@ pub mod l0_router;
 pub mod l1_vision;
 pub mod l2_vlm;
 
-use crate::parser::models::{DayData, DayMetadata, MenuComponent, MenuDatabase, MenuItem};
+use crate::domain::models::{DayData, DayMetadata, MenuComponent, MenuDatabase, MenuItem};
 
-use crate::parser::validation;
-use crate::parser::validation::MealType;
+use crate::quality::cqs_validator as validation;
+use crate::quality::cqs_validator::MealType;
 use chrono::Datelike;
 use std::sync::OnceLock;
 
@@ -593,9 +593,12 @@ pub fn parse_grid_with_order(
 
                             let mut alternatives = Vec::new();
                             let names: Vec<String> =
-                                crate::parser::normalizer::split_smart_alternatives(&name);
+                                shared::domain::quality::normalizer::split_smart_alternatives(
+                                    &name,
+                                );
                             for n in names {
-                                let norm = crate::parser::normalizer::normalize_food_item(&n);
+                                let norm =
+                                    shared::domain::quality::normalizer::normalize_food_item(&n);
                                 if !norm.name.is_empty() {
                                     let comp_amount = amount.clone().or(norm.amount);
                                     alternatives.push(MenuComponent {
@@ -607,7 +610,8 @@ pub fn parse_grid_with_order(
                                 }
                             }
                             if alternatives.is_empty() {
-                                let norm = crate::parser::normalizer::normalize_food_item(&name);
+                                let norm =
+                                    shared::domain::quality::normalizer::normalize_food_item(&name);
                                 if !norm.name.is_empty() {
                                     let comp_amount = amount.clone().or(norm.amount);
                                     alternatives.push(MenuComponent {
@@ -923,7 +927,9 @@ pub fn parse_grid_with_order(
 
                         if dish_lines.len() == 1 {
                             let sub_dishes =
-                                crate::parser::normalizer::split_smart_alternatives(&dish_lines[0]);
+                                shared::domain::quality::normalizer::split_smart_alternatives(
+                                    &dish_lines[0],
+                                );
                             let sub_count = sub_dishes.len();
                             for (sub_idx, sub) in sub_dishes.into_iter().enumerate() {
                                 let line_amt = if amount_lines.len() == sub_count {
@@ -942,7 +948,8 @@ pub fn parse_grid_with_order(
                                     None
                                 };
 
-                                let norm = crate::parser::normalizer::normalize_food_item(&sub);
+                                let norm =
+                                    shared::domain::quality::normalizer::normalize_food_item(&sub);
                                 if !norm.name.is_empty()
                                     && validation::validate_item_name(&norm.name).is_some()
                                 {
@@ -974,9 +981,14 @@ pub fn parse_grid_with_order(
                                 };
 
                                 let sub_dishes =
-                                    crate::parser::normalizer::split_smart_alternatives(dish_line);
+                                    shared::domain::quality::normalizer::split_smart_alternatives(
+                                        dish_line,
+                                    );
                                 for sub in sub_dishes {
-                                    let norm = crate::parser::normalizer::normalize_food_item(&sub);
+                                    let norm =
+                                        shared::domain::quality::normalizer::normalize_food_item(
+                                            &sub,
+                                        );
                                     if !norm.name.is_empty()
                                         && validation::validate_item_name(&norm.name).is_some()
                                     {

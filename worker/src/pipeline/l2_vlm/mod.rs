@@ -1,7 +1,7 @@
 pub mod llama_local;
 pub mod strip_ocr;
 
-use crate::parser::models::MenuDatabase;
+use crate::domain::models::MenuDatabase;
 
 use anyhow::{Context, Result};
 use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64};
@@ -598,7 +598,7 @@ pub fn llm_available(gemini_api_key: Option<&str>) -> bool {
 fn parse_and_finalize(text: &str, file_name_hint: &str) -> Result<(MenuDatabase, Vec<String>)> {
     let (payload, mismatches) = parse_and_finalize_polymorphic(text, file_name_hint)?;
     match payload {
-        crate::parser::models::ParsedDocumentPayload::DailyMenu(db) => Ok((db, mismatches)),
+        crate::domain::models::ParsedDocumentPayload::DailyMenu(db) => Ok((db, mismatches)),
         _ => anyhow::bail!("Ayrıştırma sonucu günlük tabldot menüsü değil."),
     }
 }
@@ -608,7 +608,7 @@ fn parse_and_finalize(text: &str, file_name_hint: &str) -> Result<(MenuDatabase,
 pub fn parse_and_finalize_polymorphic(
     text: &str,
     file_name_hint: &str,
-) -> Result<(crate::parser::models::ParsedDocumentPayload, Vec<String>)> {
+) -> Result<(crate::domain::models::ParsedDocumentPayload, Vec<String>)> {
     let cleaned = clean_json_markdown(text);
     let val: serde_json::Value =
         serde_json::from_str(cleaned).context("Ayrıştırma sonucu geçerli bir JSON değil")?;
@@ -646,7 +646,7 @@ pub fn parse_and_finalize_polymorphic(
                     .filter(|s| !s.is_empty());
                 let price_num = item.get("price").and_then(|p| p.as_f64()).unwrap_or(0.0);
                 if !category_name.is_empty() {
-                    pricing_items.push(crate::parser::models::PricingCategoryItem {
+                    pricing_items.push(crate::domain::models::PricingCategoryItem {
                         meal_type,
                         category_name,
                         portion_amount,
@@ -674,8 +674,8 @@ pub fn parse_and_finalize_polymorphic(
                 .map(|s| s.to_lowercase());
 
             return Ok((
-                crate::parser::models::ParsedDocumentPayload::OfficialPricing(
-                    crate::parser::models::OfficialPricingData {
+                crate::domain::models::ParsedDocumentPayload::OfficialPricing(
+                    crate::domain::models::OfficialPricingData {
                         city_slug,
                         academic_year,
                         period_start,
@@ -691,11 +691,13 @@ pub fn parse_and_finalize_polymorphic(
     // 2. Çok Biçimli Menü / Al Götür / Compound Ayrıştırması
     let takeaway_opt = parse_takeaway_from_value(&val);
     let menu_opt = if let Ok((mut db, mismatches)) =
-        crate::parser::json::parse_json_str_with_diagnostics(cleaned, file_name_hint)
-    {
+        crate::pipeline::l0_router::json_dp::parse_json_str_with_diagnostics(
+            cleaned,
+            file_name_hint,
+        ) {
         if !db.is_empty() {
             for day_data in db.values_mut() {
-                crate::parser::validation::finalize_day_metadata(day_data);
+                crate::quality::cqs_validator::finalize_day_metadata(day_data);
             }
             Some((db, mismatches))
         } else {
@@ -708,7 +710,7 @@ pub fn parse_and_finalize_polymorphic(
     if doc_type == "compound" || (takeaway_opt.is_some() && menu_opt.is_some()) {
         let (db, mismatches) = menu_opt.unwrap_or_default();
         return Ok((
-            crate::parser::models::ParsedDocumentPayload::Compound {
+            crate::domain::models::ParsedDocumentPayload::Compound {
                 menu: if db.is_empty() { None } else { Some(db) },
                 pricing: None,
                 takeaway: takeaway_opt,
@@ -719,14 +721,14 @@ pub fn parse_and_finalize_polymorphic(
 
     if let Some(takeaway_data) = takeaway_opt {
         return Ok((
-            crate::parser::models::ParsedDocumentPayload::Takeaway(takeaway_data),
+            crate::domain::models::ParsedDocumentPayload::Takeaway(takeaway_data),
             Vec::new(),
         ));
     }
 
     if let Some((db, mismatches)) = menu_opt {
         return Ok((
-            crate::parser::models::ParsedDocumentPayload::DailyMenu(db),
+            crate::domain::models::ParsedDocumentPayload::DailyMenu(db),
             mismatches,
         ));
     }
@@ -739,7 +741,7 @@ pub fn parse_and_finalize_polymorphic(
 
 fn parse_takeaway_from_value(
     val: &serde_json::Value,
-) -> Option<crate::parser::models::TakeawayData> {
+) -> Option<crate::domain::models::TakeawayData> {
     let takeaway_val = val.get("takeaway").unwrap_or(val);
     let pkgs_val = takeaway_val.get("packages").and_then(|p| p.as_array())?;
     if pkgs_val.is_empty() {
@@ -783,14 +785,14 @@ fn parse_takeaway_from_value(
                             .and_then(|p| p.as_str())
                             .map(|s| s.trim().to_string());
                         if !dish_name.is_empty() {
-                            items.push(crate::parser::models::TakeawayItemData {
+                            items.push(crate::domain::models::TakeawayItemData {
                                 dish_name,
                                 portion,
                             });
                         }
                     }
                 }
-                slots.push(crate::parser::models::TakeawaySlotData {
+                slots.push(crate::domain::models::TakeawaySlotData {
                     slot_index,
                     slot_title,
                     is_required,
@@ -798,7 +800,7 @@ fn parse_takeaway_from_value(
                 });
             }
         }
-        packages.push(crate::parser::models::TakeawayPackageData {
+        packages.push(crate::domain::models::TakeawayPackageData {
             package_name,
             slots,
         });
@@ -813,7 +815,7 @@ fn parse_takeaway_from_value(
         .and_then(|s| s.as_str())
         .map(|s| s.to_lowercase());
 
-    Some(crate::parser::models::TakeawayData {
+    Some(crate::domain::models::TakeawayData {
         city_slug,
         academic_year,
         packages,
@@ -1729,10 +1731,10 @@ pub async fn parse_csv_to_polymorphic(
     csv_content: &str,
     file_name_hint: &str,
     gemini_api_key: Option<&str>,
-) -> Result<(crate::parser::models::ParsedDocumentPayload, Vec<String>)> {
+) -> Result<(crate::domain::models::ParsedDocumentPayload, Vec<String>)> {
     // Önce deterministik Rust CSV ayrıştırıcısını dene (LLM çağrısı, gecikme ve halüsinasyon yok)
     if let Ok(payload) =
-        crate::parser::csv_grid::parse_csv_grid_to_payload(csv_content, file_name_hint)
+        crate::pipeline::l0_router::csv_dp::parse_csv_grid_to_payload(csv_content, file_name_hint)
     {
         tracing::info!("CSV tablosu saf Rust (csv_grid) ile deterministik olarak ayrıştırıldı.");
         return Ok((payload, Vec::new()));
@@ -1791,10 +1793,10 @@ pub async fn parse_tagged_grid_to_payload(
     grid_content: &str,
     file_name_hint: &str,
     gemini_api_key: Option<&str>,
-) -> Result<(crate::parser::models::ParsedDocumentPayload, Vec<String>)> {
+) -> Result<(crate::domain::models::ParsedDocumentPayload, Vec<String>)> {
     // Önce deterministik Rust CSV ayrıştırıcısını dene (LLM çağrısı, gecikme ve halüsinasyon yok)
     if let Ok(payload) =
-        crate::parser::csv_grid::parse_csv_grid_to_payload(grid_content, file_name_hint)
+        crate::pipeline::l0_router::csv_dp::parse_csv_grid_to_payload(grid_content, file_name_hint)
     {
         tracing::info!(
             "Etiketli ızgara saf Rust (csv_grid) ile deterministik olarak ayrıştırıldı."
@@ -1823,8 +1825,8 @@ pub async fn parse_tagged_grid_to_payload(
 }
 
 fn merge_into_menu_database(
-    target: &mut crate::parser::models::MenuDatabase,
-    incoming: crate::parser::models::MenuDatabase,
+    target: &mut crate::domain::models::MenuDatabase,
+    incoming: crate::domain::models::MenuDatabase,
 ) {
     for (date_str, incoming_day) in incoming {
         match target.get_mut(&date_str) {
@@ -1840,8 +1842,8 @@ fn merge_into_menu_database(
 }
 
 fn merge_daily_menu(
-    target: &mut crate::parser::models::DailyMenu,
-    incoming: crate::parser::models::DailyMenu,
+    target: &mut crate::domain::models::DailyMenu,
+    incoming: crate::domain::models::DailyMenu,
 ) {
     if !incoming.breakfast.is_empty() {
         if target.breakfast.is_empty() {
@@ -1880,12 +1882,12 @@ fn merge_daily_menu(
 /// Çok sayfalı veya tek sayfalı belgelerden elde edilen sayfa yüklerini deterministik olarak birleştirir.
 pub fn merge_page_payloads(
     pages_results: Vec<(
-        crate::parser::models::ParsedDocumentPayload,
-        crate::parser::core::ParseDiagnostics,
+        crate::domain::models::ParsedDocumentPayload,
+        crate::pipeline::ParseDiagnostics,
     )>,
 ) -> Result<(
-    crate::parser::models::ParsedDocumentPayload,
-    crate::parser::core::ParseDiagnostics,
+    crate::domain::models::ParsedDocumentPayload,
+    crate::pipeline::ParseDiagnostics,
 )> {
     if pages_results.is_empty() {
         anyhow::bail!("Birleştirilecek sayfa sonucu yok.");
@@ -1896,9 +1898,9 @@ pub fn merge_page_payloads(
         return Ok((payload, diag));
     }
 
-    let mut merged_menu: Option<crate::parser::models::MenuDatabase> = None;
-    let mut merged_pricing: Option<crate::parser::models::OfficialPricingData> = None;
-    let mut merged_takeaway: Option<crate::parser::models::TakeawayData> = None;
+    let mut merged_menu: Option<crate::domain::models::MenuDatabase> = None;
+    let mut merged_pricing: Option<crate::domain::models::OfficialPricingData> = None;
+    let mut merged_takeaway: Option<crate::domain::models::TakeawayData> = None;
 
     let mut combined_mismatches = Vec::new();
     let mut combined_grid_csv = String::new();
@@ -1918,13 +1920,13 @@ pub fn merge_page_payloads(
         }
 
         match payload {
-            crate::parser::models::ParsedDocumentPayload::DailyMenu(db) => {
+            crate::domain::models::ParsedDocumentPayload::DailyMenu(db) => {
                 merge_into_menu_database(
                     merged_menu.get_or_insert_with(std::collections::HashMap::new),
                     db,
                 );
             }
-            crate::parser::models::ParsedDocumentPayload::OfficialPricing(pricing) => {
+            crate::domain::models::ParsedDocumentPayload::OfficialPricing(pricing) => {
                 if let Some(existing) = &mut merged_pricing {
                     existing.items.extend(pricing.items);
                     if existing.period_start.is_none() {
@@ -1940,7 +1942,7 @@ pub fn merge_page_payloads(
                     merged_pricing = Some(pricing);
                 }
             }
-            crate::parser::models::ParsedDocumentPayload::Takeaway(takeaway) => {
+            crate::domain::models::ParsedDocumentPayload::Takeaway(takeaway) => {
                 if let Some(existing) = &mut merged_takeaway {
                     existing.packages.extend(takeaway.packages);
                     if existing.academic_year.is_none() {
@@ -1950,7 +1952,7 @@ pub fn merge_page_payloads(
                     merged_takeaway = Some(takeaway);
                 }
             }
-            crate::parser::models::ParsedDocumentPayload::Compound {
+            crate::domain::models::ParsedDocumentPayload::Compound {
                 menu,
                 pricing,
                 takeaway,
@@ -1979,7 +1981,7 @@ pub fn merge_page_payloads(
         }
     }
 
-    let final_diag = crate::parser::core::ParseDiagnostics {
+    let final_diag = crate::pipeline::ParseDiagnostics {
         date_raw_mismatches: combined_mismatches,
         table_grid_csv: if combined_grid_csv.is_empty() {
             None
@@ -1991,14 +1993,14 @@ pub fn merge_page_payloads(
     };
 
     let payload = match (merged_menu, merged_pricing, merged_takeaway) {
-        (Some(menu), None, None) => crate::parser::models::ParsedDocumentPayload::DailyMenu(menu),
+        (Some(menu), None, None) => crate::domain::models::ParsedDocumentPayload::DailyMenu(menu),
         (None, Some(pricing), None) => {
-            crate::parser::models::ParsedDocumentPayload::OfficialPricing(pricing)
+            crate::domain::models::ParsedDocumentPayload::OfficialPricing(pricing)
         }
         (None, None, Some(takeaway)) => {
-            crate::parser::models::ParsedDocumentPayload::Takeaway(takeaway)
+            crate::domain::models::ParsedDocumentPayload::Takeaway(takeaway)
         }
-        (menu, pricing, takeaway) => crate::parser::models::ParsedDocumentPayload::Compound {
+        (menu, pricing, takeaway) => crate::domain::models::ParsedDocumentPayload::Compound {
             menu,
             pricing,
             takeaway,
@@ -2020,13 +2022,15 @@ pub async fn parse_document_two_stage(
     file_name_hint: &str,
     gemini_api_key: Option<&str>,
 ) -> Result<(
-    crate::parser::models::ParsedDocumentPayload,
-    crate::parser::core::ParseDiagnostics,
+    crate::domain::models::ParsedDocumentPayload,
+    crate::pipeline::ParseDiagnostics,
 )> {
     tracing::info!("İki aşamalı sayfa bazlı tablo çıkarımı başlatılıyor...");
 
     // Belgeyi sayfa bazında ayrıştır ve dik (0° upright) konuma getir
-    let pages = crate::parser::orientation::prepare_pages_for_extraction(file_bytes, mime_type);
+    let pages = crate::pipeline::l1_vision::orientation::prepare_pages_for_extraction(
+        file_bytes, mime_type,
+    );
     let total_pages = pages.len();
     tracing::info!(
         "Belge {} sayfa olarak ayrıştırıldı, sayfa sayfa etiketli ızgara çıkarımı yapılacak.",
@@ -2070,7 +2074,7 @@ pub async fn parse_document_two_stage(
                             total_pages
                         );
                         grid_extracted_payload =
-                            Some((payload, crate::parser::core::ParseDiagnostics::default()));
+                            Some((payload, crate::pipeline::ParseDiagnostics::default()));
                     }
                     Err(e) => {
                         tracing::warn!(
@@ -2117,7 +2121,7 @@ pub async fn parse_document_two_stage(
 
         page_results.push((
             payload,
-            crate::parser::core::ParseDiagnostics {
+            crate::pipeline::ParseDiagnostics {
                 date_raw_mismatches: mismatches,
                 table_grid_csv: Some(grid_content),
                 ..Default::default()
@@ -2137,8 +2141,8 @@ pub async fn parse_document_with_llm_polymorphic(
     gemini_api_key: Option<&str>,
     file_path: &Path,
 ) -> Result<(
-    crate::parser::models::ParsedDocumentPayload,
-    crate::parser::core::ParseDiagnostics,
+    crate::domain::models::ParsedDocumentPayload,
+    crate::pipeline::ParseDiagnostics,
 )> {
     tracing::info!(
         "Belge LLM (çok biçimli) ile ayrıştırılıyor: {:?}",
@@ -2157,7 +2161,8 @@ pub async fn parse_document_with_llm_polymorphic(
         .context(format!("Dosya okunamadı: {:?}", file_path))?;
     let original_mime = detect_mime_type(file_path, &file_bytes);
 
-    let corrected = crate::parser::orientation::correct_document(&file_bytes, original_mime);
+    let corrected =
+        crate::pipeline::l1_vision::orientation::correct_document(&file_bytes, original_mime);
     let orientation_uncertain = !corrected.attempted_correction;
     if corrected.corrected_pages > 0 {
         tracing::info!(
@@ -2221,7 +2226,7 @@ pub async fn parse_document_with_llm_polymorphic(
     let (payload, mismatches) = parse_and_finalize_polymorphic(&text, file_name_hint)?;
     Ok((
         payload,
-        crate::parser::core::ParseDiagnostics {
+        crate::pipeline::ParseDiagnostics {
             date_raw_mismatches: mismatches,
             orientation_uncertain,
             ..Default::default()
@@ -2233,12 +2238,12 @@ pub async fn parse_document_with_llm(
     client: &Client,
     gemini_api_key: Option<&str>,
     file_path: &Path,
-) -> Result<(MenuDatabase, crate::parser::core::ParseDiagnostics)> {
+) -> Result<(MenuDatabase, crate::pipeline::ParseDiagnostics)> {
     let (payload, diag) =
         parse_document_with_llm_polymorphic(client, gemini_api_key, file_path).await?;
     match payload {
-        crate::parser::models::ParsedDocumentPayload::DailyMenu(db) => Ok((db, diag)),
-        crate::parser::models::ParsedDocumentPayload::Compound { menu: Some(db), .. } => {
+        crate::domain::models::ParsedDocumentPayload::DailyMenu(db) => Ok((db, diag)),
+        crate::domain::models::ParsedDocumentPayload::Compound { menu: Some(db), .. } => {
             Ok((db, diag))
         }
         _ => {
@@ -2278,7 +2283,8 @@ mod tests {
         let text = extract_response_text(&envelope).expect("metin çıkarılabilmeli");
         assert!(text.contains("Mercimek Çorbası"));
 
-        let db = crate::parser::json::parse_json_str(&text, "test.pdf").expect("parse edilmeli");
+        let db = crate::pipeline::l0_router::json_dp::parse_json_str(&text, "test.pdf")
+            .expect("parse edilmeli");
         assert_eq!(db.len(), 1, "bir gün ayrıştırılmalı");
     }
 
@@ -2292,7 +2298,7 @@ mod tests {
         assert!(extract_response_text(&odd).is_none());
         let found = find_menu_json_deep(&odd).expect("days nesnesi bulunmalı");
         assert!(found.contains("\"days\""));
-        assert!(crate::parser::json::parse_json_str(&found, "test.pdf").is_ok());
+        assert!(crate::pipeline::l0_router::json_dp::parse_json_str(&found, "test.pdf").is_ok());
     }
 
     /// 5xx/yoğunluk hataları da model/sağlayıcı devrini tetiklemeli.
@@ -2464,7 +2470,7 @@ mod tests {
             .expect("LLM ayrıştırma başarılı olmalı");
 
         let days = db.len();
-        let count = |meal: fn(&crate::parser::models::DailyMenu) -> bool| {
+        let count = |meal: fn(&crate::domain::models::DailyMenu) -> bool| {
             db.values()
                 .filter(|d| meal(&d.normal) || meal(&d.colyak))
                 .count()
@@ -2516,7 +2522,7 @@ mod tests {
             parse_and_finalize_polymorphic(json, "Istanbul_Tavan_Fiyat.jpg").unwrap();
         assert!(mismatches.is_empty());
         match payload {
-            crate::parser::models::ParsedDocumentPayload::OfficialPricing(data) => {
+            crate::domain::models::ParsedDocumentPayload::OfficialPricing(data) => {
                 assert_eq!(data.city_slug.as_deref(), Some("istanbul"));
                 assert_eq!(data.academic_year.as_deref(), Some("2026-2027"));
                 assert_eq!(data.items.len(), 2);
@@ -2567,7 +2573,7 @@ mod tests {
         let (payload, _mismatches) =
             parse_and_finalize_polymorphic(json, "Al_Gotur_Menu.jpg").unwrap();
         match payload {
-            crate::parser::models::ParsedDocumentPayload::Takeaway(data) => {
+            crate::domain::models::ParsedDocumentPayload::Takeaway(data) => {
                 assert_eq!(data.city_slug.as_deref(), Some("istanbul"));
                 assert_eq!(data.academic_year.as_deref(), Some("2026-2027"));
                 assert_eq!(data.packages.len(), 1);
@@ -2604,7 +2610,7 @@ mod tests {
         let (payload, _mismatches) =
             parse_and_finalize_polymorphic(json, "Ekim_Menu.xlsx").unwrap();
         match payload {
-            crate::parser::models::ParsedDocumentPayload::DailyMenu(db) => {
+            crate::domain::models::ParsedDocumentPayload::DailyMenu(db) => {
                 assert_eq!(db.len(), 1);
                 let day = db.get("2026-10-15").expect("günün menüsü olmalı");
                 assert_eq!(day.normal.dinner.len(), 4);
@@ -2722,10 +2728,10 @@ mod tests {
 
     #[test]
     fn test_merge_page_payloads_merges_breakfast_and_dinner_same_day() {
-        use crate::parser::core::ParseDiagnostics;
-        use crate::parser::models::{
+        use crate::domain::models::{
             DailyMenu, DayData, MenuComponent, MenuItem, ParsedDocumentPayload,
         };
+        use crate::pipeline::ParseDiagnostics;
         use std::collections::HashMap;
 
         let mut menu1 = HashMap::new();
@@ -2793,11 +2799,11 @@ mod tests {
 
     #[test]
     fn test_merge_page_payloads_merges_daily_and_takeaway_into_compound() {
-        use crate::parser::core::ParseDiagnostics;
-        use crate::parser::models::{
+        use crate::domain::models::{
             DailyMenu, DayData, MenuComponent, MenuItem, ParsedDocumentPayload, TakeawayData,
             TakeawayPackageData,
         };
+        use crate::pipeline::ParseDiagnostics;
         use std::collections::HashMap;
 
         let mut menu = HashMap::new();

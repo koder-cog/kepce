@@ -1,6 +1,6 @@
 //! HTTP yanıt ve önbellekleme yardımcıları (ETag, Cache-Control).
 
-use crate::error::AppError;
+use crate::core::error::AppError;
 use axum::{
     body::Body,
     http::{HeaderMap, StatusCode, header},

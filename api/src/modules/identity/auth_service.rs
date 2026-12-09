@@ -1,5 +1,7 @@
-use crate::dto::user::{LoginRequestDto, RegisterRequestDto, UserProfileDto, UserRole};
-use crate::extractors::auth::Claims;
+use crate::core::extractors::auth::Claims;
+use crate::modules::identity::dto::{
+    LoginRequestDto, RegisterRequestDto, UserProfileDto, UserRole,
+};
 use bcrypt::{DEFAULT_COST, hash, verify};
 use chrono::Utc;
 use jsonwebtoken::{EncodingKey, Header, encode};
@@ -122,7 +124,7 @@ impl AuthService {
         let days = if remember { 90 } else { 30 };
         let expires_at = Utc::now() + chrono::Duration::days(days);
 
-        let claims = crate::extractors::auth::RefreshClaims {
+        let claims = crate::core::extractors::auth::RefreshClaims {
             sub: user_id,
             exp: expires_at.timestamp() as usize,
             iss: "kepce".to_string(),
@@ -227,7 +229,7 @@ impl AuthService {
         let inserted_user = match new_user.insert(db).await {
             Ok(u) => u,
             Err(e) => {
-                if crate::utils::db::is_unique_constraint_violation(&e) {
+                if crate::core::utils::db::is_unique_constraint_violation(&e) {
                     return Err(AuthError::UserAlreadyExists);
                 }
                 return Err(AuthError::DatabaseError(e));
@@ -246,15 +248,18 @@ impl AuthService {
             Self::generate_refresh_token(db, inserted_user.id, jwt_secret, false, subnet_hash)
                 .await?;
 
-        let user_profile =
-            crate::services::user::UserService::build_profile(db, inserted_user, true)
-                .await
-                .map_err(|e| match e {
-                    crate::services::user::UserError::DatabaseError(db_err) => {
-                        AuthError::DatabaseError(db_err)
-                    }
-                    _ => AuthError::InvalidCredentials,
-                })?;
+        let user_profile = crate::modules::identity::user_service::UserService::build_profile(
+            db,
+            inserted_user,
+            true,
+        )
+        .await
+        .map_err(|e| match e {
+            crate::modules::identity::user_service::UserError::DatabaseError(db_err) => {
+                AuthError::DatabaseError(db_err)
+            }
+            _ => AuthError::InvalidCredentials,
+        })?;
 
         Ok((access_token, refresh_token, user_profile, recovery_key))
     }
@@ -305,13 +310,14 @@ impl AuthService {
             return Err(AuthError::InvalidCredentials);
         }
 
-        let role = crate::services::user::UserService::map_role(&user.role);
+        let role = crate::modules::identity::user_service::UserService::map_role(&user.role);
         let user_id = user.id;
         let token_version = user.token_version;
 
-        let profile = crate::services::user::UserService::build_profile(db, user, true)
-            .await
-            .map_err(|_| AuthError::InvalidCredentials)?;
+        let profile =
+            crate::modules::identity::user_service::UserService::build_profile(db, user, true)
+                .await
+                .map_err(|_| AuthError::InvalidCredentials)?;
 
         let access_token =
             Self::generate_token(user_id, &profile.nickname, &role, token_version, jwt_secret)?;
@@ -426,7 +432,7 @@ impl AuthService {
     /// 4. Kullanıcıya yeni kurtarma kodunu teslim eder.
     pub async fn reset_password_with_recovery_key(
         db: &DatabaseConnection,
-        dto: crate::dto::user::ResetPasswordWithRecoveryDto,
+        dto: crate::modules::identity::dto::ResetPasswordWithRecoveryDto,
     ) -> Result<String, AuthError> {
         let lower = dto.nickname.trim().to_lowercase();
         let user = Users::find()
@@ -503,7 +509,7 @@ impl AuthService {
         validation.set_issuer(&["kepce"]);
         validation.set_audience(&["kepce-refresh"]);
 
-        let token_data = jsonwebtoken::decode::<crate::extractors::auth::RefreshClaims>(
+        let token_data = jsonwebtoken::decode::<crate::core::extractors::auth::RefreshClaims>(
             refresh_token,
             &jsonwebtoken::DecodingKey::from_secret(jwt_secret.as_bytes()),
             &validation,
@@ -531,7 +537,7 @@ impl AuthService {
             return Err(AuthError::AccountDisabled);
         }
 
-        let role = crate::services::user::UserService::map_role(&user.role);
+        let role = crate::modules::identity::user_service::UserService::map_role(&user.role);
         Self::generate_token(
             user.id,
             &user.nickname,
@@ -551,7 +557,7 @@ impl AuthService {
         validation.set_issuer(&["kepce"]);
         validation.set_audience(&["kepce-refresh"]);
 
-        if let Ok(token_data) = jsonwebtoken::decode::<crate::extractors::auth::RefreshClaims>(
+        if let Ok(token_data) = jsonwebtoken::decode::<crate::core::extractors::auth::RefreshClaims>(
             refresh_token,
             &jsonwebtoken::DecodingKey::from_secret(jwt_secret.as_bytes()),
             &validation,

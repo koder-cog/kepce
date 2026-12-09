@@ -5,15 +5,15 @@ use super::menu_ops::{
     build_kitchen_coverage, create_menu as create_menu_op, meal_type_str, menu_status_str,
     refresh_hash_chain, update_menu_items as update_menu_items_op,
 };
-use crate::dto::moderation::{
+use crate::core::error::AppError;
+use crate::core::extractors::auth::AdminUser;
+use crate::core::extractors::validated::ValidatedJson;
+use crate::modules::community::notification_service::NotificationService;
+use crate::modules::moderation::dto::moderation::{
     BulkUpdateMenuStatusDto, BulkUpdateMenuStatusResponseDto, CreateMenuDto, GetMenusQuery,
     MenuDishItemDto, MenuModerationCityDto, MenuModerationResponseDto, UpdateMenuCommentaryDto,
     UpdateMenuItemsDto,
 };
-use crate::error::AppError;
-use crate::extractors::auth::AdminUser;
-use crate::extractors::validated::ValidatedJson;
-use crate::services::notification::NotificationService;
 use axum::{
     Json, Router,
     extract::{Path, Query, State},
@@ -27,7 +27,7 @@ use shared::entities::{
 };
 use std::collections::HashMap;
 
-pub fn router() -> Router<crate::config::AppState> {
+pub fn router() -> Router<crate::core::config::AppState> {
     Router::new()
         .route("/pending", get(get_pending_menus))
         .route("/menus", get(get_menus).post(create_menu))
@@ -338,7 +338,8 @@ async fn update_menu_commentary(
         .ok_or(ModerationError::MenuNotFound)?
         .into();
 
-    let sanitized = shared::services::content_guard::ContentGuard::sanitize_html(&payload.content);
+    let sanitized =
+        shared::domain::quality::content_guard::ContentGuard::sanitize_html(&payload.content);
     menu.bot_commentary = Set(Some(sanitized));
     menu.update(&db)
         .await
@@ -428,7 +429,7 @@ async fn get_kitchen_coverage(
     _admin: AdminUser,
     Query(query): Query<KitchenCoverageQuery>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let today = crate::utils::time::istanbul_today();
+    let today = crate::core::utils::time::istanbul_today();
     let year = query.year.unwrap_or_else(|| chrono::Datelike::year(&today));
     let month = query
         .month

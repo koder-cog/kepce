@@ -11,7 +11,7 @@
 //!   bağlı yemekler, takma adlar, ana yemekler, yorum ve oy sayıları toplu olarak çekilip
 //!   bellekte eşleştirilir.
 
-use crate::dto::menu::{
+use crate::modules::menus::dto::{
     AlternativeMenuDto, ArchiveHighlightDto, DishMasterDataDto, MealType, MenuItemDto,
     MenuResponseDto,
 };
@@ -110,7 +110,7 @@ impl MenuService {
                     continue;
                 };
 
-                if shared::services::content_guard::ContentGuard::is_junk_dish_text(&name) {
+                if shared::domain::quality::content_guard::ContentGuard::is_junk_dish_text(&name) {
                     continue;
                 }
 
@@ -291,7 +291,8 @@ impl MenuService {
                     "Yabancı anahtar bozuk: Alias bulunamadı".into(),
                 ))
             })?;
-            if shared::services::content_guard::ContentGuard::is_junk_dish_text(&alias.name) {
+            if shared::domain::quality::content_guard::ContentGuard::is_junk_dish_text(&alias.name)
+            {
                 continue;
             }
 
@@ -339,7 +340,7 @@ impl MenuService {
                 .map(|d| d.name.as_str())
                 .unwrap_or(alias.name.as_str());
 
-            let price_info = crate::services::pricing::get_pricing_info_for_city(
+            let price_info = crate::modules::menus::pricing_service::get_pricing_info_for_city(
                 &city.slug,
                 Some(menu.serve_date),
                 meal_type_str,
@@ -406,7 +407,7 @@ impl MenuService {
         let mut takeaways = Vec::new();
         for (name, mut t_items) in takeaway_map {
             t_items.sort_by_key(|i| (i.order_index, i.is_alternative));
-            takeaways.push(crate::dto::menu::TakeawayMenuDto {
+            takeaways.push(crate::modules::menus::dto::TakeawayMenuDto {
                 name,
                 items: t_items,
             });
@@ -643,8 +644,9 @@ impl MenuService {
                     let dish_opt = &dishes_opts[dish_idx];
                     dish_idx += 1;
 
-                    if shared::services::content_guard::ContentGuard::is_junk_dish_text(&alias.name)
-                    {
+                    if shared::domain::quality::content_guard::ContentGuard::is_junk_dish_text(
+                        &alias.name,
+                    ) {
                         continue;
                     }
 
@@ -687,13 +689,14 @@ impl MenuService {
                         .map(|d| d.name.as_str())
                         .unwrap_or(alias.name.as_str());
 
-                    let price_info = crate::services::pricing::get_pricing_info_for_city(
-                        &city.slug,
-                        Some(date),
-                        meal_type_str,
-                        dish_category.as_deref(),
-                        dish_name_for_pricing,
-                    );
+                    let price_info =
+                        crate::modules::menus::pricing_service::get_pricing_info_for_city(
+                            &city.slug,
+                            Some(date),
+                            meal_type_str,
+                            dish_category.as_deref(),
+                            dish_name_for_pricing,
+                        );
 
                     let amount = md
                         .amount
@@ -759,7 +762,7 @@ impl MenuService {
             let mut takeaways = Vec::new();
             for (name, mut t_items) in takeaway_map {
                 t_items.sort_by_key(|i| (i.order_index, i.is_alternative));
-                takeaways.push(crate::dto::menu::TakeawayMenuDto {
+                takeaways.push(crate::modules::menus::dto::TakeawayMenuDto {
                     name,
                     items: t_items,
                 });
@@ -792,10 +795,9 @@ impl MenuService {
                 let mut seen_sources = HashSet::new();
 
                 for hist in hist_list {
-                    let meta = shared::services::source_registry::SourceRegistry::resolve(
-                        &hist.source_type,
-                    );
-                    if meta.tier == shared::services::source_registry::TrustTier::Quarantined {
+                    let meta =
+                        shared::infra::source_registry::SourceRegistry::resolve(&hist.source_type);
+                    if meta.tier == shared::infra::source_registry::TrustTier::Quarantined {
                         continue;
                     }
                     if hist.source_type != current_src
@@ -1038,7 +1040,7 @@ impl MenuService {
                         let dish_opt = &dishes_opts[dish_idx];
                         dish_idx += 1;
 
-                        if shared::services::content_guard::ContentGuard::is_junk_dish_text(
+                        if shared::domain::quality::content_guard::ContentGuard::is_junk_dish_text(
                             &alias.name,
                         ) {
                             continue;
@@ -1083,13 +1085,14 @@ impl MenuService {
                             .map(|d| d.name.as_str())
                             .unwrap_or(alias.name.as_str());
 
-                        let price_info = crate::services::pricing::get_pricing_info_for_city(
-                            &city.slug,
-                            Some(menu.serve_date),
-                            meal_type_str,
-                            dish_category.as_deref(),
-                            dish_name_for_pricing,
-                        );
+                        let price_info =
+                            crate::modules::menus::pricing_service::get_pricing_info_for_city(
+                                &city.slug,
+                                Some(menu.serve_date),
+                                meal_type_str,
+                                dish_category.as_deref(),
+                                dish_name_for_pricing,
+                            );
 
                         let amount = md
                             .amount
@@ -1155,7 +1158,7 @@ impl MenuService {
                 let mut takeaways = Vec::new();
                 for (name, mut t_items) in takeaway_map {
                     t_items.sort_by_key(|i| (i.order_index, i.is_alternative));
-                    takeaways.push(crate::dto::menu::TakeawayMenuDto {
+                    takeaways.push(crate::modules::menus::dto::TakeawayMenuDto {
                         name,
                         items: t_items,
                     });
@@ -1188,10 +1191,10 @@ impl MenuService {
                     let mut seen_sources = HashSet::new();
 
                     for hist in hist_list {
-                        let meta = shared::services::source_registry::SourceRegistry::resolve(
+                        let meta = shared::infra::source_registry::SourceRegistry::resolve(
                             &hist.source_type,
                         );
-                        if meta.tier == shared::services::source_registry::TrustTier::Quarantined {
+                        if meta.tier == shared::infra::source_registry::TrustTier::Quarantined {
                             continue;
                         }
                         if hist.source_type != current_src
@@ -1355,7 +1358,7 @@ impl MenuService {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::dto::menu::{DishMasterDataDto, MenuItemDto};
+    use crate::modules::menus::dto::{DishMasterDataDto, MenuItemDto};
 
     fn make_test_item(
         order_index: i32,

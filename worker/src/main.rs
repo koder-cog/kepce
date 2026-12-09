@@ -2,7 +2,7 @@ use sea_orm::{Database, DbConn};
 use std::env;
 use std::time::Duration;
 
-use worker::{parser, tasks};
+use worker::{jobs, pipeline, telemetry};
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -38,13 +38,13 @@ async fn main() -> anyhow::Result<()> {
             .timeout(Duration::from_secs(10))
             .build()
             .unwrap_or_default();
-        let _ = parser::openrouter_monitor::check_openrouter_balance(&client, &key, None).await;
+        let _ = telemetry::cost_monitor::check_openrouter_balance(&client, &key, None).await;
     }
 
     // Otomatik Kendini Tamir Eden Temizleyici (Self-Healing Sanitizer)
     // Worker her açıldığında ve periyodik derin uzlaşma sırasında sisteme sızan
     // çöp verileri, navigasyon kalıntılarını ve geçersiz menüleri temizler.
-    if let Err(e) = tasks::sanitizer::sanitize_and_repair_database(&db).await {
+    if let Err(e) = jobs::curation::sanitizer::sanitize_and_repair_database(&db).await {
         tracing::error!("[SELF-HEAL] Başlangıç veritabanı temizleme hatası: {:?}", e);
     }
     if std::env::var("WORKER_SELF_HEAL").is_ok() && std::env::var("WORKER_ONESHOT").is_ok() {
@@ -56,13 +56,15 @@ async fn main() -> anyhow::Result<()> {
     // Karantinada 30 günden uzun süre bekleyen yetim dosyaları ve reddedilen
     // menü arşivinde 90 günü dolduran içerikleri temizler.
     let retention_dry_run = std::env::var("WORKER_RETENTION_DRY_RUN").is_ok();
-    if let Err(e) = tasks::cleanup::clean_expired_files(retention_dry_run).await {
+    if let Err(e) = jobs::curation::cleanup::clean_expired_files(retention_dry_run).await {
         tracing::error!(
             "[RETENTION] Başlangıç dosya saklama temizleme hatası: {:?}",
             e
         );
     }
-    if let Err(e) = tasks::cleanup::clean_expired_contact_messages(&db, retention_dry_run).await {
+    if let Err(e) =
+        jobs::curation::cleanup::clean_expired_contact_messages(&db, retention_dry_run).await
+    {
         tracing::error!(
             "[RETENTION] Süresi dolmuş iletişim mesajlarını temizleme hatası: {:?}",
             e
@@ -85,7 +87,8 @@ async fn main() -> anyhow::Result<()> {
             .build()?;
         let gemini_key = env::var("GEMINI_API_KEY").ok();
         if let Err(e) =
-            tasks::file_ingest::process_local_files(&db, &client, gemini_key.as_deref()).await
+            jobs::ingestion::file_ingest::process_local_files(&db, &client, gemini_key.as_deref())
+                .await
         {
             tracing::error!("[LOKAL] Lokal dosya ingest hatası: {:?}", e);
         }
@@ -103,7 +106,8 @@ async fn main() -> anyhow::Result<()> {
         let backup_dir = std::env::var("WORKER_BACKUP_DIR")
             .unwrap_or_else(|_| "kykyemek-şmnmh-yedek".to_string());
         tracing::info!("[BACKUP] Backup menü ingest başlatılıyor: {}", backup_dir);
-        if let Err(e) = tasks::backup_ingest::ingest_backup_menus(&db, &backup_dir).await {
+        if let Err(e) = jobs::ingestion::backup_ingest::ingest_backup_menus(&db, &backup_dir).await
+        {
             tracing::error!("[BACKUP] Backup menü ingest hatası: {:?}", e);
         } else {
             tracing::info!("[BACKUP] Backup menü ingest tamamlandı.");
@@ -121,7 +125,9 @@ async fn main() -> anyhow::Result<()> {
             .cookie_store(true)
             .timeout(std::time::Duration::from_secs(600))
             .build()?;
-        if let Err(e) = tasks::fallback_scraper::run_fallback_scrape(&db, &client, rx).await {
+        if let Err(e) =
+            jobs::ingestion::fallback_scraper::run_fallback_scrape(&db, &client, rx).await
+        {
             tracing::error!("[FALLBACK] Fallback tarama hatası: {:?}", e);
         } else {
             tracing::info!("[FALLBACK] Fallback taraması tamamlandı.");
@@ -142,7 +148,8 @@ async fn main() -> anyhow::Result<()> {
             .timeout(std::time::Duration::from_secs(600))
             .build()?;
         if let Err(e) =
-            tasks::fallback_scraper::run_deep_reconciliation_scrape(&db, &client, rx).await
+            jobs::ingestion::fallback_scraper::run_deep_reconciliation_scrape(&db, &client, rx)
+                .await
         {
             tracing::error!("[RECONCILE] Derin uzlaşma tarama hatası: {:?}", e);
         } else {
@@ -161,7 +168,7 @@ async fn main() -> anyhow::Result<()> {
             .cookie_store(true)
             .timeout(std::time::Duration::from_secs(600))
             .build()?;
-        if let Err(e) = tasks::scraper::run_kykyemek_scraper(&db, &client, rx).await {
+        if let Err(e) = jobs::ingestion::scraper::run_kykyemek_scraper(&db, &client, rx).await {
             tracing::error!("[SCRAPER] Scraper hatası: {:?}", e);
         } else {
             tracing::info!("[SCRAPER] Scraper tamamlandı.");
@@ -174,7 +181,7 @@ async fn main() -> anyhow::Result<()> {
 
     if std::env::var("WORKER_RECATEGORIZE").is_ok() {
         tracing::info!("[RECATEGORIZE] Yemek kategorileri yeniden sınıflandırılıyor...");
-        if let Err(e) = tasks::historical_ingest::recategorize_all_dishes(&db).await {
+        if let Err(e) = jobs::ingestion::historical::recategorize_all_dishes(&db).await {
             tracing::error!("[RECATEGORIZE] Kategori güncelleme hatası: {:?}", e);
         }
         if std::env::var("WORKER_ONESHOT").is_ok()
@@ -189,7 +196,7 @@ async fn main() -> anyhow::Result<()> {
 
     if std::env::var("WORKER_ENRICH_TAKEAWAY").is_ok() {
         tracing::info!("[TAKEAWAY] Al-Götür menüleri şablonlardan zenginleştiriliyor...");
-        if let Err(e) = tasks::enrich_takeaway::enrich_all_takeaways(&db).await {
+        if let Err(e) = jobs::curation::enrich_takeaway::enrich_all_takeaways(&db).await {
             tracing::error!("[TAKEAWAY] Al-Götür zenginleştirme hatası: {:?}", e);
         } else {
             tracing::info!("[TAKEAWAY] Al-Götür zenginleştirme tamamlandı.");
@@ -204,7 +211,7 @@ async fn main() -> anyhow::Result<()> {
 
     if std::env::var("WORKER_RECONCILE_DISHES").is_ok() {
         tracing::info!("[DISH-RECONCILE] Yemek ve alias normalizasyon uzlaşması başlatılıyor...");
-        match tasks::dish_reconciler::reconcile_and_normalize_dishes(&db).await {
+        match jobs::curation::dish_reconciler::reconcile_and_normalize_dishes(&db).await {
             Ok(report) => {
                 tracing::info!(
                     "[DISH-RECONCILE] Uzlaşma tamamlandı: {} yemek güncellendi, {} yemek birleştirildi, {} alias güncellendi, {} alias birleştirildi.",
@@ -235,7 +242,7 @@ async fn main() -> anyhow::Result<()> {
             historical_file
         );
         if let Err(e) =
-            tasks::historical_ingest::ingest_historical_menus(&db, &historical_file).await
+            jobs::ingestion::historical::ingest_historical_menus(&db, &historical_file).await
         {
             tracing::error!("[HISTORICAL] Tarihsel menü ingest hatası: {:?}", e);
         } else {
@@ -253,7 +260,8 @@ async fn main() -> anyhow::Result<()> {
         let export_dir = std::env::var("WORKER_BACKUP_DIR")
             .unwrap_or_else(|_| "kykyemek-şmnmh-yedek-export".to_string());
         tracing::info!("[BACKUP] Backup menü export başlatılıyor: {}", export_dir);
-        if let Err(e) = tasks::backup_export::export_backup_menus(&db, &export_dir).await {
+        if let Err(e) = jobs::ingestion::backup_export::export_backup_menus(&db, &export_dir).await
+        {
             tracing::error!("[BACKUP] Backup menü export hatası: {:?}", e);
         } else {
             tracing::info!("[BACKUP] Backup menü export tamamlandı.");
@@ -268,7 +276,7 @@ async fn main() -> anyhow::Result<()> {
 
     if std::env::var("WORKER_GENERATE_COMMENTS").is_ok() {
         tracing::info!("[COMMENT-GEN] Otomatik LLM yorum üretimi başlatılıyor...");
-        match tasks::comment_generator::run_comment_generation(&db).await {
+        match jobs::engagement::comment_gen::run_comment_generation(&db).await {
             Ok(count) => tracing::info!(
                 "[COMMENT-GEN] {} menüye yorum üretildi ve kaydedildi.",
                 count
@@ -294,14 +302,14 @@ async fn main() -> anyhow::Result<()> {
     // Gemini model erişilebilirlik kontrolü (startup)
     // gemini model kontrolü (0 rpd / 0 token harcayan saf metadata get sorgusu)
     if let Some(ref api_key) = gemini_api_key {
-        // Model zinciri tek kaynaktan çözülür (bkz. parser::llm::resolve_gemini_models):
+        // Model zinciri tek kaynaktan çözülür (bkz. pipeline::l2_vlm::resolve_gemini_models):
         // startup doğrulaması ile gerçek ayrıştırma çağrısı aynı listeyi kullanır;
         // birincil modelin kotası dolarsa yedek model devreye girer.
-        let models = crate::parser::llm::resolve_gemini_models();
+        let models = crate::pipeline::l2_vlm::resolve_gemini_models();
         tracing::info!(
             "Gemini model zinciri: {} | thinking_level={}",
             models.join(" -> "),
-            crate::parser::llm::resolve_thinking_level()
+            crate::pipeline::l2_vlm::resolve_thinking_level()
         );
 
         for clean_model in &models {
@@ -338,15 +346,15 @@ async fn main() -> anyhow::Result<()> {
     }
 
     // Sağlayıcı sırası: varsayılan Llama-Server (birincil) -> OpenRouter -> Gemini.
-    let provider_order = crate::parser::llm::resolve_provider_order();
+    let provider_order = crate::pipeline::l2_vlm::resolve_provider_order();
     tracing::info!(
         "LLM sağlayıcı sırası: {}",
         provider_order
             .iter()
             .map(|p| match p {
-                crate::parser::llm::LlmProvider::LlamaServer => "llama-server",
-                crate::parser::llm::LlmProvider::OpenRouter => "openrouter",
-                crate::parser::llm::LlmProvider::Gemini => "gemini",
+                crate::pipeline::l2_vlm::LlmProvider::LlamaServer => "llama-server",
+                crate::pipeline::l2_vlm::LlmProvider::OpenRouter => "openrouter",
+                crate::pipeline::l2_vlm::LlmProvider::Gemini => "gemini",
             })
             .collect::<Vec<_>>()
             .join(" -> ")
@@ -406,7 +414,7 @@ async fn main() -> anyhow::Result<()> {
                 break;
             }
             tracing::info!("--- [LOKAL] DOSYA İŞLEME DÖNGÜSÜ BAŞLIYOR ---");
-            if let Err(e) = tasks::file_ingest::process_local_files(
+            if let Err(e) = jobs::ingestion::file_ingest::process_local_files(
                 &db_local,
                 &client_local,
                 gemini_key_local.as_deref(),
@@ -448,7 +456,7 @@ async fn main() -> anyhow::Result<()> {
                     break;
                 }
                 tracing::info!("--- [WEB] KYKYEMEK SCRAPER DÖNGÜSÜ BAŞLIYOR ---");
-                if let Err(e) = tasks::scraper::run_kykyemek_scraper(
+                if let Err(e) = jobs::ingestion::scraper::run_kykyemek_scraper(
                     &db_scraper,
                     &client_scraper,
                     rx_scraper.clone(),
@@ -484,7 +492,8 @@ async fn main() -> anyhow::Result<()> {
                 break;
             }
             if let Err(e) =
-                tasks::meal_notifier::check_and_dispatch_meal_notifications(&db_notifier).await
+                jobs::engagement::meal_notifier::check_and_dispatch_meal_notifications(&db_notifier)
+                    .await
             {
                 tracing::error!("[NOTIFIER] Öğün bildirimi tetiklemesinde hata: {:?}", e);
             }
@@ -504,7 +513,8 @@ async fn main() -> anyhow::Result<()> {
 
     // İki Yönlü Telegram Operatör Botu Döngüsü (TELEGRAM_BOT_TOKEN varsa başlar)
     let telegram_task = tokio::spawn(async move {
-        if let Err(e) = tasks::telegram_bot::run_telegram_bot_loop(&db_telegram, rx_telegram).await
+        if let Err(e) =
+            jobs::engagement::telegram_bot::run_telegram_bot_loop(&db_telegram, rx_telegram).await
         {
             tracing::error!("[TELEGRAM-BOT] Bot döngüsünde kritik hata: {:?}", e);
         }
@@ -532,7 +542,7 @@ async fn main() -> anyhow::Result<()> {
             // Gece 03:00 ile 05:00 aralığında ve bugün henüz çalışmadıysa
             if (3..5).contains(&hour) && last_reconcile_date != Some(today) {
                 tracing::info!("--- [RECONCILE] GECE DERİN UZLAŞMA DÖNGÜSÜ BAŞLIYOR ---");
-                match tasks::fallback_scraper::run_deep_reconciliation_scrape(
+                match jobs::ingestion::fallback_scraper::run_deep_reconciliation_scrape(
                     &db_reconcile,
                     &client_reconcile,
                     rx_reconcile.clone(),
@@ -554,7 +564,9 @@ async fn main() -> anyhow::Result<()> {
                 tracing::info!(
                     "--- [RECONCILE] GECE YEMEK VE ALIAS NORMALİZASYON UZLAŞMASI BAŞLIYOR ---"
                 );
-                match tasks::dish_reconciler::reconcile_and_normalize_dishes(&db_reconcile).await {
+                match jobs::curation::dish_reconciler::reconcile_and_normalize_dishes(&db_reconcile)
+                    .await
+                {
                     Ok(report) => {
                         tracing::info!(
                             "--- [RECONCILE] GECE YEMEK UZLAŞMASI TAMAMLANDI: {} yemek güncellendi, {} yemek birleştirildi, {} alias güncellendi, {} alias birleştirildi. ---",
@@ -570,7 +582,8 @@ async fn main() -> anyhow::Result<()> {
                 }
 
                 tracing::info!("--- [RECONCILE] GECE KENDİNİ TAMİR VE ÇÖP TEMİZLEME BAŞLIYOR ---");
-                if let Err(e) = tasks::sanitizer::sanitize_and_repair_database(&db_reconcile).await
+                if let Err(e) =
+                    jobs::curation::sanitizer::sanitize_and_repair_database(&db_reconcile).await
                 {
                     tracing::error!("[RECONCILE] Gece sistem temizleme hatası: {:?}", e);
                 }
@@ -578,11 +591,12 @@ async fn main() -> anyhow::Result<()> {
                 tracing::info!(
                     "--- [RECONCILE] GECE DOSYA SAKLAMA VE ARŞİV TEMİZLEME BAŞLIYOR ---"
                 );
-                if let Err(e) = tasks::cleanup::clean_expired_files(false).await {
+                if let Err(e) = jobs::curation::cleanup::clean_expired_files(false).await {
                     tracing::error!("[RECONCILE] Gece dosya saklama temizleme hatası: {:?}", e);
                 }
                 if let Err(e) =
-                    tasks::cleanup::clean_expired_contact_messages(&db_reconcile, false).await
+                    jobs::curation::cleanup::clean_expired_contact_messages(&db_reconcile, false)
+                        .await
                 {
                     tracing::error!(
                         "[RECONCILE] Gece süresi dolmuş iletişim mesajlarını temizleme hatası: {:?}",

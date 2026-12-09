@@ -14,11 +14,11 @@ mod tests {
     use uuid::Uuid;
     use validator::Validate;
 
-    use crate::config::{AppState, Config};
-    use crate::dto::user::UserRole;
-    use crate::extractors::auth::{AuthenticatedUser, Claims};
-    use crate::extractors::validated::ValidatedJson;
-    use crate::middleware::rate_limiter::RateLimiter;
+    use crate::core::config::{AppState, Config};
+    use crate::core::extractors::auth::{AuthenticatedUser, Claims};
+    use crate::core::extractors::validated::ValidatedJson;
+    use crate::core::middleware::rate_limiter::RateLimiter;
+    use crate::modules::identity::dto::UserRole;
 
     #[derive(Debug, Serialize, Deserialize, Validate)]
     struct DummyDto {

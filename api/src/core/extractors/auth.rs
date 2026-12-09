@@ -4,9 +4,9 @@
 //! başlığını çözümleyerek doğrulanmış kullanıcı oturumunu (`AuthenticatedUser`)
 //! ve veritabanından canlı rol/sürüm teyitli yönetici oturumunu (`AdminUser`) sağlar.
 
-use crate::config::AppState;
-use crate::dto::user::UserRole;
-use crate::error::AppError;
+use crate::core::config::AppState;
+use crate::core::error::AppError;
+use crate::modules::identity::dto::UserRole;
 use axum::{
     async_trait,
     extract::{FromRef, FromRequestParts},

@@ -3,12 +3,12 @@ use calamine::{Data, DataType, Reader, Xlsx, open_workbook};
 use chrono::Datelike;
 use std::path::Path;
 
-use crate::parser::core::{
+use crate::domain::models::MenuDatabase;
+use crate::pipeline::{
     DateOrderResolution, DateTokenOrder, ParseDiagnostics, SheetGrid, parse_grid_with_order,
     resolve_file_date_order,
 };
-use crate::parser::models::MenuDatabase;
-use crate::parser::validation;
+use crate::quality::cqs_validator as validation;
 
 /// Geriye dönük uyumlu sarmalayıcı: tanılama sinyallerini yok sayar.
 ///

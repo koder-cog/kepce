@@ -23,7 +23,7 @@ impl StaleSequenceDetector {
     pub fn compute_dish_signature(dishes: &[String]) -> String {
         let mut normalized: Vec<String> = dishes
             .iter()
-            .map(|d| crate::parser::normalizer::normalize_food_name(d))
+            .map(|d| shared::domain::quality::normalizer::normalize_food_name(d))
             .filter(|d| !d.is_empty())
             .collect();
         normalized.sort();

@@ -6,16 +6,16 @@ use axum::{
 use uuid::Uuid;
 
 use crate::{
-    error::AppError,
-    extractors::auth::{AdminUser, OptionalUser},
-    extractors::validated::ValidatedJson,
+    core::error::AppError,
+    core::extractors::auth::{AdminUser, OptionalUser},
+    core::extractors::validated::ValidatedJson,
 };
 use sea_orm::{ActiveModelTrait, ColumnTrait, EntityTrait, QueryFilter, QueryOrder, Set};
 use serde::Deserialize;
 use shared::entities::{prelude::*, reports, sea_orm_active_enums::ReportStatusEnum};
 use validator::Validate;
 
-pub fn router() -> Router<crate::config::AppState> {
+pub fn router() -> Router<crate::core::config::AppState> {
     Router::new()
         .route("/", post(submit_report))
         .route("/", get(get_reports))
@@ -46,7 +46,7 @@ pub struct UpdateReportStatusDto {
 }
 
 async fn submit_report(
-    State(state): State<crate::config::AppState>,
+    State(state): State<crate::core::config::AppState>,
     user: OptionalUser,
     ValidatedJson(payload): ValidatedJson<SubmitReportDto>,
 ) -> Result<Json<serde_json::Value>, AppError> {
@@ -135,7 +135,7 @@ async fn submit_report(
 }
 
 async fn get_reports(
-    State(state): State<crate::config::AppState>,
+    State(state): State<crate::core::config::AppState>,
     _admin: AdminUser,
 ) -> Result<Json<serde_json::Value>, AppError> {
     let reports_list = Reports::find()
@@ -167,7 +167,7 @@ async fn get_reports(
 }
 
 async fn update_report_status(
-    State(state): State<crate::config::AppState>,
+    State(state): State<crate::core::config::AppState>,
     _admin: AdminUser,
     Path(report_id): Path<i32>,
     ValidatedJson(payload): ValidatedJson<UpdateReportStatusDto>,
@@ -207,7 +207,7 @@ pub struct ReplyContactDto {
 }
 
 async fn get_contact_messages(
-    State(state): State<crate::config::AppState>,
+    State(state): State<crate::core::config::AppState>,
     _admin: AdminUser,
 ) -> Result<Json<serde_json::Value>, AppError> {
     let messages = shared::entities::contact_messages::Entity::find()
@@ -241,7 +241,7 @@ async fn get_contact_messages(
 }
 
 async fn reply_contact_message(
-    State(state): State<crate::config::AppState>,
+    State(state): State<crate::core::config::AppState>,
     AdminUser(user): AdminUser,
     Path(id): Path<i32>,
     ValidatedJson(payload): ValidatedJson<ReplyContactDto>,
@@ -326,7 +326,7 @@ async fn reply_contact_message(
 }
 
 async fn get_contact_replies(
-    State(state): State<crate::config::AppState>,
+    State(state): State<crate::core::config::AppState>,
     _admin: AdminUser,
     Path(id): Path<i32>,
 ) -> Result<Json<serde_json::Value>, AppError> {
@@ -371,7 +371,7 @@ async fn get_contact_replies(
 }
 
 async fn delete_report(
-    State(state): State<crate::config::AppState>,
+    State(state): State<crate::core::config::AppState>,
     _admin: AdminUser,
     Path(report_id): Path<i32>,
 ) -> Result<Json<serde_json::Value>, AppError> {
@@ -383,7 +383,7 @@ async fn delete_report(
 }
 
 async fn update_contact_status(
-    State(state): State<crate::config::AppState>,
+    State(state): State<crate::core::config::AppState>,
     _admin: AdminUser,
     Path(id): Path<i32>,
     ValidatedJson(payload): ValidatedJson<UpdateReportStatusDto>,
@@ -419,7 +419,7 @@ async fn update_contact_status(
 }
 
 async fn delete_contact(
-    State(state): State<crate::config::AppState>,
+    State(state): State<crate::core::config::AppState>,
     _admin: AdminUser,
     Path(id): Path<i32>,
 ) -> Result<Json<serde_json::Value>, AppError> {

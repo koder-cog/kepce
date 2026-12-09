@@ -19,11 +19,11 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::env;
 use std::path::{Path, PathBuf};
 
-use crate::parser::core::{
+use crate::domain::models::MenuDatabase;
+use crate::jobs::curation::quarantine::{self, QuarantineDetail, ReasonCode};
+use crate::pipeline::{
     DateOrderResolution, DeclaredMonth, ParseDiagnostics, extract_declared_month,
 };
-use crate::parser::models::MenuDatabase;
-use crate::tasks::quarantine::{self, QuarantineDetail, ReasonCode};
 
 /// Ağ/servis kaynaklı **geçici** hataları ayırt eder.
 ///
@@ -126,7 +126,7 @@ pub struct ParsedFile {
     /// Dosya adından çıkarılan beyan edilen ay (yalnızca çapraz doğrulama sinyali).
     pub declared_month: Option<DeclaredMonth>,
     pub diagnostics: ParseDiagnostics,
-    pub payload: Option<crate::parser::models::ParsedDocumentPayload>,
+    pub payload: Option<crate::domain::models::ParsedDocumentPayload>,
     /// Menüde 0 yemekli veya boş çıkarılmış gün sayısı.
     pub empty_days: usize,
 }
@@ -245,7 +245,7 @@ pub fn build_parsed_file_with_payload(
     file_name: &str,
     db: &MenuDatabase,
     diagnostics: ParseDiagnostics,
-    payload: Option<crate::parser::models::ParsedDocumentPayload>,
+    payload: Option<crate::domain::models::ParsedDocumentPayload>,
 ) -> ParsedFile {
     let mut dates = BTreeSet::new();
     let mut empty_days = 0usize;
@@ -388,7 +388,7 @@ pub fn classify_ingest(parsed: &ParsedFile, cfg: &GateConfig) -> (IngestOutcome,
     // Çok biçimli payload kontrolü (öncelikli): Tarihsiz resmi belgeler doğrudan karantinaya yönlendirilir
     if let Some(ref payload) = parsed.payload {
         match payload {
-            crate::parser::models::ParsedDocumentPayload::OfficialPricing(pricing) => {
+            crate::domain::models::ParsedDocumentPayload::OfficialPricing(pricing) => {
                 let items_count = pricing.items.len();
                 let all_zero_price = pricing
                     .items
@@ -411,7 +411,7 @@ pub fn classify_ingest(parsed: &ParsedFile, cfg: &GateConfig) -> (IngestOutcome,
                     scope,
                 );
             }
-            crate::parser::models::ParsedDocumentPayload::Takeaway(_) => {
+            crate::domain::models::ParsedDocumentPayload::Takeaway(_) => {
                 return (
                     IngestOutcome::Suspect {
                         reason: ReasonCode::TakeawayDocument,
@@ -435,9 +435,9 @@ pub fn classify_ingest(parsed: &ParsedFile, cfg: &GateConfig) -> (IngestOutcome,
 
     // Satır 3: hiç tarih yok
     if parsed.dates.is_empty() {
-        let profile = crate::parser::profiler::profile_text(&parsed.file_name);
+        let profile = crate::telemetry::profiler::profile_text(&parsed.file_name);
         match profile {
-            crate::parser::profiler::DocumentProfile::OfficialPricing => {
+            crate::telemetry::profiler::DocumentProfile::OfficialPricing => {
                 return (
                     IngestOutcome::Suspect {
                         reason: ReasonCode::OfficialPricingDocument,
@@ -445,7 +445,7 @@ pub fn classify_ingest(parsed: &ParsedFile, cfg: &GateConfig) -> (IngestOutcome,
                     scope,
                 );
             }
-            crate::parser::profiler::DocumentProfile::TakeawayPackage => {
+            crate::telemetry::profiler::DocumentProfile::TakeawayPackage => {
                 return (
                     IngestOutcome::Suspect {
                         reason: ReasonCode::TakeawayDocument,
@@ -931,7 +931,7 @@ pub async fn parse_local_file_polymorphic(
     gemini_api_key: Option<&str>,
 ) -> Result<
     Option<(
-        crate::parser::models::ParsedDocumentPayload,
+        crate::domain::models::ParsedDocumentPayload,
         ParseDiagnostics,
     )>,
 > {
@@ -948,13 +948,16 @@ pub async fn parse_local_file_polymorphic(
 
     if ext == "xlsx" {
         let mut file_db = MenuDatabase::new();
-        let diag = crate::parser::excel::parse_excel_with_diagnostics(&path_str, &mut file_db)
-            .map_err(|e| anyhow::anyhow!("Excel parse hatası: {}", e))?;
+        let diag = crate::pipeline::l0_router::excel::parse_excel_with_diagnostics(
+            &path_str,
+            &mut file_db,
+        )
+        .map_err(|e| anyhow::anyhow!("Excel parse hatası: {}", e))?;
         for day_data in file_db.values_mut() {
-            crate::parser::validation::finalize_day_metadata(day_data);
+            crate::quality::cqs_validator::finalize_day_metadata(day_data);
         }
         return Ok(Some((
-            crate::parser::models::ParsedDocumentPayload::DailyMenu(file_db),
+            crate::domain::models::ParsedDocumentPayload::DailyMenu(file_db),
             diag,
         )));
     }
@@ -964,7 +967,7 @@ pub async fn parse_local_file_polymorphic(
             .await
             .map_err(|e| anyhow::anyhow!("JSON dosyası okunamadı: {}", e))?;
         let (payload, mismatches) =
-            crate::parser::llm::parse_and_finalize_polymorphic(&content, file_name)
+            crate::pipeline::l2_vlm::parse_and_finalize_polymorphic(&content, file_name)
                 .map_err(|e| anyhow::anyhow!("JSON parse hatası: {}", e))?;
         let diag = ParseDiagnostics {
             date_raw_mismatches: mismatches,
@@ -977,14 +980,14 @@ pub async fn parse_local_file_polymorphic(
         ext.as_str(),
         "pdf" | "png" | "jpg" | "jpeg" | "webp" | "heic" | "heif"
     ) {
-        if !crate::parser::llm::llm_available(gemini_api_key) {
+        if !crate::pipeline::l2_vlm::llm_available(gemini_api_key) {
             tracing::warn!(
                 "{}: LLM parsing devre dışı - hiçbir sağlayıcı anahtarı (OPENROUTER_API_KEY/GEMINI_API_KEY) ayarlanmamış, atlanıyor.",
                 file_name
             );
             return Ok(None);
         }
-        let (payload, diag) = crate::parser::llm::parse_document_with_llm_polymorphic(
+        let (payload, diag) = crate::pipeline::l2_vlm::parse_document_with_llm_polymorphic(
             reqwest_client,
             gemini_api_key,
             path,
@@ -1007,11 +1010,11 @@ pub async fn parse_local_file(
 ) -> Result<Option<(MenuDatabase, ParseDiagnostics)>> {
     let opt = parse_local_file_polymorphic(path, city_slug, reqwest_client, gemini_api_key).await?;
     match opt {
-        Some((crate::parser::models::ParsedDocumentPayload::DailyMenu(db), diag)) => {
+        Some((crate::domain::models::ParsedDocumentPayload::DailyMenu(db), diag)) => {
             Ok(Some((db, diag)))
         }
         Some((
-            crate::parser::models::ParsedDocumentPayload::Compound { menu: Some(db), .. },
+            crate::domain::models::ParsedDocumentPayload::Compound { menu: Some(db), .. },
             diag,
         )) => Ok(Some((db, diag))),
         Some((_, diag)) => Ok(Some((MenuDatabase::new(), diag))),
@@ -1105,7 +1108,7 @@ async fn write_scoped_menu(
 
     let keep = build_keep_set(&filtered);
     let written_days = filtered.len();
-    crate::parser::save_menu_database(db, city_id, source_type, filtered, city_slug).await?;
+    crate::pipeline::save_menu_database(db, city_id, source_type, filtered, city_slug).await?;
     tracing::info!(
         "{}: menü yazımı tamamlandı — {} gün normal, {} gün çölyak menüsü veritabanına işlendi.",
         filename,
@@ -1119,7 +1122,7 @@ async fn write_scoped_menu(
         && let Some(month_start) = NaiveDate::from_ymd_opt(y, m, 1)
     {
         let scoped_meal_types: HashSet<String> = keep.iter().map(|(_, m)| m.clone()).collect();
-        match crate::tasks::scraper::delete_out_of_scope_menus(
+        match crate::jobs::ingestion::scraper::delete_out_of_scope_menus(
             db,
             city_id,
             "kepce-",
@@ -1167,7 +1170,7 @@ pub async fn process_local_files(
 
     // Faz 0.6 / 5.4: uyarı kanalı zorunluluğu. Operatörsüz karantina sessiz
     // kaybın yeni adı olur; bu yüzden açılışta gürültülü şekilde işaretlenir.
-    if !shared::services::alerting::AlertingService::alert_channel_configured() {
+    if !shared::infra::alerting::AlertingService::alert_channel_configured() {
         tracing::error!(
             "[LOKAL] Uyarı kanalı TANIMLI DEĞİL (TELEGRAM_ADMIN_CHAT_ID veya ALERT_WEBHOOK_URL yok). \
              Karantinaya düşen dosyalar operatöre ULAŞMAYACAK; TTL sonunda hatali/ altına taşınacaktır."
@@ -1381,13 +1384,12 @@ pub async fn process_local_files(
                             continue; // Transient: dosya bekleyen'de kalır
                         }
                         tracing::error!("{}: Kalıcı ayrıştırma hatası: {:?}", filename, e);
-                        let _ = shared::services::alerting::AlertingService::send_webhook_alert(
-                            &format!(
+                        let _ =
+                            shared::infra::alerting::AlertingService::send_webhook_alert(&format!(
                                 "🔴 KALICI HATA  {}\n{} · {}\nSebep: PARSE_ERROR\n{:?}",
                                 filename, city_slug, source_type, e
-                            ),
-                        )
-                        .await;
+                            ))
+                            .await;
                         finalize_file(&base_dir, folder, &path, FinalDest::Hatali).await;
                         continue;
                     }
@@ -1397,8 +1399,8 @@ pub async fn process_local_files(
                 };
 
                 let file_db = match &payload {
-                    crate::parser::models::ParsedDocumentPayload::DailyMenu(db) => db.clone(),
-                    crate::parser::models::ParsedDocumentPayload::Compound {
+                    crate::domain::models::ParsedDocumentPayload::DailyMenu(db) => db.clone(),
+                    crate::domain::models::ParsedDocumentPayload::Compound {
                         menu: Some(db),
                         ..
                     } => db.clone(),
@@ -1436,7 +1438,7 @@ pub async fn process_local_files(
                             rec_db.len()
                         );
                         let rec_payload =
-                            crate::parser::models::ParsedDocumentPayload::DailyMenu(rec_db.clone());
+                            crate::domain::models::ParsedDocumentPayload::DailyMenu(rec_db.clone());
                         let rec_parsed = build_parsed_file_with_payload(
                             &filename,
                             &rec_db,
@@ -1561,18 +1563,18 @@ pub async fn process_local_files(
                         // ilerler, böylece LLM/ağ erişilemez olsa bile dosya karantinadan
                         // çıkarılabilir (yeniden ayrıştırmaya mecbur kalmaz).
                         match &payload {
-                            crate::parser::models::ParsedDocumentPayload::DailyMenu(db) => {
+                            crate::domain::models::ParsedDocumentPayload::DailyMenu(db) => {
                                 detail.parsed_days = Some(db.clone());
                             }
-                            crate::parser::models::ParsedDocumentPayload::OfficialPricing(
+                            crate::domain::models::ParsedDocumentPayload::OfficialPricing(
                                 pricing,
                             ) => {
                                 detail.parsed_pricing = Some(pricing.clone());
                             }
-                            crate::parser::models::ParsedDocumentPayload::Takeaway(takeaway) => {
+                            crate::domain::models::ParsedDocumentPayload::Takeaway(takeaway) => {
                                 detail.parsed_takeaway = Some(takeaway.clone());
                             }
-                            crate::parser::models::ParsedDocumentPayload::Compound {
+                            crate::domain::models::ParsedDocumentPayload::Compound {
                                 menu,
                                 pricing,
                                 takeaway,
@@ -1603,17 +1605,16 @@ pub async fn process_local_files(
                             reason.as_str(),
                             reason_message(reason, &parsed, &scope)
                         );
-                        let _ = shared::services::alerting::AlertingService::send_webhook_alert(
-                            &format!(
+                        let _ =
+                            shared::infra::alerting::AlertingService::send_webhook_alert(&format!(
                                 "🔴 KALICI HATA  {}\n{} · {}\nSebep: {}\n{}",
                                 filename,
                                 city_slug,
                                 source_type,
                                 reason.as_str(),
                                 reason_message(reason, &parsed, &scope)
-                            ),
-                        )
-                        .await;
+                            ))
+                            .await;
                         finalize_file(&base_dir, folder, &path, FinalDest::Hatali).await;
                     }
                     IngestOutcome::Transient { reason } => {
@@ -1733,7 +1734,7 @@ async fn snapshot_matches_file(item: &quarantine::QueueItem) -> bool {
 async fn write_official_pricing(
     db: &DatabaseConnection,
     city_slug: &str,
-    pricing_data: &crate::parser::models::OfficialPricingData,
+    pricing_data: &crate::domain::models::OfficialPricingData,
 ) -> Result<usize> {
     use chrono::{Datelike, Local, NaiveDate};
     use sea_orm::{ActiveModelTrait, ColumnTrait, EntityTrait, IntoActiveModel, QueryFilter, Set};
@@ -1806,7 +1807,7 @@ async fn write_official_pricing(
 async fn write_takeaway_data(
     db: &DatabaseConnection,
     city_slug: &str,
-    takeaway_data: &crate::parser::models::TakeawayData,
+    takeaway_data: &crate::domain::models::TakeawayData,
 ) -> Result<usize> {
     use chrono::{Datelike, Local};
     use sea_orm::{ActiveModelTrait, ColumnTrait, EntityTrait, QueryFilter, Set};
@@ -1979,7 +1980,7 @@ pub async fn approve_quarantine_item(
             )
             .await?;
             match opt {
-                Some((crate::parser::models::ParsedDocumentPayload::OfficialPricing(p), _)) => p,
+                Some((crate::domain::models::ParsedDocumentPayload::OfficialPricing(p), _)) => p,
                 _ => anyhow::bail!("Dosya resmi fiyat panosu verisi içermiyor."),
             }
         };
@@ -2003,7 +2004,7 @@ pub async fn approve_quarantine_item(
         .await;
         let _ = tokio::fs::remove_file(&item.meta_path).await;
 
-        let _ = shared::services::alerting::AlertingService::send_webhook_alert(&format!(
+        let _ = shared::infra::alerting::AlertingService::send_webhook_alert(&format!(
             "✅ FİYAT PANOSU ONAYLANDI  {}\n{} · {}\n{} fiyat kalemi veritabanına yazıldı.",
             item.meta.id, city_slug, item.meta.file, written_items
         ))
@@ -2037,7 +2038,7 @@ pub async fn approve_quarantine_item(
             )
             .await?;
             match opt {
-                Some((crate::parser::models::ParsedDocumentPayload::Takeaway(t), _)) => t,
+                Some((crate::domain::models::ParsedDocumentPayload::Takeaway(t), _)) => t,
                 _ => anyhow::bail!("Dosya Al Götür verisi içermiyor."),
             }
         };
@@ -2061,7 +2062,7 @@ pub async fn approve_quarantine_item(
         .await;
         let _ = tokio::fs::remove_file(&item.meta_path).await;
 
-        let _ = shared::services::alerting::AlertingService::send_webhook_alert(&format!(
+        let _ = shared::infra::alerting::AlertingService::send_webhook_alert(&format!(
             "✅ AL GÖTÜR ONAYLANDI  {}\n{} · {}\n{} paket/slot ögesi veritabanına yazıldı.",
             item.meta.id, city_slug, item.meta.file, written_items
         ))
@@ -2133,7 +2134,7 @@ pub async fn approve_quarantine_item(
     .await;
     let _ = tokio::fs::remove_file(&item.meta_path).await;
 
-    let _ = shared::services::alerting::AlertingService::send_webhook_alert(&format!(
+    let _ = shared::infra::alerting::AlertingService::send_webhook_alert(&format!(
         "✅ KARANTİNA ONAYLANDI  {}\n{} · {}\n{} gün yazıldı (kapsam {}-{:02}, kaynak: {}).{}",
         item.meta.id,
         city_slug,
@@ -2190,12 +2191,15 @@ pub async fn reparse_quarantine_item(
         .unwrap_or_else(|| "anonim".to_string());
 
     let original_bytes = tokio::fs::read(&item.file_path).await?;
-    let mime = crate::parser::llm::detect_mime_type(&item.file_path, &original_bytes);
+    let mime = crate::pipeline::l2_vlm::detect_mime_type(&item.file_path, &original_bytes);
 
     let (applied_angle, result_payload, _result_diag) = if let Some(deg) = angle {
         let normalized = (deg % 360) / 90 * 90;
-        let rotated_bytes =
-            crate::parser::orientation::force_rotate_document(&original_bytes, mime, normalized)?;
+        let rotated_bytes = crate::pipeline::l1_vision::orientation::force_rotate_document(
+            &original_bytes,
+            mime,
+            normalized,
+        )?;
         tokio::fs::write(&item.file_path, &rotated_bytes).await?;
         item.meta.sha256 = quarantine::sha256_of(&item.file_path).await?;
 
@@ -2224,9 +2228,11 @@ pub async fn reparse_quarantine_item(
             .and_then(|e| e.to_str())
             .unwrap_or("tmp");
         for deg in [90, 270, 180] {
-            let Ok(rotated_bytes) =
-                crate::parser::orientation::force_rotate_document(&original_bytes, mime, deg)
-            else {
+            let Ok(rotated_bytes) = crate::pipeline::l1_vision::orientation::force_rotate_document(
+                &original_bytes,
+                mime,
+                deg,
+            ) else {
                 continue;
             };
             let temp_file = temp_dir.join(format!(
@@ -2250,8 +2256,8 @@ pub async fn reparse_quarantine_item(
 
             if let Ok(Some((payload, diag))) = opt {
                 let days = match &payload {
-                    crate::parser::models::ParsedDocumentPayload::DailyMenu(db) => db.len(),
-                    crate::parser::models::ParsedDocumentPayload::Compound {
+                    crate::domain::models::ParsedDocumentPayload::DailyMenu(db) => db.len(),
+                    crate::domain::models::ParsedDocumentPayload::Compound {
                         menu: Some(db),
                         ..
                     } => db.len(),
@@ -2267,7 +2273,7 @@ pub async fn reparse_quarantine_item(
         }
 
         if let Some(payload) = best_payload {
-            let rotated_bytes = crate::parser::orientation::force_rotate_document(
+            let rotated_bytes = crate::pipeline::l1_vision::orientation::force_rotate_document(
                 &original_bytes,
                 mime,
                 best_angle,
@@ -2283,7 +2289,7 @@ pub async fn reparse_quarantine_item(
     };
 
     let outcome_text = match result_payload {
-        crate::parser::models::ParsedDocumentPayload::DailyMenu(ref db) => {
+        crate::domain::models::ParsedDocumentPayload::DailyMenu(ref db) => {
             let count = db.len();
             item.meta.day_count = count;
             item.meta.parsed_days = Some(db.clone());
@@ -2296,7 +2302,7 @@ pub async fn reparse_quarantine_item(
             );
             format!("Günlük Menü ({} gün)", count)
         }
-        crate::parser::models::ParsedDocumentPayload::OfficialPricing(ref pricing) => {
+        crate::domain::models::ParsedDocumentPayload::OfficialPricing(ref pricing) => {
             let count = pricing.items.len();
             item.meta.parsed_pricing = Some(pricing.clone());
             item.meta.parsed_days = None;
@@ -2308,7 +2314,7 @@ pub async fn reparse_quarantine_item(
             );
             format!("Resmi Fiyat Cetveli ({} kalem)", count)
         }
-        crate::parser::models::ParsedDocumentPayload::Takeaway(ref takeaway) => {
+        crate::domain::models::ParsedDocumentPayload::Takeaway(ref takeaway) => {
             let count = takeaway.packages.len();
             item.meta.parsed_takeaway = Some(takeaway.clone());
             item.meta.parsed_days = None;
@@ -2320,7 +2326,7 @@ pub async fn reparse_quarantine_item(
             );
             format!("Al Götür ({} paket)", count)
         }
-        crate::parser::models::ParsedDocumentPayload::Compound {
+        crate::domain::models::ParsedDocumentPayload::Compound {
             ref menu,
             ref pricing,
             ref takeaway,
@@ -2363,7 +2369,7 @@ async fn try_rotated_menu_recovery(
     gemini_api_key: Option<&str>,
 ) -> Result<Option<(MenuDatabase, ParseDiagnostics, u16)>> {
     let original_bytes = tokio::fs::read(path).await?;
-    let mime = crate::parser::llm::detect_mime_type(path, &original_bytes);
+    let mime = crate::pipeline::l2_vlm::detect_mime_type(path, &original_bytes);
     if !matches!(
         mime,
         "application/pdf" | "image/jpeg" | "image/png" | "image/webp"
@@ -2375,11 +2381,14 @@ async fn try_rotated_menu_recovery(
     let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("tmp");
 
     for deg in [90, 270, 180] {
-        let rotated_bytes =
-            match crate::parser::orientation::force_rotate_document(&original_bytes, mime, deg) {
-                Ok(b) => b,
-                Err(_) => continue,
-            };
+        let rotated_bytes = match crate::pipeline::l1_vision::orientation::force_rotate_document(
+            &original_bytes,
+            mime,
+            deg,
+        ) {
+            Ok(b) => b,
+            Err(_) => continue,
+        };
         let temp_file = temp_dir.join(format!(
             "kepce_rot_{}_{}.{}",
             uuid::Uuid::new_v4(),
@@ -2421,7 +2430,7 @@ pub async fn reject_quarantine_item(id: &str) -> Result<String> {
     tokio::fs::write(&new_meta_path, serde_json::to_string_pretty(&meta)?).await?;
     let _ = tokio::fs::remove_file(&item.meta_path).await;
 
-    let _ = shared::services::alerting::AlertingService::send_webhook_alert(&format!(
+    let _ = shared::infra::alerting::AlertingService::send_webhook_alert(&format!(
         "⛔ KARANTİNA REDDEDİLDİ  {}\n{} · {}\nDosya hatali/ altına taşındı.",
         item.meta.id,
         item.meta.city.as_deref().unwrap_or("şehirsiz"),
@@ -2472,19 +2481,20 @@ pub async fn assign_quarantine_item(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::parser::models::{DayData, MenuComponent, MenuItem};
+    use crate::domain::models::{DayData, MenuComponent, MenuItem};
 
     /// Onay akışı LLM'e mecbur değildir: yan dosyada doğrulanmış çıkarım varsa
     /// ağ/LLM çağrısı yapılmadan o veri kullanılır (sha256 eşleşmesi şartıyla).
     #[tokio::test]
     async fn test_approval_uses_snapshot_without_llm() {
         let base = std::env::temp_dir().join(format!("kepce_snap_{}", uuid::Uuid::new_v4()));
-        let q_root = crate::tasks::quarantine::quarantine_root(base.to_str().unwrap(), "admin");
+        let q_root =
+            crate::jobs::curation::quarantine::quarantine_root(base.to_str().unwrap(), "admin");
         tokio::fs::create_dir_all(&q_root).await.unwrap();
 
         let file_path = q_root.join("Temmuz.pdf");
         tokio::fs::write(&file_path, b"pdf taklidi").await.unwrap();
-        let sha = crate::tasks::quarantine::sha256_of(&file_path)
+        let sha = crate::jobs::curation::quarantine::sha256_of(&file_path)
             .await
             .unwrap();
 
@@ -2493,8 +2503,8 @@ mod tests {
         day_data.normal.lunch.push(item("Mercimek Çorbası"));
         snapshot.insert("2026-07-01".to_string(), day_data);
 
-        let item = crate::tasks::quarantine::QueueItem {
-            meta: crate::tasks::quarantine::QuarantineMeta {
+        let item = crate::jobs::curation::quarantine::QueueItem {
+            meta: crate::jobs::curation::quarantine::QuarantineMeta {
                 id: "k_SNAP1".to_string(),
                 file: "Temmuz.pdf".to_string(),
                 role: "admin".to_string(),
@@ -2520,7 +2530,7 @@ mod tests {
                 resolution: None,
             },
             file_path: file_path.clone(),
-            meta_path: crate::tasks::quarantine::sidecar_path(&file_path),
+            meta_path: crate::jobs::curation::quarantine::sidecar_path(&file_path),
         };
 
         let client = reqwest::Client::new();
@@ -2542,7 +2552,8 @@ mod tests {
     #[tokio::test]
     async fn test_stale_snapshot_is_rejected() {
         let base = std::env::temp_dir().join(format!("kepce_snap_stale_{}", uuid::Uuid::new_v4()));
-        let q_root = crate::tasks::quarantine::quarantine_root(base.to_str().unwrap(), "admin");
+        let q_root =
+            crate::jobs::curation::quarantine::quarantine_root(base.to_str().unwrap(), "admin");
         tokio::fs::create_dir_all(&q_root).await.unwrap();
 
         let file_path = q_root.join("notlar.txt");
@@ -2553,8 +2564,8 @@ mod tests {
         let mut snapshot = MenuDatabase::new();
         snapshot.insert("2026-07-01".to_string(), DayData::default());
 
-        let item = crate::tasks::quarantine::QueueItem {
-            meta: crate::tasks::quarantine::QuarantineMeta {
+        let item = crate::jobs::curation::quarantine::QueueItem {
+            meta: crate::jobs::curation::quarantine::QuarantineMeta {
                 id: "k_SNAP2".to_string(),
                 file: "notlar.txt".to_string(),
                 role: "admin".to_string(),
@@ -2580,7 +2591,7 @@ mod tests {
                 resolution: None,
             },
             file_path: file_path.clone(),
-            meta_path: crate::tasks::quarantine::sidecar_path(&file_path),
+            meta_path: crate::jobs::curation::quarantine::sidecar_path(&file_path),
         };
 
         let client = reqwest::Client::new();
@@ -2852,7 +2863,7 @@ mod tests {
         let db = db_with_dates(&["2026-06-05"], 0, 0, 3);
         let mut p = parsed("menu.xlsx", &db);
         p.diagnostics.date_order = Some(DateOrderResolution::Weak(
-            crate::parser::core::DateTokenOrder::DayMonth,
+            crate::pipeline::DateTokenOrder::DayMonth,
         ));
         let (outcome, _) = classify_ingest(&p, &GateConfig::default());
         assert_eq!(
@@ -3045,12 +3056,12 @@ mod tests {
 
     #[test]
     fn test_classify_official_pricing_without_dates_is_suspect() {
-        let pricing = crate::parser::models::OfficialPricingData {
+        let pricing = crate::domain::models::OfficialPricingData {
             city_slug: Some("istanbul".to_string()),
             academic_year: Some("2026-2027".to_string()),
             period_start: None,
             period_end: None,
-            items: vec![crate::parser::models::PricingCategoryItem {
+            items: vec![crate::domain::models::PricingCategoryItem {
                 meal_type: "dinner".to_string(),
                 category_name: "1. GRUP YEMEKLER (ÇORBALAR)".to_string(),
                 portion_amount: Some("250 GR".to_string()),
@@ -3061,8 +3072,8 @@ mod tests {
         let p = build_parsed_file_with_payload(
             "Istanbul_Tavan_Fiyat.jpg",
             &empty_db,
-            crate::parser::core::ParseDiagnostics::default(),
-            Some(crate::parser::models::ParsedDocumentPayload::OfficialPricing(pricing)),
+            crate::pipeline::ParseDiagnostics::default(),
+            Some(crate::domain::models::ParsedDocumentPayload::OfficialPricing(pricing)),
         );
         let cfg = GateConfig::default();
         let (outcome, _) = classify_ingest(&p, &cfg);
@@ -3079,12 +3090,12 @@ mod tests {
 
     #[test]
     fn test_classify_suspicious_pricing_zero_price_low_items() {
-        let pricing = crate::parser::models::OfficialPricingData {
+        let pricing = crate::domain::models::OfficialPricingData {
             city_slug: Some("erzincan".to_string()),
             academic_year: None,
             period_start: None,
             period_end: None,
-            items: vec![crate::parser::models::PricingCategoryItem {
+            items: vec![crate::domain::models::PricingCategoryItem {
                 meal_type: "dinner".to_string(),
                 category_name: "EZOGELİN ÇORBA".to_string(),
                 portion_amount: None,
@@ -3095,8 +3106,8 @@ mod tests {
         let p = build_parsed_file_with_payload(
             "CCF_000292.pdf",
             &empty_db,
-            crate::parser::core::ParseDiagnostics::default(),
-            Some(crate::parser::models::ParsedDocumentPayload::OfficialPricing(pricing)),
+            crate::pipeline::ParseDiagnostics::default(),
+            Some(crate::domain::models::ParsedDocumentPayload::OfficialPricing(pricing)),
         );
         let cfg = GateConfig::default();
         let (outcome, _) = classify_ingest(&p, &cfg);
@@ -3114,10 +3125,10 @@ mod tests {
     #[test]
     fn test_classify_empty_meal_is_suspect_anomaly() {
         let mut db = MenuDatabase::new();
-        let mut d1 = crate::parser::models::DayData::default();
-        d1.normal.dinner.push(crate::parser::models::MenuItem {
+        let mut d1 = crate::domain::models::DayData::default();
+        d1.normal.dinner.push(crate::domain::models::MenuItem {
             takeaway_id: None,
-            alternatives: vec![crate::parser::models::MenuComponent {
+            alternatives: vec![crate::domain::models::MenuComponent {
                 name: "Mercimek Çorbası".to_string(),
                 amount: None,
                 calories: None,
@@ -3127,13 +3138,13 @@ mod tests {
         db.insert("2026-10-01".to_string(), d1);
         db.insert(
             "2026-10-02".to_string(),
-            crate::parser::models::DayData::default(),
+            crate::domain::models::DayData::default(),
         );
 
         let p = build_parsed_file(
             "Ekim_Menu.pdf",
             &db,
-            crate::parser::core::ParseDiagnostics::default(),
+            crate::pipeline::ParseDiagnostics::default(),
         );
         assert_eq!(p.empty_days, 1);
         let cfg = GateConfig::default();
@@ -3169,10 +3180,10 @@ mod tests {
 
     #[test]
     fn test_classify_takeaway_without_dates_is_suspect() {
-        let takeaway = crate::parser::models::TakeawayData {
+        let takeaway = crate::domain::models::TakeawayData {
             city_slug: Some("istanbul".to_string()),
             academic_year: Some("2026-2027".to_string()),
-            packages: vec![crate::parser::models::TakeawayPackageData {
+            packages: vec![crate::domain::models::TakeawayPackageData {
                 package_name: "Paket A".to_string(),
                 slots: vec![],
             }],
@@ -3181,8 +3192,8 @@ mod tests {
         let p = build_parsed_file_with_payload(
             "Al_Gotur_Menu.jpg",
             &empty_db,
-            crate::parser::core::ParseDiagnostics::default(),
-            Some(crate::parser::models::ParsedDocumentPayload::Takeaway(
+            crate::pipeline::ParseDiagnostics::default(),
+            Some(crate::domain::models::ParsedDocumentPayload::Takeaway(
                 takeaway,
             )),
         );

@@ -1,8 +1,8 @@
 //! Şehir ve gün bazlı KYK menü sorgulama endpoint'leri.
-use crate::error::AppError;
-use crate::extractors::auth::{AuthenticatedUser, OptionalUser};
-use crate::services::menu::{MenuError, MenuService};
-use crate::services::vote::{VoteError, VoteService};
+use crate::core::error::AppError;
+use crate::core::extractors::auth::{AuthenticatedUser, OptionalUser};
+use crate::modules::community::vote_service::{VoteError, VoteService};
+use crate::modules::menus::menu_service::{MenuError, MenuService};
 use axum::{
     Json, Router,
     extract::{Path, Query, State},
@@ -12,15 +12,24 @@ use chrono::NaiveDate;
 use serde::Deserialize;
 use shared::entities::sea_orm_active_enums::SentimentEnum;
 
-pub fn router() -> Router<crate::config::AppState> {
+pub fn router() -> Router<crate::core::config::AppState> {
     Router::new()
         .route("/", get(get_menus))
         .route("/today", get(get_today))
         .route("/today/:city", get(get_today_city))
         .route("/range", get(get_menus_range))
-        .route("/months", get(crate::routes::public_api::get_menu_months))
-        .route("/days", get(crate::routes::public_api::get_menu_days))
-        .route("/index", get(crate::routes::public_api::get_menu_index))
+        .route(
+            "/months",
+            get(crate::modules::platform::public_api_routes::get_menu_months),
+        )
+        .route(
+            "/days",
+            get(crate::modules::platform::public_api_routes::get_menu_days),
+        )
+        .route(
+            "/index",
+            get(crate::modules::platform::public_api_routes::get_menu_index),
+        )
         .route("/archive/years", get(get_archive_years))
         .route("/archive/highlights", get(get_archive_highlights))
         .route("/:menu_id", get(get_menu))
@@ -61,7 +70,7 @@ async fn get_today(
     Query(filter): Query<MenuFilterQueryDto>,
 ) -> Result<axum::response::Response, AppError> {
     let today = match filter.date.as_deref() {
-        Some("today") | None => crate::utils::time::istanbul_today(),
+        Some("today") | None => crate::core::utils::time::istanbul_today(),
         Some(s) => NaiveDate::parse_from_str(s, "%Y-%m-%d").map_err(|_| {
             AppError::BadRequest(
                 "Geçersiz tarih formatı. YYYY-MM-DD veya 'today' kullanılmalıdır.".to_string(),
@@ -81,7 +90,9 @@ async fn get_today(
     )
     .await?;
     let is_private = user.is_some();
-    crate::utils::response::cached_json_response_with_privacy(&headers, &menus, 300, is_private)
+    crate::core::utils::response::cached_json_response_with_privacy(
+        &headers, &menus, 300, is_private,
+    )
 }
 
 #[derive(Deserialize)]
@@ -101,7 +112,7 @@ async fn get_menus(
 ) -> Result<axum::response::Response, AppError> {
     let user_id = user.as_ref().map(|u| u.id);
     let parsed_date = match query.date.as_deref() {
-        Some("today") => Some(crate::utils::time::istanbul_today()),
+        Some("today") => Some(crate::core::utils::time::istanbul_today()),
         Some(s) => match NaiveDate::parse_from_str(s, "%Y-%m-%d") {
             Ok(d) => Some(d),
             Err(_) => {
@@ -125,7 +136,9 @@ async fn get_menus(
     )
     .await?;
     let is_private = user.is_some();
-    crate::utils::response::cached_json_response_with_privacy(&headers, &menus, 300, is_private)
+    crate::core::utils::response::cached_json_response_with_privacy(
+        &headers, &menus, 300, is_private,
+    )
 }
 
 async fn get_today_city(
@@ -135,7 +148,7 @@ async fn get_today_city(
     Path(city): Path<String>,
     Query(query): Query<MenuFilterQueryDto>,
 ) -> Result<axum::response::Response, AppError> {
-    let today = crate::utils::time::istanbul_today();
+    let today = crate::core::utils::time::istanbul_today();
     let user_id = user.as_ref().map(|u| u.id);
     let menus = MenuService::get_menus_by_filter(
         &db,
@@ -149,7 +162,9 @@ async fn get_today_city(
     )
     .await?;
     let is_private = user.is_some();
-    crate::utils::response::cached_json_response_with_privacy(&headers, &menus, 300, is_private)
+    crate::core::utils::response::cached_json_response_with_privacy(
+        &headers, &menus, 300, is_private,
+    )
 }
 
 #[derive(Deserialize)]
@@ -234,10 +249,10 @@ async fn get_menus_range(
     .await?;
 
     let is_private = user.is_some();
-    let today = crate::utils::time::istanbul_today();
+    let today = crate::core::utils::time::istanbul_today();
     let cache_ttl = if end_date < today { 3600 } else { 300 };
 
-    crate::utils::response::cached_json_response_with_privacy(
+    crate::core::utils::response::cached_json_response_with_privacy(
         &headers, &menus, cache_ttl, is_private,
     )
 }
@@ -253,7 +268,7 @@ async fn get_archive_years(
     Query(query): Query<ArchiveYearsQuery>,
 ) -> Result<axum::response::Response, AppError> {
     let years = MenuService::get_archive_years(&db, query.city).await?;
-    crate::utils::response::cached_json_response(&headers, &years, 3600)
+    crate::core::utils::response::cached_json_response(&headers, &years, 3600)
 }
 
 #[derive(Deserialize)]
@@ -268,7 +283,7 @@ async fn get_archive_highlights(
 ) -> Result<axum::response::Response, AppError> {
     let limit = query.limit.unwrap_or(4);
     let highlights = MenuService::get_archive_highlights(&db, limit).await?;
-    crate::utils::response::cached_json_response(&headers, &highlights, 300)
+    crate::core::utils::response::cached_json_response(&headers, &highlights, 300)
 }
 
 #[derive(Deserialize)]
@@ -286,7 +301,9 @@ async fn get_menu(
     let user_id = user.as_ref().map(|u| u.id);
     let menu = MenuService::get_menu_with_items(&db, menu_id, query.dietary_type, user_id).await?;
     let is_private = user.is_some();
-    crate::utils::response::cached_json_response_with_privacy(&headers, &menu, 300, is_private)
+    crate::core::utils::response::cached_json_response_with_privacy(
+        &headers, &menu, 300, is_private,
+    )
 }
 
 #[derive(Deserialize)]

@@ -61,7 +61,7 @@ pub async fn enrich_all_takeaways(db: &DatabaseConnection) -> Result<usize> {
 
         // Şablon konfigürasyonunu al
         let config_map =
-            match crate::parser::takeaway::get_takeaway_config(city_slug, meal_type_str) {
+            match crate::quality::takeaway::get_takeaway_config(city_slug, meal_type_str) {
                 Some(c) => c,
                 None => continue,
             };
@@ -99,9 +99,10 @@ pub async fn enrich_all_takeaways(db: &DatabaseConnection) -> Result<usize> {
             // Şablondaki slot ve alternatifleri ekle
             for (slot_idx, slot) in parsed_pkg.slots.iter().enumerate() {
                 for (alt_idx, alt) in slot.iter().enumerate() {
-                    let (alias_id, _) =
-                        crate::tasks::scraper::get_or_create_dish_alias(&txn, &alt.name, None)
-                            .await?;
+                    let (alias_id, _) = crate::jobs::ingestion::scraper::get_or_create_dish_alias(
+                        &txn, &alt.name, None,
+                    )
+                    .await?;
                     let cals = alt.calories.as_ref().and_then(|c| {
                         c.chars()
                             .filter(|ch| ch.is_ascii_digit())
@@ -127,7 +128,7 @@ pub async fn enrich_all_takeaways(db: &DatabaseConnection) -> Result<usize> {
 
             if menu.status == shared::entities::sea_orm_active_enums::MenuStatusEnum::Approved {
                 let _ =
-                    shared::services::immutable_store::ImmutableStore::write_menu_hash(db, menu_id)
+                    shared::infra::immutable_store::ImmutableStore::write_menu_hash(db, menu_id)
                         .await;
             }
 

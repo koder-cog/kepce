@@ -265,14 +265,14 @@ pub fn is_colyak_sheet(sheet_name: &str) -> bool {
 
 /// Computes the overall trust score of a DayData by averaging the match ratio of its items.
 pub fn calculate_trust_score(
-    day: &crate::parser::models::DayData,
-) -> crate::parser::models::DayMetadata {
-    use crate::parser::dictionary::calculate_match_ratio;
+    day: &crate::domain::models::DayData,
+) -> crate::domain::models::DayMetadata {
+    use crate::quality::dictionary::calculate_match_ratio;
 
     let mut total_score = 0.0;
     let mut item_count = 0;
 
-    let mut process_items = |items: &[crate::parser::models::MenuItem]| {
+    let mut process_items = |items: &[crate::domain::models::MenuItem]| {
         for item in items {
             for alt in &item.alternatives {
                 total_score += calculate_match_ratio(&alt.name);
@@ -300,7 +300,7 @@ pub fn calculate_trust_score(
         "needs_review".to_string()
     };
 
-    crate::parser::models::DayMetadata {
+    crate::domain::models::DayMetadata {
         trust_score: avg_score,
         status,
         anomaly_score: None,
@@ -311,12 +311,12 @@ pub fn calculate_trust_score(
 /// Finalizes the metadata for a given day by calculating the trust score,
 /// extracting all text to compute the anomaly score, and updating the status
 /// if it fails anomaly checks (distance > 0.5).
-pub fn finalize_day_metadata(day_data: &mut crate::parser::models::DayData) {
+pub fn finalize_day_metadata(day_data: &mut crate::domain::models::DayData) {
     let mut metadata = calculate_trust_score(day_data);
 
     // Extract all text for anomaly detection
     let mut all_text: Vec<String> = Vec::new();
-    let mut process_items = |items: &[crate::parser::models::MenuItem]| {
+    let mut process_items = |items: &[crate::domain::models::MenuItem]| {
         for item in items {
             for alt in &item.alternatives {
                 all_text.push(alt.name.clone());
@@ -332,7 +332,7 @@ pub fn finalize_day_metadata(day_data: &mut crate::parser::models::DayData) {
     process_items(&day_data.colyak.dinner);
 
     let combined_text = all_text.join(" ");
-    metadata.anomaly_score = crate::parser::anomaly::calculate_menu_distance(&combined_text);
+    metadata.anomaly_score = crate::quality::anomaly::calculate_menu_distance(&combined_text);
 
     // Security layer: If the menu is highly anomalous compared to typical menus, flag for review
     if let Some(distance) = metadata.anomaly_score
@@ -556,10 +556,10 @@ mod tests {
 
     #[test]
     fn test_calculate_trust_score_includes_lunch() {
-        let mut day = crate::parser::models::DayData::default();
-        day.normal.lunch.push(crate::parser::models::MenuItem {
+        let mut day = crate::domain::models::DayData::default();
+        day.normal.lunch.push(crate::domain::models::MenuItem {
             takeaway_id: None,
-            alternatives: vec![crate::parser::models::MenuComponent {
+            alternatives: vec![crate::domain::models::MenuComponent {
                 name: "Mercimek Çorbası".to_string(),
                 amount: Some("250 g".to_string()),
                 calories: None,

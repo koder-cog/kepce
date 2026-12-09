@@ -6,68 +6,6 @@
 pub mod core;
 pub mod modules;
 
-// Geriye dönük uyumluluk ve doğrudan modül erişim köprüleri:
-pub use crate::core::config;
-pub use crate::core::error;
-pub use crate::core::extractors;
-pub use crate::core::middleware;
-pub use crate::core::utils;
-
-pub mod services {
-    pub use crate::modules::community::comment_service as comment;
-    pub use crate::modules::community::notification_service as notification;
-    pub use crate::modules::community::push_service as push;
-    pub use crate::modules::community::reaction_service as reaction;
-    pub use crate::modules::community::vote_service as vote;
-    pub use crate::modules::identity::auth_service as auth;
-    pub use crate::modules::identity::user_service as user;
-    pub use crate::modules::ingestion::bot_service as bot;
-    pub use crate::modules::ingestion::ingest_service as ingestion;
-    pub use crate::modules::ingestion::internal_service as internal_ingest;
-    pub use crate::modules::menus::city_service as city;
-    pub use crate::modules::menus::menu_service as menu;
-    pub use crate::modules::menus::og_image_service as og_image;
-    pub use crate::modules::menus::pricing_service as pricing;
-    pub use crate::modules::moderation::admin_service as admin;
-    pub use crate::modules::moderation::migration_service as migration;
-    pub use crate::modules::platform::email_service as email;
-    pub use crate::modules::platform::statistics_service as statistics;
-    pub use crate::modules::platform::system_service as system;
-}
-
-pub mod routes {
-    pub use crate::modules::community::comment_routes as comments;
-    pub use crate::modules::community::push_routes as push;
-    pub use crate::modules::identity::auth_routes as auth;
-    pub use crate::modules::identity::profile_routes as profile;
-    pub use crate::modules::ingestion::internal_routes as internal_ingest;
-    pub use crate::modules::ingestion::public_routes as ingestion;
-    pub use crate::modules::menus::og_routes as og;
-    pub use crate::modules::menus::routes as menus;
-    pub use crate::modules::moderation;
-    pub use crate::modules::moderation::admin_routes as admin;
-    pub use crate::modules::moderation::report_routes as reports;
-    pub use crate::modules::platform::contact_routes as contact;
-    pub use crate::modules::platform::public_api_routes as public_api;
-    pub use crate::modules::platform::statistics_routes as statistics;
-    pub use crate::modules::platform::system_routes as system;
-}
-
-pub mod dto {
-    pub use crate::modules::community::dto::comment;
-    pub use crate::modules::community::dto::reaction;
-    pub use crate::modules::identity::dto as user;
-    pub use crate::modules::identity::dto as auth;
-    pub use crate::modules::ingestion::dto as internal_ingest;
-    pub use crate::modules::menus::dto as menu;
-    pub use crate::modules::moderation::dto::admin;
-    pub use crate::modules::moderation::dto::moderation;
-    pub use crate::modules::platform::dto::developer;
-    pub use crate::modules::platform::dto::pagination;
-    pub use crate::modules::platform::dto::statistics;
-    pub use crate::modules::platform::dto::system;
-}
-
 use axum::Router;
 use http::Method;
 use sea_orm::Database;
@@ -115,8 +53,8 @@ pub fn build_cors(cors_origin: &str) -> anyhow::Result<CorsLayer> {
 pub fn build_router(state: AppState, cors: CorsLayer) -> Router {
     use tower_http::trace::TraceLayer;
     Router::new()
-        .nest("/api/v1/auth", routes::auth::router())
-        .nest("/api/v1/menus", routes::menus::router())
+        .nest("/api/v1/auth", modules::identity::auth_routes::router())
+        .nest("/api/v1/menus", modules::menus::routes::router())
         .route(
             "/api/v1/cities",
             axum::routing::get(|uri: axum::http::Uri| async move {
@@ -135,16 +73,37 @@ pub fn build_router(state: AppState, cors: CorsLayer) -> Router {
                 )
             }),
         )
-        .nest("/api/v1/comments", routes::comments::router())
-        .nest("/api/v1/profile", routes::profile::router())
-        .nest("/api/v1/moderation", routes::moderation::router())
-        .nest("/api/v1/statistics", routes::statistics::router())
-        .nest("/api/v1/public", routes::public_api::router())
-        .nest("/api/v1/system", routes::system::router())
-        .nest("/api/v1/ingestion", routes::ingestion::router())
-        .nest("/api/v1/internal", routes::internal_ingest::router())
-        .nest("/api/v1/admin", routes::admin::router())
-        .nest("/api/v1/reports", routes::reports::router())
+        .nest(
+            "/api/v1/comments",
+            modules::community::comment_routes::router(),
+        )
+        .nest(
+            "/api/v1/profile",
+            modules::identity::profile_routes::router(),
+        )
+        .nest("/api/v1/moderation", modules::moderation::router())
+        .nest(
+            "/api/v1/statistics",
+            modules::platform::statistics_routes::router(),
+        )
+        .nest(
+            "/api/v1/public",
+            modules::platform::public_api_routes::router(),
+        )
+        .nest("/api/v1/system", modules::platform::system_routes::router())
+        .nest(
+            "/api/v1/ingestion",
+            modules::ingestion::public_routes::router(),
+        )
+        .nest(
+            "/api/v1/internal",
+            modules::ingestion::internal_routes::router(),
+        )
+        .nest("/api/v1/admin", modules::moderation::admin_routes::router())
+        .nest(
+            "/api/v1/reports",
+            modules::moderation::report_routes::router(),
+        )
         .nest_service("/static", tower_http::services::ServeDir::new("static"))
         .layer(axum::middleware::from_fn_with_state(
             state.clone(),
@@ -178,20 +137,20 @@ pub async fn run() -> anyhow::Result<()> {
     let db = Database::connect(db_opts).await?;
     tracing::info!("Veritabanı bağlantısı başarılı.");
 
-    if let Err(e) = services::migration::run_migrations(&db).await {
+    if let Err(e) = modules::moderation::migration_service::run_migrations(&db).await {
         tracing::error!("Veritabanı migrasyonu başarısız oldu: {:?}", e);
         return Err(e);
     }
 
-    if let Err(e) = services::pricing::load_pricing_from_db(&db).await {
+    if let Err(e) = modules::menus::pricing_service::load_pricing_from_db(&db).await {
         tracing::warn!("Fiyatlandırma verileri yüklenirken uyarı: {:?}", e);
     }
 
-    if let Err(e) = services::admin::bootstrap_admin(&db, &config).await {
+    if let Err(e) = modules::moderation::admin_service::bootstrap_admin(&db, &config).await {
         tracing::error!("Admin bootstrap işlemi sırasında hata oluştu: {:?}", e);
     }
 
-    if let Err(e) = services::admin::repair_null_dish_ids(&db).await {
+    if let Err(e) = modules::moderation::admin_service::repair_null_dish_ids(&db).await {
         tracing::error!("Yemek eşleşme onarımı sırasında hata oluştu: {:?}", e);
     }
 

@@ -9,7 +9,7 @@ use regex::Regex;
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
-use crate::parser::models::{
+use crate::domain::models::{
     DayData, DayMetadata, MenuComponent, MenuDatabase, MenuItem, ParsedDocumentPayload,
 };
 use crate::pipeline::l2_vlm::strip_ocr::CellOcrResult;
@@ -530,8 +530,9 @@ pub fn assemble_grid_matrix_to_payload(
                         .last_mut()
                         .and_then(|item| item.alternatives.first_mut())
                     {
-                        let norm_portion =
-                            crate::parser::normalizer::normalize_food_item(&candidate_dish);
+                        let norm_portion = shared::domain::quality::normalizer::normalize_food_item(
+                            &candidate_dish,
+                        );
                         if let Some(amt) = norm_portion.amount {
                             if last_alt.amount.is_none() {
                                 last_alt.amount = Some(amt);
@@ -576,7 +577,8 @@ pub fn assemble_grid_matrix_to_payload(
                         continue;
                     }
 
-                    let norm = crate::parser::normalizer::normalize_food_item(&cleaned_part);
+                    let norm =
+                        shared::domain::quality::normalizer::normalize_food_item(&cleaned_part);
                     if !norm.name.trim().is_empty() {
                         alternatives.push(MenuComponent {
                             name: norm.name,
@@ -622,7 +624,9 @@ pub fn assemble_grid_matrix_to_payload(
                         let parts = split_outside_parens(&expanded, '/');
                         let mut new_alts = Vec::new();
                         for part in parts {
-                            let norm = crate::parser::normalizer::normalize_food_item(part.trim());
+                            let norm = shared::domain::quality::normalizer::normalize_food_item(
+                                part.trim(),
+                            );
                             if !norm.name.trim().is_empty() {
                                 new_alts.push(MenuComponent {
                                     name: norm.name,

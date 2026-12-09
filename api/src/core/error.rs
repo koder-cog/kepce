@@ -63,16 +63,18 @@ impl IntoResponse for AppError {
     }
 }
 
-impl From<crate::services::user::UserError> for AppError {
-    fn from(err: crate::services::user::UserError) -> Self {
+impl From<crate::modules::identity::user_service::UserError> for AppError {
+    fn from(err: crate::modules::identity::user_service::UserError) -> Self {
         match err {
-            crate::services::user::UserError::NotFound => {
+            crate::modules::identity::user_service::UserError::NotFound => {
                 AppError::NotFound("User not found".to_string())
             }
-            crate::services::user::UserError::ConsentRequired => AppError::Forbidden(
-                "Yurt dışı barındırma onayını tamamlamanız gerekmektedir.".to_string(),
-            ),
-            crate::services::user::UserError::DatabaseError(e) => {
+            crate::modules::identity::user_service::UserError::ConsentRequired => {
+                AppError::Forbidden(
+                    "Yurt dışı barındırma onayını tamamlamanız gerekmektedir.".to_string(),
+                )
+            }
+            crate::modules::identity::user_service::UserError::DatabaseError(e) => {
                 tracing::error!("Database error in UserService: {}", e);
                 AppError::Internal("Database error".to_string())
             }

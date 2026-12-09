@@ -1,13 +1,13 @@
 //! Kullanıcı moderasyonu: listeleme, durum/rol güncelleme, ban ve uyarı uç noktaları.
 
 use super::error::ModerationError;
-use crate::dto::moderation::{
+use crate::core::error::AppError;
+use crate::core::extractors::auth::AdminUser;
+use crate::core::extractors::validated::ValidatedJson;
+use crate::modules::community::notification_service::NotificationService;
+use crate::modules::moderation::dto::moderation::{
     UpdateUserDto, UpdateUserStatusDto, UserModerationResponseDto, WarnUserDto,
 };
-use crate::error::AppError;
-use crate::extractors::auth::AdminUser;
-use crate::extractors::validated::ValidatedJson;
-use crate::services::notification::NotificationService;
 use axum::{
     Json, Router,
     extract::{Path, Query, State},
@@ -21,7 +21,7 @@ use shared::entities::{
 };
 use uuid::Uuid;
 
-pub fn router() -> Router<crate::config::AppState> {
+pub fn router() -> Router<crate::core::config::AppState> {
     Router::new()
         .route("/users", get(get_users))
         .route("/users/:user_id", put(update_user))

@@ -1,6 +1,6 @@
 use api::{
     build_cors, build_router,
-    config::{AppState, Config},
+    core::config::{AppState, Config},
 };
 use axum::{
     body::Body,
@@ -24,11 +24,11 @@ async fn setup_app() -> Option<(axum::Router, AppState)> {
     opt.connect_timeout(std::time::Duration::from_millis(200));
     opt.acquire_timeout(std::time::Duration::from_millis(200));
     let db = Database::connect(opt).await.ok()?;
-    api::services::migration::run_migrations(&db)
+    api::modules::moderation::migration_service::run_migrations(&db)
         .await
         .expect("Migration çalıştırma başarısız oldu!");
     let cors = build_cors(&config.cors_origin).unwrap();
-    let rate_limiter = Arc::new(api::middleware::rate_limiter::RateLimiter::new());
+    let rate_limiter = Arc::new(api::core::middleware::rate_limiter::RateLimiter::new());
     let state = AppState {
         db: db.clone(),
         config: Arc::new(config),

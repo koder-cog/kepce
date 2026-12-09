@@ -329,12 +329,12 @@ async fn handle_callback_query_event(
             let gemini_key = std::env::var("GEMINI_API_KEY").ok();
 
             tokio::spawn(async move {
-                let res = crate::tasks::file_ingest::approve_quarantine_item(
+                let res = crate::jobs::ingestion::file_ingest::approve_quarantine_item(
                     &db_clone,
                     &client_clone,
                     gemini_key.as_deref(),
                     &id_owned,
-                    crate::tasks::file_ingest::ApproveTarget::Auto,
+                    crate::jobs::ingestion::file_ingest::ApproveTarget::Auto,
                 )
                 .await;
 
@@ -385,13 +385,13 @@ async fn handle_callback_query_event(
 
         "cancel" => {
             answer_callback_query(client, bot_token, cq_id, Some("İşlem iptal edildi.")).await;
-            let orig_kb = crate::tasks::quarantine::item_inline_keyboard(id);
+            let orig_kb = crate::jobs::curation::quarantine::item_inline_keyboard(id);
             edit_message_reply_markup(client, bot_token, chat_id, message_id, orig_kb).await;
         }
 
         "reject" => {
             answer_callback_query(client, bot_token, cq_id, Some("Dosya reddedildi.")).await;
-            match crate::tasks::file_ingest::reject_quarantine_item(id).await {
+            match crate::jobs::ingestion::file_ingest::reject_quarantine_item(id).await {
                 Ok(msg) => {
                     let final_card = format!(
                         "[REDDEDİLDİ: {}]\n{}\nİşlem Zamanı: {}",
@@ -423,10 +423,10 @@ async fn handle_callback_query_event(
 
         "detail" => {
             answer_callback_query(client, bot_token, cq_id, None).await;
-            let base = crate::tasks::quarantine::menu_base_dir();
-            match crate::tasks::quarantine::find_item(&base, id).await {
+            let base = crate::jobs::curation::quarantine::menu_base_dir();
+            match crate::jobs::curation::quarantine::find_item(&base, id).await {
                 Some(item) => {
-                    let msg = crate::tasks::quarantine::format_item_detail(&item).await;
+                    let msg = crate::jobs::curation::quarantine::format_item_detail(&item).await;
                     send_reply(client, bot_token, chat_id, &msg).await;
                 }
                 None => {
@@ -443,14 +443,14 @@ async fn handle_callback_query_event(
 
         "file" => {
             answer_callback_query(client, bot_token, cq_id, Some("Dosya gönderiliyor...")).await;
-            let base = crate::tasks::quarantine::menu_base_dir();
-            match crate::tasks::quarantine::find_item(&base, id).await {
+            let base = crate::jobs::curation::quarantine::menu_base_dir();
+            match crate::jobs::curation::quarantine::find_item(&base, id).await {
                 Some(item) => {
                     if item.file_path.exists() {
                         let caption =
                             format!("Karantina Dosyası: {} ({})", item.meta.file, item.meta.id);
                         if let Err(e) =
-                            shared::services::alerting::AlertingService::send_telegram_document(
+                            shared::infra::alerting::AlertingService::send_telegram_document(
                                 &caption,
                                 &item.file_path,
                             )
@@ -531,14 +531,14 @@ Kullanılabilir komutlar:
                 send_reply(client, bot_token, chat_id, "Kullanım: /dosya <id>").await;
                 return;
             };
-            let base = crate::tasks::quarantine::menu_base_dir();
-            match crate::tasks::quarantine::find_item(&base, id).await {
+            let base = crate::jobs::curation::quarantine::menu_base_dir();
+            match crate::jobs::curation::quarantine::find_item(&base, id).await {
                 Some(item) => {
                     if item.file_path.exists() {
                         let caption =
                             format!("Karantina Dosyası: {} ({})", item.meta.file, item.meta.id);
                         if let Err(e) =
-                            shared::services::alerting::AlertingService::send_telegram_document(
+                            shared::infra::alerting::AlertingService::send_telegram_document(
                                 &caption,
                                 &item.file_path,
                             )
@@ -575,12 +575,14 @@ Kullanılabilir komutlar:
         }
 
         "/karantina" | "karantina" => {
-            let base = crate::tasks::quarantine::menu_base_dir();
+            let base = crate::jobs::curation::quarantine::menu_base_dir();
             if parts.get(1).map(|s| s.to_lowercase()) == Some("detay".to_string()) {
                 match parts.get(2) {
-                    Some(id) => match crate::tasks::quarantine::find_item(&base, id).await {
+                    Some(id) => match crate::jobs::curation::quarantine::find_item(&base, id).await
+                    {
                         Some(item) => {
-                            let msg = crate::tasks::quarantine::format_item_detail(&item).await;
+                            let msg =
+                                crate::jobs::curation::quarantine::format_item_detail(&item).await;
                             send_reply(client, bot_token, chat_id, &msg).await;
                         }
                         None => {
@@ -604,7 +606,7 @@ Kullanılabilir komutlar:
                     }
                 }
             } else {
-                let msg = crate::tasks::quarantine::format_queue_listing(&base).await;
+                let msg = crate::jobs::curation::quarantine::format_queue_listing(&base).await;
                 send_reply(client, bot_token, chat_id, &msg).await;
             }
         }
@@ -622,7 +624,7 @@ Kullanılabilir komutlar:
             };
             let target = parts
                 .get(2)
-                .and_then(|s| crate::tasks::file_ingest::ApproveTarget::parse(s))
+                .and_then(|s| crate::jobs::ingestion::file_ingest::ApproveTarget::parse(s))
                 .unwrap_or_default();
 
             send_reply(
@@ -639,7 +641,7 @@ Kullanılabilir komutlar:
             let id_owned = id.to_string();
             let gemini_key = std::env::var("GEMINI_API_KEY").ok();
             tokio::spawn(async move {
-                let res = crate::tasks::file_ingest::approve_quarantine_item(
+                let res = crate::jobs::ingestion::file_ingest::approve_quarantine_item(
                     &db_clone,
                     &client_clone,
                     gemini_key.as_deref(),
@@ -651,7 +653,7 @@ Kullanılabilir komutlar:
                     Ok(m) => m,
                     Err(e) => {
                         let raw = format!("{:?}", e);
-                        let hint = if crate::tasks::file_ingest::is_transient_error(
+                        let hint = if crate::jobs::ingestion::file_ingest::is_transient_error(
                             &raw.to_lowercase(),
                         ) {
                             "Sağlayıcı geçici olarak yanıt vermedi (503/429). Öge karantinada kaldı; birkaç dakika sonra /onayla komutunu tekrar deneyin."
@@ -699,7 +701,7 @@ Kullanılabilir komutlar:
             let id_owned = id.to_string();
             let gemini_key = std::env::var("GEMINI_API_KEY").ok();
             tokio::spawn(async move {
-                let res = crate::tasks::file_ingest::reparse_quarantine_item(
+                let res = crate::jobs::ingestion::file_ingest::reparse_quarantine_item(
                     &client_clone,
                     gemini_key.as_deref(),
                     &id_owned,
@@ -719,7 +721,7 @@ Kullanılabilir komutlar:
                 send_reply(client, bot_token, chat_id, "Kullanım: /reddet <id>").await;
                 return;
             };
-            match crate::tasks::file_ingest::reject_quarantine_item(id).await {
+            match crate::jobs::ingestion::file_ingest::reject_quarantine_item(id).await {
                 Ok(m) => send_reply(client, bot_token, chat_id, &m).await,
                 Err(e) => {
                     send_reply(
@@ -738,7 +740,7 @@ Kullanılabilir komutlar:
                 send_reply(client, bot_token, chat_id, "Kullanım: /ata <id> <sehir>").await;
                 return;
             };
-            match crate::tasks::file_ingest::assign_quarantine_item(db, id, slug).await {
+            match crate::jobs::ingestion::file_ingest::assign_quarantine_item(db, id, slug).await {
                 Ok(m) => {
                     send_reply(client, bot_token, chat_id, &m).await;
                     let db_clone = db.clone();
@@ -746,7 +748,7 @@ Kullanılabilir komutlar:
                     let bot_token_clone = bot_token.to_string();
                     let gemini_key = std::env::var("GEMINI_API_KEY").ok();
                     tokio::spawn(async move {
-                        let res = crate::tasks::file_ingest::process_local_files(
+                        let res = crate::jobs::ingestion::file_ingest::process_local_files(
                             &db_clone,
                             &client_clone,
                             gemini_key.as_deref(),
@@ -785,7 +787,7 @@ Kullanılabilir komutlar:
                 .await
                 .unwrap_or(0);
 
-            let ban_status_msg = match crate::tasks::scraper::get_ban_status() {
+            let ban_status_msg = match crate::jobs::ingestion::scraper::get_ban_status() {
                 Some(remaining_secs) => {
                     let mins = remaining_secs / 60;
                     format!("[DEVRE KESİCİ AKTİF] (Kalan süre: ~{} dk)", mins)
@@ -810,7 +812,7 @@ Kullanılabilir komutlar:
         }
 
         "/ban_kaldir" | "ban_kaldir" => {
-            crate::tasks::scraper::reset_ban_status();
+            crate::jobs::ingestion::scraper::reset_ban_status();
             let msg = "[BİLGİ] Devre kesici sıfırlandı. Scraper engelleme bayrağı kaldırıldı; yeni istekler kykyemek sunucusuna iletilecektir.";
             send_reply(client, bot_token, chat_id, msg).await;
         }
@@ -869,7 +871,7 @@ Kullanılabilir komutlar:
 
             tokio::spawn(async move {
                 let start_time = std::time::Instant::now();
-                let scrape_res = crate::tasks::scraper::scrape_today_menus(
+                let scrape_res = crate::jobs::ingestion::scraper::scrape_today_menus(
                     &db_clone,
                     &client_scraper,
                     shutdown_clone,
@@ -908,7 +910,7 @@ Kullanılabilir komutlar:
             tokio::spawn(async move {
                 let start_time = std::time::Instant::now();
                 let gen_res =
-                    crate::tasks::comment_generator::run_comment_generation(&db_clone).await;
+                    crate::jobs::engagement::comment_gen::run_comment_generation(&db_clone).await;
                 let elapsed = start_time.elapsed().as_secs();
 
                 let finish_msg = match gen_res {

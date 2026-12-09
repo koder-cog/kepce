@@ -1,6 +1,6 @@
 //! Kullanıcı engelleme ve çift taraflı izolasyon servisi.
 
-use crate::dto::moderation::BlockUserDto;
+use crate::modules::moderation::dto::moderation::BlockUserDto;
 use sea_orm::*;
 use shared::entities::{prelude::*, user_blocks};
 use uuid::Uuid;
@@ -19,7 +19,7 @@ pub enum BlockError {
     DatabaseError(DbErr),
 }
 
-impl From<BlockError> for crate::error::AppError {
+impl From<BlockError> for crate::core::error::AppError {
     fn from(err: BlockError) -> Self {
         match err {
             BlockError::UserNotFound => Self::NotFound("User not found".to_string()),
@@ -67,7 +67,7 @@ impl BlockService {
         match new_block.insert(db).await {
             Ok(_) => Ok(()),
             Err(e) => {
-                if crate::utils::db::is_unique_constraint_violation(&e) {
+                if crate::core::utils::db::is_unique_constraint_violation(&e) {
                     Err(BlockError::AlreadyBlocked)
                 } else {
                     Err(BlockError::DatabaseError(e))

@@ -94,5 +94,5 @@ use axum::extract::FromRef;
 pub struct AppState {
     pub db: DatabaseConnection,
     pub config: Arc<Config>,
-    pub rate_limiter: Arc<crate::middleware::rate_limiter::RateLimiter>,
+    pub rate_limiter: Arc<crate::core::middleware::rate_limiter::RateLimiter>,
 }

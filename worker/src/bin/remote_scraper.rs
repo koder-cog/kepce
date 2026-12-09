@@ -5,14 +5,14 @@ use std::collections::HashMap;
 use std::env;
 use std::time::Duration;
 
-use worker::parser::kykyemek::{extract_fastmenu_items, parse_kykyemek_html};
-use worker::parser::takeaway::{
-    get_cached_fastmenu, insert_cached_fastmenu, parse_fast_menu_foods_html,
-};
-use worker::tasks::scraper::{
+use worker::jobs::ingestion::scraper::{
     ActiveKykSession, KykYemekClientPool, fetch_kykyemek_session, slug_to_kykyemek_city_param,
     throttle_kykyemek, with_xhr_headers,
 };
+use worker::quality::takeaway::{
+    get_cached_fastmenu, insert_cached_fastmenu, parse_fast_menu_foods_html,
+};
+use worker::sources::kykyemek::{extract_fastmenu_items, parse_kykyemek_html};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct DishItemDto {

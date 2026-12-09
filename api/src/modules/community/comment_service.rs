@@ -1,4 +1,4 @@
-use crate::dto::comment::{
+use crate::modules::community::dto::comment::{
     CommentResponseDto, CreateCommentDto, ReactionTypeDto, Sentiment as DtoSentiment,
 };
 use crate::modules::identity::block_service::{BlockError, BlockService, BlockedRelations};
@@ -165,11 +165,11 @@ impl CommentService {
 
         // 4. İçerik Güvenliği (XSS ve Spam Kontrolü - Kullanıcı metni sansürlenmeden korunur)
         let clean_content = if !is_pure_vote {
-            let sanitized = shared::services::content_guard::ContentGuard::sanitize_html(
+            let sanitized = shared::domain::quality::content_guard::ContentGuard::sanitize_html(
                 dto.comment.as_ref().unwrap(),
             );
 
-            if shared::services::content_guard::ContentGuard::is_spam(&sanitized) {
+            if shared::domain::quality::content_guard::ContentGuard::is_spam(&sanitized) {
                 return Err(CommentError::SpamDetected);
             }
 
@@ -249,7 +249,7 @@ impl CommentService {
                 preview.to_string()
             };
             let action_href = format!("/yorumlar/{}?thread={}", dto.menu_id, p_id);
-            let _ = crate::services::notification::NotificationService::send_notification(
+            let _ = crate::modules::community::notification_service::NotificationService::send_notification(
                 db,
                 parent_author_id,
                 "reply",
@@ -295,12 +295,12 @@ impl CommentService {
             comment: inserted.content,
             sentiment: dto.sentiment,
             is_tabldot: inserted.is_tabldot,
-            user: crate::dto::comment::UserSummaryDto {
+            user: crate::modules::community::dto::comment::UserSummaryDto {
                 id: user_id,
                 nickname: author_username.clone(),
                 avatar_url: None,
             },
-            reaction_summary: crate::dto::comment::ReactionSummaryDto {
+            reaction_summary: crate::modules::community::dto::comment::ReactionSummaryDto {
                 up: 0,
                 down: 0,
                 my_vote: None,
@@ -343,11 +343,12 @@ impl CommentService {
             return Err(CommentError::InvalidOperation);
         }
 
-        if shared::services::content_guard::ContentGuard::is_spam(trimmed) {
+        if shared::domain::quality::content_guard::ContentGuard::is_spam(trimmed) {
             return Err(CommentError::SpamDetected);
         }
 
-        let sanitized = shared::services::content_guard::ContentGuard::sanitize_html(trimmed);
+        let sanitized =
+            shared::domain::quality::content_guard::ContentGuard::sanitize_html(trimmed);
 
         let now = Utc::now();
         let created_at: chrono::DateTime<Utc> = comment
@@ -373,17 +374,20 @@ impl CommentService {
             .map_err(CommentError::DatabaseError)?
             .ok_or(CommentError::UserNotFound)?;
 
-        let reaction_summary = crate::services::reaction::ReactionService::get_reaction_summary(
-            db,
-            comment_id,
-            Some(user_id),
-        )
-        .await
-        .unwrap_or(crate::dto::reaction::ReactionSummaryDto {
-            upvotes: 0,
-            downvotes: 0,
-            my_vote: None,
-        });
+        let reaction_summary =
+            crate::modules::community::reaction_service::ReactionService::get_reaction_summary(
+                db,
+                comment_id,
+                Some(user_id),
+            )
+            .await
+            .unwrap_or(
+                crate::modules::community::dto::reaction::ReactionSummaryDto {
+                    upvotes: 0,
+                    downvotes: 0,
+                    my_vote: None,
+                },
+            );
 
         let created_at_utc: chrono::DateTime<Utc> = updated_comment
             .created_at
@@ -415,12 +419,12 @@ impl CommentService {
             comment: updated_comment.content,
             sentiment: dto_sentiment,
             is_tabldot: updated_comment.is_tabldot,
-            user: crate::dto::comment::UserSummaryDto {
+            user: crate::modules::community::dto::comment::UserSummaryDto {
                 id: user.id,
                 nickname: user.nickname,
                 avatar_url: user.avatar_url,
             },
-            reaction_summary: crate::dto::comment::ReactionSummaryDto {
+            reaction_summary: crate::modules::community::dto::comment::ReactionSummaryDto {
                 up: reaction_summary.upvotes,
                 down: reaction_summary.downvotes,
                 my_vote: reaction_summary.my_vote,
@@ -605,12 +609,12 @@ impl CommentService {
                 comment: content,
                 sentiment: dto_sentiment,
                 is_tabldot: comment.is_tabldot,
-                user: crate::dto::comment::UserSummaryDto {
+                user: crate::modules::community::dto::comment::UserSummaryDto {
                     id: user_dto_id,
                     nickname: author_username.clone(),
                     avatar_url,
                 },
-                reaction_summary: crate::dto::comment::ReactionSummaryDto {
+                reaction_summary: crate::modules::community::dto::comment::ReactionSummaryDto {
                     up: upvotes,
                     down: downvotes,
                     my_vote,
@@ -728,7 +732,10 @@ impl CommentService {
         current_user_id: Option<Uuid>,
         limit: u64,
         offset: u64,
-    ) -> Result<crate::dto::pagination::PaginatedResponse<CommentResponseDto>, CommentError> {
+    ) -> Result<
+        crate::modules::platform::dto::pagination::PaginatedResponse<CommentResponseDto>,
+        CommentError,
+    > {
         let base_query = Comments::find().filter(comments::Column::UserId.eq(target_user_id));
         let total_items = base_query
             .clone()
@@ -761,12 +768,14 @@ impl CommentService {
 
         let items: Vec<_> = enriched.into_iter().map(|(dto, _)| dto).collect();
 
-        Ok(crate::dto::pagination::PaginatedResponse {
-            items,
-            total_items,
-            total_pages: (total_items as f64 / limit as f64).ceil() as u64,
-            current_page: (offset / limit) + 1,
-        })
+        Ok(
+            crate::modules::platform::dto::pagination::PaginatedResponse {
+                items,
+                total_items,
+                total_pages: (total_items as f64 / limit as f64).ceil() as u64,
+                current_page: (offset / limit) + 1,
+            },
+        )
     }
 
     /// İstatistikler veya akış için en son atılan yorumları getirir

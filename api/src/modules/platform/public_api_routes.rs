@@ -4,8 +4,8 @@
 //! sitemap index veri kaynaklarını sunar. Uç noktaların birçoğu HTTP önbellekleme
 //! (`Cache-Control`) başlıklarıyla desteklenir.
 
-use crate::error::AppError;
-use crate::services::city::CityService;
+use crate::core::error::AppError;
+use crate::modules::menus::city_service::CityService;
 use axum::{
     Json, Router,
     extract::{Path, Query, RawQuery, State},
@@ -26,7 +26,7 @@ pub struct CityResponseDto {
     pub latest_menu_date: Option<String>,
 }
 
-pub fn router() -> Router<crate::config::AppState> {
+pub fn router() -> Router<crate::core::config::AppState> {
     Router::new()
         .route("/cities", get(get_cities))
         .route("/cities/detect", get(detect_city))
@@ -75,9 +75,12 @@ pub fn router() -> Router<crate::config::AppState> {
             }),
         )
         .route("/pricing/:city", get(get_pricing_by_city))
-        .nest("/contact", crate::routes::contact::router())
-        .nest("/og", crate::routes::og::router())
-        .nest("/push", crate::routes::push::router())
+        .nest(
+            "/contact",
+            crate::modules::platform::contact_routes::router(),
+        )
+        .nest("/og", crate::modules::menus::og_routes::router())
+        .nest("/push", crate::modules::community::push_routes::router())
 }
 
 pub async fn get_cities(
@@ -100,7 +103,7 @@ pub async fn get_cities(
         })
         .collect();
 
-    crate::utils::response::cached_json_response(&headers, &response, 3600)
+    crate::core::utils::response::cached_json_response(&headers, &response, 3600)
 }
 
 /// GET /cities/detect
@@ -171,7 +174,7 @@ pub async fn get_menu_months(
         .filter_map(|r| r.try_get::<String>("", "month").ok())
         .collect();
 
-    crate::utils::response::cached_json_response(&headers, &months, 3600)
+    crate::core::utils::response::cached_json_response(&headers, &months, 3600)
 }
 
 #[derive(serde::Deserialize)]
@@ -238,7 +241,7 @@ pub async fn get_menu_index(
     } else {
         86400
     };
-    crate::utils::response::cached_json_response(&headers, &items, ttl)
+    crate::core::utils::response::cached_json_response(&headers, &items, ttl)
 }
 
 /// GET /api/v1/public/menus/days?month=YYYY-MM
@@ -299,7 +302,7 @@ pub async fn get_menu_days(
     } else {
         86400
     };
-    crate::utils::response::cached_json_response(&headers, &days, ttl)
+    crate::core::utils::response::cached_json_response(&headers, &days, ttl)
 }
 
 /// GET /api/v1/public/menus/latest-by-city
@@ -336,7 +339,7 @@ pub async fn get_menu_latest_by_city(
         }
     }
 
-    crate::utils::response::cached_json_response(&headers, &result, 3600)
+    crate::core::utils::response::cached_json_response(&headers, &result, 3600)
 }
 
 /// GET /api/v1/public/pricing/:city
@@ -361,7 +364,7 @@ pub async fn get_pricing_by_city(
         Err(_) => city.to_lowercase(),
     };
 
-    let pricing = crate::services::pricing::get_city_pricing(&db, &city_slug, None)
+    let pricing = crate::modules::menus::pricing_service::get_city_pricing(&db, &city_slug, None)
         .await
         .map_err(|e| {
             tracing::error!("get_city_pricing failed: {}", e);
@@ -371,5 +374,5 @@ pub async fn get_pricing_by_city(
             AppError::NotFound("Bu şehir için fiyat tarifesi bulunamadı.".to_string())
         })?;
 
-    crate::utils::response::cached_json_response(&headers, &pricing, 3600)
+    crate::core::utils::response::cached_json_response(&headers, &pricing, 3600)
 }

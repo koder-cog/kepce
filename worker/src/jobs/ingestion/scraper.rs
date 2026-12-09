@@ -39,7 +39,7 @@ async fn trip_ban(reason: &str) {
         reason,
         ban_cooldown_secs()
     );
-    let _ = shared::services::alerting::AlertingService::send_webhook_alert(&alert_msg).await;
+    let _ = shared::infra::alerting::AlertingService::send_webhook_alert(&alert_msg).await;
 }
 
 /// Kalıcı ban durumu dosyası.
@@ -503,7 +503,7 @@ pub fn take_inserted_menus() -> Vec<(i32, NaiveDate)> {
         Err(_) => Vec::new(),
     }
 }
-use crate::parser::kykyemek::parse_kykyemek_html;
+use crate::sources::kykyemek::parse_kykyemek_html;
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, ConnectionTrait, DatabaseConnection, EntityTrait, QueryFilter,
     Set, TransactionTrait,
@@ -1139,8 +1139,7 @@ async fn fetch_and_save(
                 "Kykyemek sunucu hatası: {} (öğün: {}) için maksimum deneme sayısına ulaşıldı.",
                 city.name, kyk_meal_type
             );
-            let _ =
-                shared::services::alerting::AlertingService::send_webhook_alert(&alert_msg).await;
+            let _ = shared::infra::alerting::AlertingService::send_webhook_alert(&alert_msg).await;
             anyhow::bail!(alert_msg);
         }
     };
@@ -1176,7 +1175,7 @@ async fn fetch_and_save(
             sample.trim()
         );
         tracing::warn!("{}", alert_msg);
-        let _ = shared::services::alerting::AlertingService::send_webhook_alert(&alert_msg).await;
+        let _ = shared::infra::alerting::AlertingService::send_webhook_alert(&alert_msg).await;
     }
 
     // Dinamik Al Götür (Takeaway) Ön-Yükleme ve Önbellekleme:
@@ -1184,14 +1183,14 @@ async fn fetch_and_save(
     // /Menu/GetFastMenuFoods üzerinden tek seferlik çekip parse_fast_menu_foods_html ile önbelleğe yaz.
     // std::sync::RwLock kilitleri get_cached_fastmenu / insert_cached_fastmenu içinde nanosaniyelik açılıp
     // kapandığından, await çağrısı sırasında elde hiçbir kilit tutulmaz (Send trait & thread starvation koruması).
-    let fastmenu_items = crate::parser::kykyemek::extract_fastmenu_items(&html_content);
+    let fastmenu_items = crate::sources::kykyemek::extract_fastmenu_items(&html_content);
     let max_per_cycle = fastmenu_max_per_cycle();
     for (fast_id, fast_name) in fastmenu_items {
         if *shutdown_rx.borrow() || is_banned() {
             break;
         }
         // Önbellekte varsa (RAM veya diskteki takeaway_cache.json dosyasında) KESİNLİKLE İSTEK ATMA!
-        if crate::parser::takeaway::get_cached_fastmenu(&fast_id).is_some() {
+        if crate::quality::takeaway::get_cached_fastmenu(&fast_id).is_some() {
             continue;
         }
         if FASTMENU_FETCHED_THIS_CYCLE.load(Ordering::Relaxed) >= max_per_cycle {
@@ -1229,7 +1228,7 @@ async fn fetch_and_save(
                 if status.is_success() {
                     if let Ok(foods_html) = res.text().await {
                         let slots =
-                            crate::parser::takeaway::parse_fast_menu_foods_html(&foods_html);
+                            crate::quality::takeaway::parse_fast_menu_foods_html(&foods_html);
                         if !slots.is_empty() {
                             tracing::info!(
                                 "[TAKEAWAY] Dinamik Al Götür menüsü başarıyla çekildi ve JSON'a işlendi: {} (id: {}, {} slot)",
@@ -1237,7 +1236,7 @@ async fn fetch_and_save(
                                 fast_id,
                                 slots.len()
                             );
-                            crate::parser::takeaway::insert_cached_fastmenu(
+                            crate::quality::takeaway::insert_cached_fastmenu(
                                 fast_id,
                                 Some(fast_name.clone()),
                                 slots,
@@ -1312,7 +1311,7 @@ async fn fetch_and_save(
         })
         .collect();
 
-    let stale_match = crate::parser::stale_detector::StaleSequenceDetector::check_stale_for_city(
+    let stale_match = crate::quality::stale_detector::StaleSequenceDetector::check_stale_for_city(
         db,
         city.id,
         meal_type_enum.clone(),
@@ -1327,7 +1326,7 @@ async fn fetch_and_save(
             city.name, meal_type_enum, stale.start_date, stale.end_date, stale.matching_days_count
         );
         tracing::warn!("{}", alert_msg);
-        let _ = shared::services::alerting::AlertingService::send_webhook_alert(&alert_msg).await;
+        let _ = shared::infra::alerting::AlertingService::send_webhook_alert(&alert_msg).await;
         ("kykyemek-stale".to_string(), Some(MenuStatusEnum::Pending))
     } else {
         ("kykyemek".to_string(), None)
@@ -1376,11 +1375,11 @@ async fn fetch_and_save(
 // kaynaklı API akışları (ingestion) bu fonksiyona bağlanırsa otomatik onay
 // moderation bypass'ına dönüşür - bu tabloyu değiştirirken bunu göz önünde tut.
 pub(crate) fn is_quarantined_source(source: &str) -> bool {
-    shared::services::source_registry::SourceRegistry::is_quarantined(source)
+    shared::infra::source_registry::SourceRegistry::is_quarantined(source)
 }
 
 pub(crate) fn get_source_priority(source: &str) -> i32 {
-    shared::services::source_registry::SourceRegistry::resolve(source).priority
+    shared::infra::source_registry::SourceRegistry::resolve(source).priority
 }
 
 pub(crate) fn check_dish_consensus(
@@ -1388,7 +1387,7 @@ pub(crate) fn check_dish_consensus(
         menu_dishes::Model,
         Option<shared::entities::dish_aliases::Model>,
     )],
-    incoming_dishes: &[Vec<crate::parser::models::MenuComponent>],
+    incoming_dishes: &[Vec<crate::domain::models::MenuComponent>],
 ) -> bool {
     let existing_names: std::collections::HashSet<String> = existing_dishes
         .iter()
@@ -1396,7 +1395,7 @@ pub(crate) fn check_dish_consensus(
         .filter_map(|(_, alias)| {
             alias
                 .as_ref()
-                .map(|a| crate::parser::normalizer::normalize_food_name(&a.name))
+                .map(|a| shared::domain::quality::normalizer::normalize_food_name(&a.name))
         })
         .filter(|n| !n.is_empty())
         .collect();
@@ -1406,7 +1405,7 @@ pub(crate) fn check_dish_consensus(
         .filter_map(|group| {
             group
                 .first()
-                .map(|c| crate::parser::normalizer::normalize_food_name(&c.name))
+                .map(|c| shared::domain::quality::normalizer::normalize_food_name(&c.name))
         })
         .filter(|n| !n.is_empty())
         .collect();
@@ -1464,16 +1463,16 @@ pub async fn upsert_menu(
     meal_type: MealTypeEnum,
     source_type: String,
     submitted_by: Option<uuid::Uuid>,
-    dishes: Vec<Vec<crate::parser::models::MenuComponent>>,
-    celiac_dishes: Vec<Vec<crate::parser::models::MenuComponent>>,
-    takeaways: Vec<(String, Vec<Vec<crate::parser::models::MenuComponent>>)>,
+    dishes: Vec<Vec<crate::domain::models::MenuComponent>>,
+    celiac_dishes: Vec<Vec<crate::domain::models::MenuComponent>>,
+    takeaways: Vec<(String, Vec<Vec<crate::domain::models::MenuComponent>>)>,
     target_status_override: Option<MenuStatusEnum>,
     calorie_range_min: Option<i32>,
     calorie_range_max: Option<i32>,
 ) -> Result<bool> {
     // Yapısal kalite ve çöp metin kapısı:
     // 1. Her bir bileşeni ContentGuard ile kontrol et; çöp navigasyon ve bürokrat adlarını filtrele.
-    let dishes: Vec<Vec<crate::parser::models::MenuComponent>> = dishes
+    let dishes: Vec<Vec<crate::domain::models::MenuComponent>> = dishes
         .into_iter()
         .map(|group| {
             group
@@ -1481,7 +1480,7 @@ pub async fn upsert_menu(
                 .filter(|c| {
                     let trimmed = c.name.trim();
                     !trimmed.is_empty()
-                        && !shared::services::content_guard::ContentGuard::is_junk_dish_text(
+                        && !shared::domain::quality::content_guard::ContentGuard::is_junk_dish_text(
                             trimmed,
                         )
                 })
@@ -1490,7 +1489,7 @@ pub async fn upsert_menu(
         .filter(|group| !group.is_empty())
         .collect();
 
-    let celiac_dishes: Vec<Vec<crate::parser::models::MenuComponent>> = celiac_dishes
+    let celiac_dishes: Vec<Vec<crate::domain::models::MenuComponent>> = celiac_dishes
         .into_iter()
         .map(|group| {
             group
@@ -1498,7 +1497,7 @@ pub async fn upsert_menu(
                 .filter(|c| {
                     let trimmed = c.name.trim();
                     !trimmed.is_empty()
-                        && !shared::services::content_guard::ContentGuard::is_junk_dish_text(
+                        && !shared::domain::quality::content_guard::ContentGuard::is_junk_dish_text(
                             trimmed,
                         )
                 })
@@ -1507,17 +1506,17 @@ pub async fn upsert_menu(
         .filter(|group| !group.is_empty())
         .collect();
 
-    let takeaways: Vec<(String, Vec<Vec<crate::parser::models::MenuComponent>>)> = takeaways
+    let takeaways: Vec<(String, Vec<Vec<crate::domain::models::MenuComponent>>)> = takeaways
         .into_iter()
         .map(|(pkg, groups)| {
-            let filtered_groups: Vec<Vec<crate::parser::models::MenuComponent>> = groups
+            let filtered_groups: Vec<Vec<crate::domain::models::MenuComponent>> = groups
                 .into_iter()
                 .map(|group| {
                     group
                         .into_iter()
                         .filter(|c| {
                             let trimmed = c.name.trim();
-                            !trimmed.is_empty() && !shared::services::content_guard::ContentGuard::is_junk_dish_text(trimmed)
+                            !trimmed.is_empty() && !shared::domain::quality::content_guard::ContentGuard::is_junk_dish_text(trimmed)
                         })
                         .collect::<Vec<_>>()
                 })
@@ -1549,7 +1548,7 @@ pub async fn upsert_menu(
     let target_status = match target_status_override {
         Some(status) => status,
         None => {
-            let meta = shared::services::source_registry::SourceRegistry::resolve(&source_type);
+            let meta = shared::infra::source_registry::SourceRegistry::resolve(&source_type);
             if meta.is_auto_approvable {
                 MenuStatusEnum::Approved
             } else {
@@ -1609,7 +1608,7 @@ pub async fn upsert_menu(
         let existing_is_quarantined = is_quarantined_source(existing_source);
 
         // Dinamik Kalite Skoru (CQS) Hesaplaması
-        let existing_dish_inputs: Vec<shared::services::quality_score::DishInput> =
+        let existing_dish_inputs: Vec<shared::domain::quality::cqs_score::DishInput> =
             existing_dishes_list
                 .iter()
                 .map(|(d, alias)| {
@@ -1618,7 +1617,7 @@ pub async fn upsert_menu(
                         let num: String = a.chars().filter(|c| c.is_ascii_digit()).collect();
                         num.parse::<i32>().ok()
                     });
-                    shared::services::quality_score::DishInput {
+                    shared::domain::quality::cqs_score::DishInput {
                         name,
                         weight_g: weight,
                         calories: d.calories,
@@ -1633,7 +1632,7 @@ pub async fn upsert_menu(
             MealTypeEnum::Dinner => "dinner",
         };
 
-        let existing_quality_input = shared::services::quality_score::MenuQualityInput {
+        let existing_quality_input = shared::domain::quality::cqs_score::MenuQualityInput {
             meal_type: existing_meal_str.to_string(),
             primary_dishes: existing_dish_inputs,
             has_celiac: existing_dishes_list
@@ -1649,7 +1648,7 @@ pub async fn upsert_menu(
             anomaly_score: None,
             dictionary_match_ratio: None,
         };
-        let existing_quality = shared::services::quality_score::QualityScoreService::calculate(
+        let existing_quality = shared::domain::quality::cqs_score::QualityScoreService::calculate(
             &existing_quality_input,
         );
 
@@ -1670,7 +1669,7 @@ pub async fn upsert_menu(
                     let num: String = a.chars().filter(|c| c.is_ascii_digit()).collect();
                     num.parse::<i32>().ok()
                 });
-                incoming_dish_inputs.push(shared::services::quality_score::DishInput {
+                incoming_dish_inputs.push(shared::domain::quality::cqs_score::DishInput {
                     name: comp.name.clone(),
                     weight_g: weight,
                     calories: cal,
@@ -1684,9 +1683,9 @@ pub async fn upsert_menu(
             .flat_map(|g| g.iter().map(|c| c.name.as_str()))
             .collect::<Vec<_>>()
             .join(" ");
-        let dict_ratio = crate::parser::dictionary::calculate_match_ratio(&all_text);
+        let dict_ratio = crate::quality::dictionary::calculate_match_ratio(&all_text);
 
-        let incoming_quality_input = shared::services::quality_score::MenuQualityInput {
+        let incoming_quality_input = shared::domain::quality::cqs_score::MenuQualityInput {
             meal_type: incoming_meal_str.to_string(),
             primary_dishes: incoming_dish_inputs,
             has_celiac,
@@ -1696,14 +1695,13 @@ pub async fn upsert_menu(
             anomaly_score: None,
             dictionary_match_ratio: Some(dict_ratio),
         };
-        let incoming_quality = shared::services::quality_score::QualityScoreService::calculate(
+        let incoming_quality = shared::domain::quality::cqs_score::QualityScoreService::calculate(
             &incoming_quality_input,
         );
 
         let existing_meta =
-            shared::services::source_registry::SourceRegistry::resolve(existing_source);
-        let incoming_meta =
-            shared::services::source_registry::SourceRegistry::resolve(&source_type);
+            shared::infra::source_registry::SourceRegistry::resolve(existing_source);
+        let incoming_meta = shared::infra::source_registry::SourceRegistry::resolve(&source_type);
 
         let quality_delta = incoming_quality.total - existing_quality.total;
         let priority_delta = incoming_priority - current_priority;
@@ -1711,8 +1709,8 @@ pub async fn upsert_menu(
         let should_archive_incoming = if incoming_is_quarantined && !existing_is_quarantined {
             // 1. Karantina Koruması: Karantinadaki kaynak güvenilir kaynağı asla ezemez
             true
-        } else if existing_meta.tier == shared::services::source_registry::TrustTier::GroundTruth
-            && incoming_meta.tier < shared::services::source_registry::TrustTier::GroundTruth
+        } else if existing_meta.tier == shared::infra::source_registry::TrustTier::GroundTruth
+            && incoming_meta.tier < shared::infra::source_registry::TrustTier::GroundTruth
         {
             // 2. Saha Gerçeği Koruması: Mevcut menü saha teyitliyse (admin veya teyitli kullanıcı/pano),
             // merkezi web kazıyıcıları bu menüyü ezemez.
@@ -1832,7 +1830,7 @@ pub async fn upsert_menu(
             // kalori bilgisi getiriyorsa, çapraz aile konsensüsü ve yemek eşleşmesi sağlandığı takdirde kalori aralığı güncellenir.
             if m.status == MenuStatusEnum::Approved
                 && (calorie_range_min.is_some() || calorie_range_max.is_some())
-                && shared::services::source_registry::SourceRegistry::is_cross_family_consensus(
+                && shared::infra::source_registry::SourceRegistry::is_cross_family_consensus(
                     existing_source,
                     &source_type,
                 )
@@ -2191,7 +2189,7 @@ pub async fn upsert_menu(
     if let Some(m) = menu
         && m.status == MenuStatusEnum::Approved
     {
-        shared::services::immutable_store::ImmutableStore::write_menu_hash(db, menu_id).await?;
+        shared::infra::immutable_store::ImmutableStore::write_menu_hash(db, menu_id).await?;
     }
 
     Ok(true)
@@ -2203,9 +2201,9 @@ pub async fn get_or_create_dish_alias(
     category: Option<String>,
 ) -> Result<(i32, i32)> {
     let sanitized = sanitize_dish_name(raw_name);
-    let canonical_name = crate::parser::normalizer::normalize_food_name(&sanitized);
+    let canonical_name = shared::domain::quality::normalizer::normalize_food_name(&sanitized);
     let final_category =
-        category.or_else(|| shared::services::categorizer::categorize_dish(&canonical_name));
+        category.or_else(|| shared::domain::menu::categorizer::categorize_dish(&canonical_name));
 
     let stmt = sea_orm::Statement::from_sql_and_values(
         sea_orm::DbBackend::Postgres,
@@ -2465,13 +2463,13 @@ mod tests {
         // 2. Upsert Day 1 Menu (will be the genesis for this test run)
         let date1 = NaiveDate::from_ymd_opt(2026, 7, 14).unwrap();
         let dishes1 = vec![
-            vec![crate::parser::models::MenuComponent {
+            vec![crate::domain::models::MenuComponent {
                 name: "Mercimek Çorbası".to_string(),
                 amount: None,
                 calories: None,
                 category: None,
             }],
-            vec![crate::parser::models::MenuComponent {
+            vec![crate::domain::models::MenuComponent {
                 name: "Tavuk Izgara".to_string(),
                 amount: None,
                 calories: None,
@@ -2511,13 +2509,13 @@ mod tests {
         // 3. Upsert Day 2 Menu (references Day 1 in the hash chain)
         let date2 = NaiveDate::from_ymd_opt(2026, 7, 15).unwrap();
         let dishes2 = vec![
-            vec![crate::parser::models::MenuComponent {
+            vec![crate::domain::models::MenuComponent {
                 name: "Ezogelin Çorbası".to_string(),
                 amount: None,
                 calories: None,
                 category: None,
             }],
-            vec![crate::parser::models::MenuComponent {
+            vec![crate::domain::models::MenuComponent {
                 name: "Et Döner".to_string(),
                 amount: None,
                 calories: None,
@@ -2687,28 +2685,28 @@ mod tests {
 
         // 1. En az 2 yemek eşleşiyorsa konsensüs vardır
         let incoming_match = vec![
-            vec![crate::parser::models::MenuComponent::from(
+            vec![crate::domain::models::MenuComponent::from(
                 "Mercimek Çorbası",
             )],
-            vec![crate::parser::models::MenuComponent::from("Orman Kebabı")],
-            vec![crate::parser::models::MenuComponent::from("Bulgur Pilavı")],
+            vec![crate::domain::models::MenuComponent::from("Orman Kebabı")],
+            vec![crate::domain::models::MenuComponent::from("Bulgur Pilavı")],
         ];
         assert!(super::check_dish_consensus(&existing, &incoming_match));
 
         // 2. Tamamen alakasız menüde konsensüs yoktur
         let incoming_conflict = vec![
-            vec![crate::parser::models::MenuComponent::from(
+            vec![crate::domain::models::MenuComponent::from(
                 "Tarhana Çorbası",
             )],
-            vec![crate::parser::models::MenuComponent::from("Tavuk Sote")],
-            vec![crate::parser::models::MenuComponent::from("Makarna")],
+            vec![crate::domain::models::MenuComponent::from("Tavuk Sote")],
+            vec![crate::domain::models::MenuComponent::from("Makarna")],
         ];
         assert!(!super::check_dish_consensus(&existing, &incoming_conflict));
     }
 
     #[test]
     fn test_decision_matrix_hierarchy_and_regression() {
-        use shared::services::source_registry::{SourceRegistry, TrustTier};
+        use shared::infra::source_registry::{SourceRegistry, TrustTier};
 
         let admin_meta = SourceRegistry::resolve("kepce-admin");
         let user_meta = SourceRegistry::resolve("kepce-kullanici");
@@ -2770,13 +2768,13 @@ mod tests {
         // Aynı yemek iki farklı slotta: unique constraint
         // (menu_id, dish_alias_id, package_name) ihlal edilmemeli.
         let dishes = vec![
-            vec![crate::parser::models::MenuComponent::from(
+            vec![crate::domain::models::MenuComponent::from(
                 "Mercimek Çorbası",
             )],
-            vec![crate::parser::models::MenuComponent::from(
+            vec![crate::domain::models::MenuComponent::from(
                 "Mercimek Çorbası",
             )],
-            vec![crate::parser::models::MenuComponent::from("Pirinç Pilavı")],
+            vec![crate::domain::models::MenuComponent::from("Pirinç Pilavı")],
         ];
 
         let res = super::upsert_menu(

@@ -1,7 +1,7 @@
 //! Veritabanı tablo tarama ve satır düzenleme işleyicileri.
 
 use super::sanitize_ident;
-use crate::{config::AppState, error::AppError, extractors::auth::AdminUser};
+use crate::{core::config::AppState, core::error::AppError, core::extractors::auth::AdminUser};
 use axum::{
     Json,
     extract::{Path, Query, State},

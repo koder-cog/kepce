@@ -1,6 +1,6 @@
 //! Moderasyon hata türleri ve HTTP durum eşlemeleri.
 
-use crate::error::AppError;
+use crate::core::error::AppError;
 use sea_orm::DbErr;
 
 #[derive(Debug)]

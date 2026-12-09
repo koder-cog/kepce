@@ -27,7 +27,7 @@ pub fn get_baseline_vector() -> Option<&'static Vec<f32>> {
         .get_or_init(|| {
             let model_mutex = get_model()?;
             let mut model = model_mutex.lock().ok()?;
-            let dict = crate::parser::dictionary::get_dictionary();
+            let dict = crate::quality::dictionary::get_dictionary();
             let baseline_text: String = dict.iter().copied().collect::<Vec<_>>().join(" ");
             let mut embeddings = model.embed(vec![baseline_text], None).ok()?;
             embeddings.pop()
@@ -60,7 +60,7 @@ pub fn calculate_lexical_fallback_distance(text: &str) -> Option<f32> {
     if text.trim().is_empty() {
         return None;
     }
-    let match_ratio = crate::parser::dictionary::calculate_match_ratio(text);
+    let match_ratio = crate::quality::dictionary::calculate_match_ratio(text);
     let distance = (1.0 - (match_ratio / 100.0) as f32).clamp(0.0, 1.0);
     tracing::debug!(
         "Çevrimdışı anomali analizi uygulandı (oran: {:.1}%, mesafe: {:.2})",

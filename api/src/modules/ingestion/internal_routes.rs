@@ -10,8 +10,8 @@ use std::path::Path;
 use subtle::ConstantTimeEq;
 
 use crate::{
-    config::AppState, dto::internal_ingest::InternalKykyemekIngestRequest,
-    services::internal_ingest::InternalIngestService,
+    core::config::AppState, modules::ingestion::dto::InternalKykyemekIngestRequest,
+    modules::ingestion::internal_service::InternalIngestService,
 };
 
 pub fn router() -> Router<AppState> {

@@ -1,6 +1,6 @@
-use api::config::{AppState, Config};
-use api::dto::user::UserRole;
-use api::extractors::auth::Claims;
+use api::core::config::{AppState, Config};
+use api::core::extractors::auth::Claims;
+use api::modules::identity::dto::UserRole;
 use axum::{
     body::Body,
     extract::ConnectInfo,
@@ -44,7 +44,7 @@ async fn setup_app() -> (axum::Router, Config) {
     let state = AppState {
         db,
         config: Arc::new(config.clone()),
-        rate_limiter: Arc::new(api::middleware::rate_limiter::RateLimiter::new()),
+        rate_limiter: Arc::new(api::core::middleware::rate_limiter::RateLimiter::new()),
     };
     let router = axum::Router::new()
         .route(
@@ -61,7 +61,7 @@ async fn setup_app() -> (axum::Router, Config) {
         )
         .layer(axum::middleware::from_fn_with_state(
             state,
-            api::middleware::rate_limiter::rate_limit_middleware,
+            api::core::middleware::rate_limiter::rate_limit_middleware,
         ));
     (router, config)
 }

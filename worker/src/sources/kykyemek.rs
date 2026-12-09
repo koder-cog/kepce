@@ -1,13 +1,13 @@
 use chrono::NaiveDate;
 use scraper::{Html, Selector};
-use shared::services::content_guard::ContentGuard;
+use shared::domain::quality::content_guard::ContentGuard;
 
 use shared::entities::sea_orm_active_enums::MealTypeEnum;
 
 pub struct KykyemekParseResult {
     pub date: NaiveDate,
-    pub dishes: Vec<Vec<crate::parser::models::MenuComponent>>,
-    pub takeaways: Vec<(String, Vec<Vec<crate::parser::models::MenuComponent>>)>,
+    pub dishes: Vec<Vec<crate::domain::models::MenuComponent>>,
+    pub takeaways: Vec<(String, Vec<Vec<crate::domain::models::MenuComponent>>)>,
     pub min_calories: Option<i32>,
     pub max_calories: Option<i32>,
     pub detected_meal: Option<MealTypeEnum>,
@@ -120,7 +120,7 @@ pub fn parse_kykyemek_html(
                 || text_lower.contains("al gotur")
             {
                 if let Some(mut pkgs) =
-                    crate::parser::takeaway::parse_takeaway_menu(&text, city_slug, meal_type)
+                    crate::quality::takeaway::parse_takeaway_menu(&text, city_slug, meal_type)
                 {
                     takeaways.append(&mut pkgs);
                 }
@@ -155,14 +155,14 @@ pub fn parse_kykyemek_html(
 
                     let mut resolved = false;
                     if let Some(uuid) = id_val
-                        && let Some(slots) = crate::parser::takeaway::get_cached_fastmenu(uuid)
+                        && let Some(slots) = crate::quality::takeaway::get_cached_fastmenu(uuid)
                     {
                         takeaways.push((name_val.to_string(), slots));
                         resolved = true;
                     }
 
                     if !resolved
-                        && let Some(mut pkgs) = crate::parser::takeaway::parse_takeaway_menu(
+                        && let Some(mut pkgs) = crate::quality::takeaway::parse_takeaway_menu(
                             name_val, city_slug, meal_type,
                         )
                     {
@@ -173,7 +173,7 @@ pub fn parse_kykyemek_html(
             if let Some(onclick) = btn.value().attr("onclick")
                 && onclick.contains("showFastMenu")
                 && let Some(mut pkgs) =
-                    crate::parser::takeaway::parse_takeaway_menu(onclick, city_slug, meal_type)
+                    crate::quality::takeaway::parse_takeaway_menu(onclick, city_slug, meal_type)
             {
                 takeaways.append(&mut pkgs);
             }
@@ -259,7 +259,7 @@ struct AltAccumulator {
     detail_parts: Vec<String>,
 }
 
-fn flush_alt(acc: &mut AltAccumulator, results: &mut Vec<crate::parser::models::MenuComponent>) {
+fn flush_alt(acc: &mut AltAccumulator, results: &mut Vec<crate::domain::models::MenuComponent>) {
     let main_raw = acc.main_parts.join(" ");
     let main_str = main_raw.split_whitespace().collect::<Vec<_>>().join(" ");
     let detail_raw = acc.detail_parts.join(" ");
@@ -292,7 +292,7 @@ fn flush_alt(acc: &mut AltAccumulator, results: &mut Vec<crate::parser::models::
 
 pub fn parse_rich_dish_paragraph(
     p: scraper::ElementRef,
-) -> Vec<crate::parser::models::MenuComponent> {
+) -> Vec<crate::domain::models::MenuComponent> {
     let mut results = Vec::new();
     let mut acc = AltAccumulator::default();
 
@@ -362,7 +362,7 @@ pub fn parse_rich_dish_paragraph(
     results
 }
 
-pub fn clean_and_split_dish(text: String) -> Vec<crate::parser::models::MenuComponent> {
+pub fn clean_and_split_dish(text: String) -> Vec<crate::domain::models::MenuComponent> {
     if ContentGuard::is_junk_dish_text(&text) {
         return Vec::new();
     }
@@ -373,7 +373,7 @@ pub fn clean_and_split_dish(text: String) -> Vec<crate::parser::models::MenuComp
     for part in parts {
         let cleaned = part.trim().to_string();
         if !cleaned.is_empty() && !ContentGuard::is_junk_dish_text(&cleaned) {
-            dish_group.push(crate::parser::models::MenuComponent {
+            dish_group.push(crate::domain::models::MenuComponent {
                 name: cleaned,
                 amount: None,
                 calories: None,

@@ -1,18 +1,20 @@
 //! Platform istatistikleri, liderlik tabloları ve trend endpoint'leri.
-use crate::dto::comment::CommentResponseDto;
-use crate::dto::statistics::{HumanityStatsDto, ModerationStatsDto, TopDishDto, TrendingTagDto};
-use crate::services::comment::CommentService;
-use crate::services::statistics::{StatisticsService, StatsError};
+use crate::modules::community::comment_service::CommentService;
+use crate::modules::community::dto::comment::CommentResponseDto;
+use crate::modules::platform::dto::statistics::{
+    HumanityStatsDto, ModerationStatsDto, TopDishDto, TrendingTagDto,
+};
+use crate::modules::platform::statistics_service::{StatisticsService, StatsError};
 use axum::{
     Json, Router,
     extract::{Query, State},
     routing::get,
 };
 
-use crate::error::AppError;
-use crate::extractors::auth::AuthenticatedUser;
+use crate::core::error::AppError;
+use crate::core::extractors::auth::AuthenticatedUser;
 
-pub fn router() -> Router<crate::config::AppState> {
+pub fn router() -> Router<crate::core::config::AppState> {
     Router::new()
         .route("/top-dishes", get(get_top_dishes))
         .route("/worst-dishes", get(get_worst_dishes))

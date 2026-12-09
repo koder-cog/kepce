@@ -160,7 +160,7 @@ pub fn get_pricing_info_for_city(
     category: Option<&str>,
     name: &str,
 ) -> Option<PriceInfo> {
-    let target_date = serve_date.unwrap_or_else(crate::utils::time::istanbul_today);
+    let target_date = serve_date.unwrap_or_else(crate::core::utils::time::istanbul_today);
 
     // Sezon dışı / nöbetçi yurt döneminde fiyat gösterilmez
     if is_off_season_date(target_date) {
@@ -202,7 +202,8 @@ pub fn get_pricing_info_for_city(
                     }
 
                     // 3. Fallback to dynamic rule-based categorizer
-                    if let Some(detected_cat) = shared::services::categorizer::categorize_dish(name)
+                    if let Some(detected_cat) =
+                        shared::domain::menu::categorizer::categorize_dish(name)
                     {
                         let upper_detected = detected_cat.to_uppercase();
                         if let Some(info) = mp.categories.get(&upper_detected) {
@@ -243,7 +244,7 @@ pub async fn get_city_pricing(
     use sea_orm::{ColumnTrait, QueryFilter, QueryOrder};
     use shared::entities::pricing_periods;
 
-    let date = target_date.unwrap_or_else(crate::utils::time::istanbul_today);
+    let date = target_date.unwrap_or_else(crate::core::utils::time::istanbul_today);
     let off_season = is_off_season_date(date);
 
     let map_meal = |meal_opt: &Option<MealPricing>| -> Vec<CategoryPriceItemDto> {

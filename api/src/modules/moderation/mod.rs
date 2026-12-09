@@ -16,7 +16,7 @@ pub mod users;
 
 use axum::Router;
 
-pub fn router() -> Router<crate::config::AppState> {
+pub fn router() -> Router<crate::core::config::AppState> {
     Router::new()
         .merge(submissions::router())
         .merge(menus::router())

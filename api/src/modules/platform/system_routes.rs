@@ -1,12 +1,12 @@
-use crate::dto::system::{
+use crate::core::error::AppError;
+use crate::core::extractors::auth::AdminUser;
+use crate::modules::platform::dto::system::{
     ComponentHistoryDto, SystemHealthResponseDto, SystemStatusDto, VerifyTreeResponseDto,
 };
-use crate::error::AppError;
-use crate::extractors::auth::AdminUser;
-use crate::services::system::SystemService;
+use crate::modules::platform::system_service::SystemService;
 use axum::{Json, Router, extract::State, routing::get};
 
-pub fn router() -> Router<crate::config::AppState> {
+pub fn router() -> Router<crate::core::config::AppState> {
     Router::new()
         .route("/health", get(health_check))
         .route("/status", get(system_status))

@@ -3,15 +3,15 @@ use chrono::{Datelike, NaiveDate};
 use rand::Rng;
 use reqwest::Client;
 use sea_orm::{ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter};
+use shared::domain::quality::content_guard::ContentGuard;
 use shared::entities::{
     cities, dish_aliases, menu_dishes,
     sea_orm_active_enums::{MealTypeEnum, MenuStatusEnum},
 };
-use shared::services::content_guard::ContentGuard;
 use std::sync::OnceLock;
 
-use crate::parser::models::MenuComponent;
-use crate::tasks::scraper::upsert_menu;
+use crate::domain::models::MenuComponent;
+use crate::jobs::ingestion::scraper::upsert_menu;
 
 /// Fallback kaynak hiyerarşisi:
 ///   kykyemek.com (6) > yurtmenu.net (karantina: 5) > kykmenum.com (4) > kykmenu.com.tr (3)
@@ -19,7 +19,7 @@ use crate::tasks::scraper::upsert_menu;
 /// Bu task SADECE birincil kaynakta (kykyemek) o şehir/o gün için kayıt
 /// bulunamadığında devreye girer ("boşa debelenme"yi önler). Kayıt zaten
 /// varsa hiçbir HTTP isteği yapılmaz.
-const UA: &str = crate::tasks::scraper::BROWSER_UA;
+const UA: &str = crate::jobs::ingestion::scraper::BROWSER_UA;
 
 struct DayGaps {
     breakfast: bool,
@@ -339,7 +339,7 @@ async fn fill_day_from_history(
             .await
             && let Ok(html) = res.text().await
         {
-            let menu = crate::parser::yurtmenu::parse_yurtmenu_html(&html);
+            let menu = crate::sources::yurtmenu::parse_yurtmenu_html(&html);
             if need_breakfast && let Some(dishes) = menu.breakfast {
                 let (min, max) = parse_kcal_range(menu.breakfast_kcal.as_deref());
                 if upsert_menu(
@@ -399,7 +399,7 @@ async fn fill_day_from_history(
             .send()
             .await
             && let Ok(html) = res.text().await
-            && let Some(menu) = crate::parser::kykmenum::parse_kykmenum_html(&html)
+            && let Some(menu) = crate::sources::kykmenum::parse_kykmenum_html(&html)
         {
             if need_breakfast
                 && let Some(dishes) = menu.breakfast
@@ -509,9 +509,10 @@ async fn menus_missing_check(
         });
 
         if has_valid_dish {
-            let priority =
-                crate::tasks::scraper::get_source_priority(m.source_type.as_deref().unwrap_or(""));
-            let is_quarantined = crate::tasks::scraper::is_quarantined_source(
+            let priority = crate::jobs::ingestion::scraper::get_source_priority(
+                m.source_type.as_deref().unwrap_or(""),
+            );
+            let is_quarantined = crate::jobs::ingestion::scraper::is_quarantined_source(
                 m.source_type.as_deref().unwrap_or(""),
             );
             // Eğer mevcut kaynak güvenilir bülten (kykyemek: 6) veya daha yüksek
@@ -565,7 +566,7 @@ async fn fill_day_from_fallbacks(
             .await
             && let Ok(html) = res.text().await
         {
-            let menu = crate::parser::yurtmenu::parse_yurtmenu_html(&html);
+            let menu = crate::sources::yurtmenu::parse_yurtmenu_html(&html);
             if need_breakfast && let Some(dishes) = menu.breakfast {
                 let (min, max) = parse_kcal_range(menu.breakfast_kcal.as_deref());
                 if upsert_menu(
@@ -627,7 +628,7 @@ async fn fill_day_from_fallbacks(
             .send()
             .await
             && let Ok(html) = res.text().await
-            && let Some(menu) = crate::parser::kykmenum::parse_kykmenum_html(&html)
+            && let Some(menu) = crate::sources::kykmenum::parse_kykmenum_html(&html)
         {
             if need_breakfast && let Some(dishes) = menu.breakfast {
                 if upsert_menu(
@@ -798,7 +799,7 @@ fn is_kykmenu_junk(text: &str) -> bool {
         regex::Regex::new(r"(?i)(yemek listesi|KYK Men|kahvalt.{0,3}ak.{0,3}am|^[-←→•*])").unwrap()
     });
     text.len() < 3
-        || shared::services::content_guard::ContentGuard::is_junk_dish_text(text)
+        || shared::domain::quality::content_guard::ContentGuard::is_junk_dish_text(text)
         || re.is_match(text)
 }
 

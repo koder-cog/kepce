@@ -1,14 +1,14 @@
 //! Kimlik doğrulama, kayıt, oturum yönetimi ve kriptografik kurtarma anahtarı endpoint'leri.
-use crate::config::Config;
-use crate::dto::user::{
+use crate::core::config::Config;
+use crate::core::error::AppError;
+use crate::core::extractors::auth::AuthenticatedUser;
+use crate::core::extractors::validated::ValidatedJson;
+use crate::modules::identity::auth_service::{AuthError, AuthService};
+use crate::modules::identity::dto::{
     AuthResponseDto, ConfirmRecoveryDto, LoginRequestDto, RegenerateRecoveryDto,
     RegisterRequestDto, ResetPasswordWithRecoveryDto, UserProfileDto, UserRole,
 };
-use crate::error::AppError;
-use crate::extractors::auth::AuthenticatedUser;
-use crate::extractors::validated::ValidatedJson;
-use crate::services::auth::{AuthError, AuthService};
-use crate::services::user::UserService;
+use crate::modules::identity::user_service::UserService;
 use axum::{
     Json, Router,
     extract::{Multipart, Path, State},
@@ -19,7 +19,7 @@ use sea_orm::{ActiveModelTrait, ActiveValue::Set, ColumnTrait, EntityTrait, Quer
 use shared::entities::{prelude::Users, users};
 use uuid::Uuid;
 
-pub fn router() -> Router<crate::config::AppState> {
+pub fn router() -> Router<crate::core::config::AppState> {
     Router::new()
         .route("/register", post(register))
         .route("/login", post(login))
@@ -105,7 +105,7 @@ async fn register(
         if let Some(conn) = connect_info {
             exts.insert(conn);
         }
-        crate::middleware::rate_limiter::get_client_ip(&req_headers, &exts)
+        crate::core::middleware::rate_limiter::get_client_ip(&req_headers, &exts)
     };
     let subnet_hash = client_ip.as_ref().and_then(|ip| {
         let prefix = shared::domain::quality::ContentGuard::extract_subnet_prefix(&ip.to_string());
@@ -171,7 +171,7 @@ async fn login(
         if let Some(conn) = connect_info {
             exts.insert(conn);
         }
-        crate::middleware::rate_limiter::get_client_ip(&req_headers, &exts)
+        crate::core::middleware::rate_limiter::get_client_ip(&req_headers, &exts)
     };
     let subnet_hash = client_ip.as_ref().and_then(|ip| {
         let prefix = shared::domain::quality::ContentGuard::extract_subnet_prefix(&ip.to_string());
@@ -254,7 +254,7 @@ async fn refresh(
     validation.set_issuer(&["kepce"]);
     validation.set_audience(&["kepce-refresh"]);
 
-    let token_data = jsonwebtoken::decode::<crate::extractors::auth::RefreshClaims>(
+    let token_data = jsonwebtoken::decode::<crate::core::extractors::auth::RefreshClaims>(
         refresh_token,
         &jsonwebtoken::DecodingKey::from_secret(config.jwt_secret.as_bytes()),
         &validation,
@@ -308,7 +308,7 @@ async fn refresh(
         if let Some(conn) = connect_info {
             exts.insert(conn);
         }
-        crate::middleware::rate_limiter::get_client_ip(&req_headers, &exts)
+        crate::core::middleware::rate_limiter::get_client_ip(&req_headers, &exts)
     };
     let subnet_hash = client_ip.as_ref().and_then(|ip| {
         let prefix = shared::domain::quality::ContentGuard::extract_subnet_prefix(&ip.to_string());
@@ -398,7 +398,7 @@ async fn logout(
         let mut validation = jsonwebtoken::Validation::default();
         validation.set_issuer(&["kepce"]);
         validation.set_audience(&["kepce-refresh"]);
-        if let Ok(td) = jsonwebtoken::decode::<crate::extractors::auth::RefreshClaims>(
+        if let Ok(td) = jsonwebtoken::decode::<crate::core::extractors::auth::RefreshClaims>(
             &refresh_token,
             &jsonwebtoken::DecodingKey::from_secret(config.jwt_secret.as_bytes()),
             &validation,
@@ -458,20 +458,23 @@ async fn get_me(
 async fn update_me(
     State(db): State<sea_orm::DatabaseConnection>,
     user: AuthenticatedUser,
-    ValidatedJson(payload): ValidatedJson<crate::dto::user::UpdateProfileDto>,
-) -> Result<Json<crate::dto::user::UserProfileDto>, AppError> {
-    let profile = crate::services::user::UserService::update_user(&db, user.id, payload)
-        .await
-        .map_err(|e| match e {
-            crate::services::auth::AuthError::UserAlreadyExists => {
-                AppError::BadRequest("Bu kullanıcı adı zaten kullanılıyor".to_string())
-            }
-            crate::services::auth::AuthError::InvalidCredentials => {
-                AppError::BadRequest("Mevcut şifre hatalı".to_string())
-            }
-            crate::services::auth::AuthError::InvalidUsername(msg) => AppError::BadRequest(msg),
-            _ => AppError::Internal("Profil güncellenirken bir hata oluştu".to_string()),
-        })?;
+    ValidatedJson(payload): ValidatedJson<crate::modules::identity::dto::UpdateProfileDto>,
+) -> Result<Json<crate::modules::identity::dto::UserProfileDto>, AppError> {
+    let profile =
+        crate::modules::identity::user_service::UserService::update_user(&db, user.id, payload)
+            .await
+            .map_err(|e| match e {
+                crate::modules::identity::auth_service::AuthError::UserAlreadyExists => {
+                    AppError::BadRequest("Bu kullanıcı adı zaten kullanılıyor".to_string())
+                }
+                crate::modules::identity::auth_service::AuthError::InvalidCredentials => {
+                    AppError::BadRequest("Mevcut şifre hatalı".to_string())
+                }
+                crate::modules::identity::auth_service::AuthError::InvalidUsername(msg) => {
+                    AppError::BadRequest(msg)
+                }
+                _ => AppError::Internal("Profil güncellenirken bir hata oluştu".to_string()),
+            })?;
 
     Ok(Json(profile))
 }
@@ -479,7 +482,7 @@ async fn update_me(
 async fn delete_me(
     State(db): State<sea_orm::DatabaseConnection>,
     user: AuthenticatedUser,
-    ValidatedJson(payload): ValidatedJson<crate::dto::user::DeleteAccountDto>,
+    ValidatedJson(payload): ValidatedJson<crate::modules::identity::dto::DeleteAccountDto>,
 ) -> Result<Json<serde_json::Value>, AppError> {
     // SA-12: Hesap silme step-up auth ister - mevcut şifre doğrulanmadan silme yapılmaz.
     let db_user = Users::find_by_id(user.id)
@@ -530,7 +533,7 @@ async fn get_sessions(
         validation.set_audience(&["kepce-refresh"]);
         validation.validate_exp = false;
 
-        if let Ok(td) = jsonwebtoken::decode::<crate::extractors::auth::RefreshClaims>(
+        if let Ok(td) = jsonwebtoken::decode::<crate::core::extractors::auth::RefreshClaims>(
             &refresh_token,
             &jsonwebtoken::DecodingKey::from_secret(config.jwt_secret.as_bytes()),
             &validation,
@@ -758,7 +761,7 @@ async fn toggle_pinned(
     })))
 }
 
-use crate::dto::user::{NotificationDto, NotificationMarkReadDto};
+use crate::modules::identity::dto::{NotificationDto, NotificationMarkReadDto};
 use sea_orm::QueryOrder;
 use shared::entities::prelude::Notifications;
 

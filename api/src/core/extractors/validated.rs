@@ -3,7 +3,7 @@
 //! Axum'ın varsayılan `Json<T>` extractor'ına ek olarak DTO tiplerinde tanımlı
 //! `#[validate]` kurallarını çalıştırır; geçersiz girdilerde istemciye standart `AppError` döner.
 
-use crate::error::AppError;
+use crate::core::error::AppError;
 use axum::{
     Json, async_trait,
     extract::{FromRequest, Request},

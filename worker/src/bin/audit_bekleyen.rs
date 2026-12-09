@@ -6,11 +6,11 @@
 //! Kullanım: `cargo run -p worker --example audit_bekleyen -- <dizin>`
 
 use std::path::{Path, PathBuf};
-use worker::parser::core::ParseDiagnostics;
-use worker::parser::models::MenuDatabase;
-use worker::tasks::file_ingest::{
+use worker::domain::models::MenuDatabase;
+use worker::jobs::ingestion::file_ingest::{
     GateConfig, IngestOutcome, build_parsed_file, classify_ingest, reason_message,
 };
+use worker::pipeline::ParseDiagnostics;
 
 fn summarize(
     db: &MenuDatabase,
@@ -110,7 +110,9 @@ fn parse_offline(path: &Path) -> Option<(MenuDatabase, ParseDiagnostics)> {
     let mut db = MenuDatabase::new();
     let result: Option<(MenuDatabase, ParseDiagnostics)> = match ext.as_str() {
         "xlsx" | "xls" => {
-            match worker::parser::excel::parse_excel_with_diagnostics(&path_str, &mut db) {
+            match worker::pipeline::l0_router::excel::parse_excel_with_diagnostics(
+                &path_str, &mut db,
+            ) {
                 Ok(diag) => Some((db, diag)),
                 Err(e) => {
                     println!("    [HATA] excel: {e}");
@@ -124,7 +126,8 @@ fn parse_offline(path: &Path) -> Option<(MenuDatabase, ParseDiagnostics)> {
                 .and_then(|n| n.to_str())
                 .unwrap_or("unknown.json");
             match std::fs::read_to_string(path).ok().and_then(|c| {
-                worker::parser::json::parse_json_str_with_diagnostics(&c, file_name).ok()
+                worker::pipeline::l0_router::json_dp::parse_json_str_with_diagnostics(&c, file_name)
+                    .ok()
             }) {
                 Some((d, mismatches)) => Some((
                     d,
@@ -143,7 +146,7 @@ fn parse_offline(path: &Path) -> Option<(MenuDatabase, ParseDiagnostics)> {
     };
     result.map(|(mut db, diag)| {
         for day in db.values_mut() {
-            worker::parser::validation::finalize_day_metadata(day);
+            worker::quality::cqs_validator::finalize_day_metadata(day);
         }
         (db, diag)
     })

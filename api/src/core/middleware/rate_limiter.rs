@@ -19,9 +19,9 @@ use axum::{
 };
 use jsonwebtoken::{DecodingKey, Validation, decode};
 
-use crate::config::AppState;
-use crate::dto::user::UserRole;
-use crate::extractors::auth::{Claims, extract_bearer_or_cookie_token};
+use crate::core::config::AppState;
+use crate::core::extractors::auth::{Claims, extract_bearer_or_cookie_token};
+use crate::modules::identity::dto::UserRole;
 
 #[derive(Hash, Eq, PartialEq, Clone, Copy, Debug)]
 pub enum RateLimitCategory {

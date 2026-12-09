@@ -1,10 +1,12 @@
 //! Menü yorumları, duygu oyları ve kullanıcı reaksiyon endpoint'leri.
-use crate::dto::comment::{CommentResponseDto, CreateCommentDto, UpdateCommentDto};
-use crate::dto::reaction::ReactionRequestDto;
-use crate::error::AppError;
-use crate::extractors::validated::ValidatedJson;
-use crate::services::comment::{CommentError, CommentService};
-use crate::services::reaction::{ReactionError, ReactionService};
+use crate::core::error::AppError;
+use crate::core::extractors::validated::ValidatedJson;
+use crate::modules::community::comment_service::{CommentError, CommentService};
+use crate::modules::community::dto::comment::{
+    CommentResponseDto, CreateCommentDto, UpdateCommentDto,
+};
+use crate::modules::community::dto::reaction::ReactionRequestDto;
+use crate::modules::community::reaction_service::{ReactionError, ReactionService};
 use axum::{
     Json, Router,
     extract::{Path, Query, State},
@@ -14,11 +16,11 @@ use axum::{
 use std::sync::Arc;
 use uuid::Uuid;
 
-use crate::config::Config;
-use crate::extractors::auth::{AuthenticatedUser, OptionalUser};
+use crate::core::config::Config;
+use crate::core::extractors::auth::{AuthenticatedUser, OptionalUser};
 use shared::domain::quality::content_guard::ContentGuard;
 
-pub fn router() -> Router<crate::config::AppState> {
+pub fn router() -> Router<crate::core::config::AppState> {
     Router::new()
         .route("/recent", get(get_recent_comments))
         .route("/menu/:menu_id", get(get_comments))

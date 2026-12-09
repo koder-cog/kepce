@@ -1,12 +1,12 @@
 //! Etiketler, sistem olayları ve veritabanı yönetim konsolu yönlendiricisi.
 
 use super::error::ModerationError;
-use crate::dto::moderation::{
+use crate::core::error::AppError;
+use crate::core::extractors::auth::AdminUser;
+use crate::core::extractors::validated::ValidatedJson;
+use crate::modules::moderation::dto::moderation::{
     CreateIncidentDto, CreateTagDto, IncidentAdminDto, TagResponseDto, UpdateIncidentDto,
 };
-use crate::error::AppError;
-use crate::extractors::auth::AdminUser;
-use crate::extractors::validated::ValidatedJson;
 use axum::{
     Json, Router,
     extract::{Path, State},
@@ -15,7 +15,7 @@ use axum::{
 use sea_orm::*;
 use shared::entities::{prelude::*, system_incidents, tags};
 
-pub fn router() -> Router<crate::config::AppState> {
+pub fn router() -> Router<crate::core::config::AppState> {
     Router::new()
         .route("/tags", get(get_tags).post(create_tag))
         .route("/tags/:tag_id", put(update_tag).delete(delete_tag))

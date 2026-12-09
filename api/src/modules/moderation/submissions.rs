@@ -5,10 +5,10 @@ use super::submission_files::{
     content_disposition_for, ingest_base_dir, list_submission_files, quarantine_base_dir,
     reject_submission_files, release_submission_files, resolve_preview_file,
 };
-use crate::dto::moderation::{SubmissionItemDto, UpdateSubmissionStatusDto};
-use crate::error::AppError;
-use crate::extractors::auth::AdminUser;
-use crate::extractors::validated::ValidatedJson;
+use crate::core::error::AppError;
+use crate::core::extractors::auth::AdminUser;
+use crate::core::extractors::validated::ValidatedJson;
+use crate::modules::moderation::dto::moderation::{SubmissionItemDto, UpdateSubmissionStatusDto};
 use axum::{
     Json, Router,
     body::Body,
@@ -22,7 +22,7 @@ use shared::entities::{menu_submissions, sea_orm_active_enums::AccountStatusEnum
 use std::collections::HashMap;
 use uuid::Uuid;
 
-pub fn router() -> Router<crate::config::AppState> {
+pub fn router() -> Router<crate::core::config::AppState> {
     Router::new()
         .route("/submissions", get(get_submissions_handler))
         .route(
