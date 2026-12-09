@@ -36,50 +36,18 @@ fn escape_xml(s: &str) -> String {
         .replace('\'', "&apos;")
 }
 
-/// Rozetlerin OG kartlarında gösterilip gösterilmeyeceğini kontrol eden bayrak.
-/// Kod yapısını korumak adına tutulur; tasarım kararı gereği kapalıdır.
-const ENABLE_OG_BADGES: bool = false;
-
-fn render_badge_svg(badge_text: Option<&str>) -> String {
-    if !ENABLE_OG_BADGES {
-        return String::new();
-    }
-
-    let Some(badge) = badge_text else {
-        return String::new();
-    };
-
-    if badge == "null" || badge.is_empty() {
-        return String::new();
-    }
-
-    let char_count = badge.chars().count();
-    let badge_width = (char_count as f32 * 17.0 + 64.0).max(120.0);
-    let badge_x = 1050.0 - badge_width;
-    let badge_center = badge_width / 2.0;
-
-    format!(
-        r##"<g transform="translate({badge_x}, 150)">
-            <rect width="{badge_width}" height="77" rx="38.5" fill="#ECBF7F"/>
-            <text x="{badge_center}" y="48" font-family="Public Sans" font-size="28" font-weight="800" fill="#242828" text-anchor="middle" dominant-baseline="central">{badge}</text>
-        </g>"##,
-    )
-}
-
 /// Standart Kart veya Dinamik Sayfa Kartı için SVG Oluşturucu
 pub fn render_og_card(
     title: Option<&str>,
     sub1: &str,
     sub2: Option<&str>,
-    badge: Option<&str>,
+    _badge: Option<&str>,
 ) -> Result<Vec<u8>, anyhow::Error> {
     let font_db = get_font_db();
 
     let safe_title = title.map(escape_xml);
     let safe_sub1 = escape_xml(sub1);
     let safe_sub2 = sub2.map(escape_xml);
-    let safe_badge = badge.map(escape_xml);
-    let badge_svg = render_badge_svg(safe_badge.as_deref());
 
     // Başlık ve Alt Metin Konumlandırmaları
     let content_svg = if let Some(sub2_text) = safe_sub2 {
@@ -161,13 +129,9 @@ pub fn render_og_card(
     <path d="M143 39.7c.7 7.7-4.6 14-12.2 14.8-7.6.8-14.7-3.8-15.4-11.5l20-4.7L133 8.4c-.4-3.8 3.4-8.7 9-8.1 4.2.4 7 4.5 7.3 8.3l-4.6.5c-.1-1.3-1.2-2.2-2.5-2.1s-2.2 1.3-2.1 2.5l2.9 30.2z"/>
   </g>
 
-  <!-- Rozet -->
-  {badge_svg}
-
   <!-- İçerik Metinleri -->
   {content_svg}
 </svg>"##,
-        badge_svg = badge_svg,
         content_svg = content_svg
     );
 
@@ -179,14 +143,12 @@ pub fn render_og_profile(
     username: &str,
     karma_text: &str,
     avatar_base64: Option<&str>,
-    badge: &str,
+    _badge: &str,
 ) -> Result<Vec<u8>, anyhow::Error> {
     let font_db = get_font_db();
 
     let safe_user = escape_xml(username);
     let safe_karma = escape_xml(karma_text);
-    let safe_badge = escape_xml(badge);
-    let badge_svg = render_badge_svg(Some(&safe_badge));
 
     let body_svg = if let Some(b64) = avatar_base64 {
         format!(
@@ -239,12 +201,8 @@ pub fn render_og_profile(
     <path d="M143 39.7c.7 7.7-4.6 14-12.2 14.8-7.6.8-14.7-3.8-15.4-11.5l20-4.7L133 8.4c-.4-3.8 3.4-8.7 9-8.1 4.2.4 7 4.5 7.3 8.3l-4.6.5c-.1-1.3-1.2-2.2-2.5-2.1s-2.2 1.3-2.1 2.5l2.9 30.2z"/>
   </g>
 
-  <!-- Rozet -->
-  {badge_svg}
-
   {body_svg}
 </svg>"##,
-        badge_svg = badge_svg,
         body_svg = body_svg
     );
 

@@ -12,7 +12,7 @@ use axum::{
 };
 
 use crate::core::error::AppError;
-use crate::core::extractors::auth::AuthenticatedUser;
+use crate::core::extractors::auth::OptionalUser;
 
 pub fn router() -> Router<crate::core::config::AppState> {
     Router::new()
@@ -106,7 +106,7 @@ async fn get_dish_tags(
 
 async fn get_global_top_comments(
     State(db): State<sea_orm::DatabaseConnection>,
-    user: Option<AuthenticatedUser>,
+    OptionalUser(user): OptionalUser,
     Query(query): Query<LimitQuery>,
 ) -> Result<Json<Vec<CommentResponseDto>>, AppError> {
     let limit = query.limit.unwrap_or(10).min(100);

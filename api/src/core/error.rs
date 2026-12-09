@@ -69,11 +69,6 @@ impl From<crate::modules::identity::user_service::UserError> for AppError {
             crate::modules::identity::user_service::UserError::NotFound => {
                 AppError::NotFound("User not found".to_string())
             }
-            crate::modules::identity::user_service::UserError::ConsentRequired => {
-                AppError::Forbidden(
-                    "Yurt dışı barındırma onayını tamamlamanız gerekmektedir.".to_string(),
-                )
-            }
             crate::modules::identity::user_service::UserError::DatabaseError(e) => {
                 tracing::error!("Database error in UserService: {}", e);
                 AppError::Internal("Database error".to_string())

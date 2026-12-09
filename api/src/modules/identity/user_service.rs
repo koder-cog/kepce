@@ -15,7 +15,6 @@ use uuid::Uuid;
 #[derive(Debug)]
 pub enum UserError {
     NotFound,
-    ConsentRequired,
     DatabaseError(DbErr),
 }
 
@@ -844,33 +843,6 @@ impl UserService {
         Ok(())
     }
 
-    /// Kullanıcının oturum sürümünü artırır - tüm refresh token'ları geçersiz kılar (SA-4).
-    /// Şifre değişimi, ban/suspend ve logout sırasında çağrılır.
-    pub async fn bump_token_version(
-        db: &DatabaseConnection,
-        user_id: Uuid,
-    ) -> Result<(), UserError> {
-        let user = Users::find_by_id(user_id)
-            .one(db)
-            .await
-            .map_err(UserError::DatabaseError)?
-            .ok_or(UserError::NotFound)?;
-
-        let mut active: users::ActiveModel = user.into();
-        active.token_version = Set(active.token_version.unwrap() + 1);
-        active.update(db).await.map_err(UserError::DatabaseError)?;
-        Ok(())
-    }
-
-    /// Avatar URL günceller
-    pub async fn update_avatar_url(
-        _db: &DatabaseConnection,
-        _user_id: Uuid,
-        _avatar_url: Option<String>,
-    ) -> Result<(), UserError> {
-        Ok(())
-    }
-
     /// Favori yemekleri listeler
     pub async fn get_favorites(
         db: &DatabaseConnection,
@@ -966,28 +938,6 @@ impl UserService {
             active.insert(db).await.map_err(UserError::DatabaseError)?;
             Ok(true)
         }
-    }
-
-    pub async fn give_cross_border_consent(
-        db: &DatabaseConnection,
-        user_id: Uuid,
-    ) -> Result<UserProfileDto, UserError> {
-        let user = Users::find_by_id(user_id)
-            .one(db)
-            .await
-            .map_err(UserError::DatabaseError)?
-            .ok_or(UserError::NotFound)?;
-
-        Self::build_profile(db, user, true).await
-    }
-
-    /// KVKK Madde 9 yurt dışı barındırma onay durumunu kontrol eder.
-    /// Açık kişisel veri tutulmadığı ve yurt dışı veri aktarımı kalktığı için bu kontrol doğrudan Ok döner.
-    pub async fn ensure_cross_border_consent(
-        _db: &DatabaseConnection,
-        _user_id: Uuid,
-    ) -> Result<(), UserError> {
-        Ok(())
     }
 }
 

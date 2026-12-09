@@ -59,7 +59,7 @@ async fn get_vapid_key() -> Json<Value> {
 /// POST /api/v1/public/push/subscribe
 async fn subscribe(
     State(db): State<DatabaseConnection>,
-    opt_user: Option<crate::core::extractors::auth::AuthenticatedUser>,
+    crate::core::extractors::auth::OptionalUser(opt_user): crate::core::extractors::auth::OptionalUser,
     Json(req): Json<SubscribeRequest>,
 ) -> Result<Json<Value>, AppError> {
     if req.endpoint.trim().is_empty()
