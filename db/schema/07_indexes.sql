@@ -77,11 +77,14 @@ CREATE INDEX IF NOT EXISTS idx_menu_submissions_city_slug ON menu_submissions (c
 CREATE INDEX IF NOT EXISTS idx_menu_submissions_status ON menu_submissions (status);
 CREATE INDEX IF NOT EXISTS idx_pricing_periods_city_slug ON pricing_periods (city_slug);
 CREATE INDEX IF NOT EXISTS idx_meal_category_prices_period_id ON meal_category_prices (pricing_period_id);
+CREATE INDEX IF NOT EXISTS idx_takeaway_packages_city ON takeaway_packages (city_slug);
+CREATE INDEX IF NOT EXISTS idx_takeaway_slots_pkg ON takeaway_slots (package_id);
+CREATE INDEX IF NOT EXISTS idx_takeaway_slot_items_slot ON takeaway_slot_items (slot_id);
 
 -- 3.3. Kimlik ve Tercihler (Identity & Preferences Domain)
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_nickname_lower ON users (LOWER(nickname));
 CREATE INDEX IF NOT EXISTS idx_user_sessions_user_id ON user_sessions (user_id);
 CREATE INDEX IF NOT EXISTS idx_user_sessions_expires_at ON user_sessions (expires_at);
-CREATE INDEX IF NOT EXISTS idx_used_tokens_expires_at ON used_tokens (expires_at);
 CREATE INDEX IF NOT EXISTS idx_user_favorites_dish_id ON user_favorites (dish_id);
 CREATE INDEX IF NOT EXISTS idx_user_pinned_dishes_dish_id ON user_pinned_dishes (dish_id);
 CREATE INDEX IF NOT EXISTS idx_badges_slug ON badges (slug);

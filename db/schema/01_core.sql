@@ -4,6 +4,12 @@
 -- Bu dosya Kepçe'nin temel coğrafi ve yemek varlıklarını tanımlar.
 -- ==============================================================================
 
+-- 0. Migrasyon Geçmişi
+CREATE TABLE schema_migrations (
+    version VARCHAR(255) PRIMARY KEY,
+    applied_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+);
+
 -- 1. Şehirler
 CREATE TABLE cities (
     id SERIAL PRIMARY KEY,

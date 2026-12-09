@@ -23,8 +23,8 @@ CREATE TABLE menus (
     status menu_status_enum NOT NULL DEFAULT 'pending',
     bot_commentary TEXT,
     notice TEXT,
-    min_calories INTEGER,
-    max_calories INTEGER,
+    calorie_range_min INTEGER,
+    calorie_range_max INTEGER,
     created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     UNIQUE(city_id, serve_date, meal_type)
 );
@@ -37,6 +37,9 @@ CREATE TABLE menu_dishes (
     order_index INTEGER NOT NULL DEFAULT 0,
     is_alternative BOOLEAN NOT NULL DEFAULT false,
     package_name VARCHAR(50) NOT NULL DEFAULT 'NORMAL',
+    amount VARCHAR(100),
+    calories INTEGER,
+    price NUMERIC(10, 2) DEFAULT NULL,
     UNIQUE(menu_id, dish_alias_id, package_name)
 );
 
@@ -60,7 +63,6 @@ CREATE TABLE menu_submissions (
     year INTEGER NOT NULL,
     month INTEGER NOT NULL,
     notes TEXT,
-    rejection_reason TEXT,
     storage_ref TEXT,
     status VARCHAR(50) NOT NULL DEFAULT 'pending',
     created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
@@ -71,18 +73,49 @@ CREATE TABLE menu_submissions (
 CREATE TABLE pricing_periods (
     id SERIAL PRIMARY KEY,
     city_slug VARCHAR(255) NOT NULL REFERENCES cities(slug) ON DELETE CASCADE,
-    start_date DATE NOT NULL,
-    end_date DATE,
-    notes TEXT,
-    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+    period_start DATE NOT NULL,
+    period_end DATE NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 
 -- 7. Kategori Bazlı Öğün Fiyatları (Meal Category Prices)
 CREATE TABLE meal_category_prices (
     id SERIAL PRIMARY KEY,
     pricing_period_id INTEGER NOT NULL REFERENCES pricing_periods(id) ON DELETE CASCADE,
-    category VARCHAR(100) NOT NULL,
+    meal_type VARCHAR(20) NOT NULL,
+    category_name VARCHAR(100) NOT NULL,
+    portion_amount VARCHAR(100),
     price NUMERIC(10, 2) NOT NULL,
     created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 8. Al Götür Paket ve Slot Şeması (Takeaway Packages)
+CREATE TABLE takeaway_packages (
+    id SERIAL PRIMARY KEY,
+    city_slug VARCHAR(255) NOT NULL REFERENCES cities(slug) ON DELETE CASCADE,
+    package_name VARCHAR(255) NOT NULL,
+    academic_year VARCHAR(50) NOT NULL DEFAULT '2026-2027',
+    is_active BOOLEAN NOT NULL DEFAULT true,
+    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(city_slug, package_name, academic_year)
+);
+
+CREATE TABLE takeaway_slots (
+    id SERIAL PRIMARY KEY,
+    package_id INTEGER NOT NULL REFERENCES takeaway_packages(id) ON DELETE CASCADE,
+    slot_index INTEGER NOT NULL,
+    slot_title VARCHAR(255),
+    is_required BOOLEAN NOT NULL DEFAULT true,
+    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(package_id, slot_index)
+);
+
+CREATE TABLE takeaway_slot_items (
+    id SERIAL PRIMARY KEY,
+    slot_id INTEGER NOT NULL REFERENCES takeaway_slots(id) ON DELETE CASCADE,
+    dish_id INTEGER NOT NULL REFERENCES dishes(id) ON DELETE CASCADE,
+    portion_override VARCHAR(255),
+    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(slot_id, dish_id)
 );

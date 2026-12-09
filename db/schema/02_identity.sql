@@ -12,25 +12,28 @@ CREATE TYPE account_status_enum AS ENUM ('active', 'suspended', 'banned');
 -- 2. Kullanıcılar (Users)
 CREATE TABLE users (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    username VARCHAR(50) NOT NULL UNIQUE,
-    email VARCHAR(255) NOT NULL UNIQUE,
+    nickname VARCHAR(50) NOT NULL UNIQUE,
     password_hash VARCHAR(255) NOT NULL,
+    recovery_key_hash VARCHAR(255),
     role user_role_enum NOT NULL DEFAULT 'user',
     account_status account_status_enum NOT NULL DEFAULT 'active',
     karma_score INTEGER NOT NULL DEFAULT 0,
     is_verified BOOLEAN NOT NULL DEFAULT false,
     avatar_url VARCHAR(512),
-    bio TEXT,
     default_city_slug VARCHAR(255) REFERENCES cities(slug) ON DELETE SET NULL,
     level INTEGER NOT NULL DEFAULT 1,
     level_progress INTEGER NOT NULL DEFAULT 0,
-    google_id VARCHAR(255) UNIQUE,
     token_version INTEGER NOT NULL DEFAULT 0,
     opt_out_statistics BOOLEAN NOT NULL DEFAULT false,
     pinned_badges VARCHAR(50)[] DEFAULT '{}',
-    breakfast_notification_enabled BOOLEAN NOT NULL DEFAULT true,
-    lunch_notification_enabled BOOLEAN NOT NULL DEFAULT true,
-    dinner_notification_enabled BOOLEAN NOT NULL DEFAULT true,
+    notif_replies BOOLEAN NOT NULL DEFAULT true,
+    notif_interactions BOOLEAN NOT NULL DEFAULT true,
+    notif_system BOOLEAN NOT NULL DEFAULT true,
+    notif_breakfast_enabled BOOLEAN NOT NULL DEFAULT true,
+    notif_breakfast_time VARCHAR(5) NOT NULL DEFAULT '07:30',
+    notif_dinner_enabled BOOLEAN NOT NULL DEFAULT true,
+    notif_dinner_time VARCHAR(5) NOT NULL DEFAULT '17:00',
+    report_trust NUMERIC(5,2) NOT NULL DEFAULT 1.0,
     created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
@@ -41,20 +44,11 @@ CREATE TABLE user_sessions (
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     expires_at TIMESTAMPTZ NOT NULL,
     created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
-    ip_address VARCHAR(45),
-    user_agent TEXT,
+    subnet_hash VARCHAR(64),
     last_used_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 
--- 4. Kullanılmış / İptal Edilmiş Belirteçler (Blacklisted / Used Tokens)
-CREATE TABLE used_tokens (
-    id VARCHAR(255) PRIMARY KEY,
-    token_hash VARCHAR(255) NOT NULL,
-    expires_at TIMESTAMPTZ NOT NULL,
-    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
-);
-
--- 5. Kullanıcı Favori Yemekleri (User Favorites)
+-- 4. Kullanıcı Favori Yemekleri (User Favorites)
 CREATE TABLE user_favorites (
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     dish_id INTEGER NOT NULL REFERENCES dishes(id) ON DELETE CASCADE,
@@ -92,18 +86,21 @@ CREATE TABLE badges (
     name VARCHAR(100) NOT NULL UNIQUE,
     slug VARCHAR(100) UNIQUE,
     description TEXT,
-    icon_url VARCHAR(255),
-    category VARCHAR(50) DEFAULT 'general',
+    category VARCHAR(50) NOT NULL DEFAULT 'general',
+    karma_reward INTEGER NOT NULL DEFAULT 0,
+    icon VARCHAR(100) NOT NULL DEFAULT 'badge',
     tier VARCHAR(20) NOT NULL DEFAULT 'other',
     is_hidden BOOLEAN NOT NULL DEFAULT false,
-    sort_order INTEGER DEFAULT 0,
+    is_repeatable BOOLEAN NOT NULL DEFAULT false,
+    icon_url VARCHAR(255),
     created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 
--- 10. Kullanıcı Rozetleri (User Badges)
+-- 9. Kullanıcı Rozetleri (User Badges)
 CREATE TABLE user_badges (
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     badge_id INTEGER NOT NULL REFERENCES badges(id) ON DELETE CASCADE,
+    count INTEGER NOT NULL DEFAULT 1,
     awarded_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (user_id, badge_id)
 );
