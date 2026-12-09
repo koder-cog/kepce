@@ -5,7 +5,7 @@ vi.mock('$app/navigation', () => ({
   goto: vi.fn()
 }));
 
-vi.mock('$lib/api/index.js', () => ({
+vi.mock('#lib/api/index.js', () => ({
   api: {
     getMe: vi.fn(),
     getFavorites: vi.fn(),
@@ -28,7 +28,7 @@ if (typeof document === 'undefined') {
 }
 
 import { globalState, authActions } from './appState.svelte.js';
-import { api } from '$lib/api/index.js';
+import { api } from '#lib/api/index.js';
 import { goto } from '$app/navigation';
 
 describe('Global Auth State', () => {

@@ -1,7 +1,7 @@
 <script>
-  import { icon } from '$lib/components/ui/icons.js';
+  import { icon } from '#lib/components/ui/icons.js';
 
-  import { normalizeItems, groupItems } from '$lib/domain/menu/menu.js';
+  import { normalizeItems, groupItems } from '#lib/domain/menu/menu.js';
 
   let { menu } = $props();
 

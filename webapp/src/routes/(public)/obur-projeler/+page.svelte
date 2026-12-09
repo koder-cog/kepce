@@ -1,8 +1,8 @@
 <script>
-  import { icon } from '$lib/components/ui/icons.js';
-  import ContentPage from '$lib/components/layout/ContentPage.svelte';
-  import Seo from '$lib/components/ui/Seo.svelte';
-  import { PROJECT_GROUPS } from '$lib/data/projects.js';
+  import { icon } from '#lib/components/ui/icons.js';
+  import ContentPage from '#lib/components/layout/ContentPage.svelte';
+  import Seo from '#lib/components/ui/Seo.svelte';
+  import { PROJECT_GROUPS } from '#lib/data/projects.js';
 
   // Tüm projeleri düzleştirip ItemList şeması oluşturalım
   const allProjects = PROJECT_GROUPS.flatMap((g) => g.projects);

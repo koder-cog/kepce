@@ -4,7 +4,7 @@ import {
   formatJson404,
   ERROR_MEDIA_TYPES,
   ROOT_MEDIA_TYPES
-} from '$lib/server/agentRepresentation.js';
+} from '#lib/server/agentRepresentation.js';
 
 export async function handle({ event, resolve }) {
   const { pathname, search } = event.url;

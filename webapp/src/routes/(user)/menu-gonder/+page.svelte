@@ -1,20 +1,20 @@
 <script>
-  import '@/styles/pages/_content.css';
-  import { globalState, authActions } from '$lib/stores/appState.svelte.js';
+  import '#styles/pages/_content.css';
+  import { globalState, authActions } from '#lib/stores/appState.svelte.js';
 
-  import { API_BASE } from '$lib/api/client.js';
-  import { icon } from '$lib/components/ui/icons.js';
-  import { getCurrentCity } from '$lib/stores/city.svelte.js';
-  import { showToast } from '$lib/components/ui/toast.js';
-  import EmptyState from '$lib/components/ui/EmptyState.svelte';
-  import { initCharCounter } from '$lib/utils/charCounter.js';
+  import { API_BASE } from '#lib/api/client.js';
+  import { icon } from '#lib/components/ui/icons.js';
+  import { getCurrentCity } from '#lib/stores/city.svelte.js';
+  import { showToast } from '#lib/components/ui/toast.js';
+  import EmptyState from '#lib/components/ui/EmptyState.svelte';
+  import { initCharCounter } from '#lib/utils/charCounter.js';
   import { onMount } from 'svelte';
   import { slide } from 'svelte/transition';
-  import { getDuration } from '$lib/dom/motion.js';
-  import Dropdown from '$lib/components/ui/Dropdown.svelte';
-  import Modal from '$lib/components/ui/Modal.svelte';
-  import { CITY_MAP } from '$lib/utils/turkish.js';
-  import Seo from '$lib/components/ui/Seo.svelte';
+  import { getDuration } from '#lib/dom/motion.js';
+  import Dropdown from '#lib/components/ui/Dropdown.svelte';
+  import Modal from '#lib/components/ui/Modal.svelte';
+  import { CITY_MAP } from '#lib/utils/turkish.js';
+  import Seo from '#lib/components/ui/Seo.svelte';
 
   const MAX_FILES = 5;
   const ALLOWED_EXTENSIONS = ['xlsx', 'xls', 'pdf', 'png', 'jpg', 'jpeg', 'webp'];

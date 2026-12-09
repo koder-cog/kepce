@@ -3,11 +3,11 @@
 </script>
 
 <script>
-  import { icon } from '$lib/components/ui/icons.js';
-  import { animate, getDuration } from '$lib/dom/motion.js';
-  import { popover } from '$lib/dom/popover.js';
-  import { lockScroll, unlockScroll } from '$lib/dom/scrollLock.js';
-  import { nativeBridge } from '$lib/native/bridge.js';
+  import { icon } from '#lib/components/ui/icons.js';
+  import { animate, getDuration } from '#lib/dom/motion.js';
+  import { popover } from '#lib/dom/popover.js';
+  import { lockScroll, unlockScroll } from '#lib/dom/scrollLock.js';
+  import { nativeBridge } from '#lib/native/bridge.js';
   import { onMount, tick } from 'svelte';
 
   let {

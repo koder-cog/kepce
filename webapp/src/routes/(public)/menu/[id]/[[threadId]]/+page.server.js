@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { apiGet } from '$lib/server/api.js';
+import { apiGet } from '#lib/server/api.js';
 
 /**
  * Menü detay sayfası: SSR'da menüyü API'den (container içi) çekip HTML'e

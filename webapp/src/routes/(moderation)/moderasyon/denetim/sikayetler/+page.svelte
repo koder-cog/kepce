@@ -1,26 +1,26 @@
 <script>
   import { onMount } from 'svelte';
-  import { api } from '$lib/api/index.js';
-  import EmptyState from '$lib/components/ui/EmptyState.svelte';
-  import Loader from '$lib/components/ui/Loader.svelte';
-  import { icon } from '$lib/components/ui/icons.js';
-  import { sanitizeText } from '$lib/utils/sanitize.js';
-  import { showToast } from '$lib/components/ui/toast.js';
-  import { createModal } from '$lib/components/ui/modal.js';
+  import { api } from '#lib/api/index.js';
+  import EmptyState from '#lib/components/ui/EmptyState.svelte';
+  import Loader from '#lib/components/ui/Loader.svelte';
+  import { icon } from '#lib/components/ui/icons.js';
+  import { sanitizeText } from '#lib/utils/sanitize.js';
+  import { showToast } from '#lib/components/ui/toast.js';
+  import { createModal } from '#lib/components/ui/modal.js';
   import { slide, fade } from 'svelte/transition';
   import { flip } from 'svelte/animate';
-  import { getDuration } from '$lib/dom/motion.js';
-  import { page } from '$app/stores';
-  import FilterBar from '$lib/components/ui/FilterBar.svelte';
+  import { getDuration } from '#lib/dom/motion.js';
+  import { page } from '$app/state';
+  import FilterBar from '#lib/components/ui/FilterBar.svelte';
 
   // Tab mapping:
   // "content": İçerik Şikayetleri (Comment, User)
   // "menu": Menü & Bot Hataları
   // "contact": İletişim Mesajları
   let complaintTab = $derived(
-    $page.url.searchParams.get('tip') === 'hata'
+    page.url.searchParams.get('tip') === 'hata'
       ? 'menu'
-      : $page.url.searchParams.get('tip') === 'iletisim'
+      : page.url.searchParams.get('tip') === 'iletisim'
         ? 'contact'
         : 'content'
   );
@@ -30,12 +30,12 @@
   let isLoading = $state(true);
   let allReports = $state([]);
   let contactMessages = $state([]);
-  import Pagination from '$lib/components/ui/Pagination.svelte';
-  import { navigateToPage } from '$lib/utils/pagination.js';
+  import Pagination from '#lib/components/ui/Pagination.svelte';
+  import { navigateToPage } from '#lib/utils/pagination.js';
 
   let errorMsg = $state(null);
   let limit = 20;
-  let urlPage = $derived(parseInt($page.url.searchParams.get('sayfa') || '1', 10) || 1);
+  let urlPage = $derived(parseInt(page.url.searchParams.get('sayfa') || '1', 10) || 1);
   let currentPage = $state(1);
 
   // Filter lists based on tab, status and source

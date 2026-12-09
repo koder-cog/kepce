@@ -2,11 +2,11 @@
   import { onMount, onDestroy } from 'svelte';
   import { fly, fade } from 'svelte/transition';
   import { cubicOut } from 'svelte/easing';
-  import { isMotionEnabled } from '$lib/dom/motion.js';
-  import { timelineState } from '$lib/stores/timeline.svelte.js';
-  import { getHolidayInfo } from '$lib/domain/calendar/holidays.js';
-  import { icon } from '$lib/components/ui/icons.js';
-  import { TURKISH_DAYS as FULL_WEEKDAYS } from '$lib/utils/turkish.js';
+  import { isMotionEnabled } from '#lib/dom/motion.js';
+  import { timelineState } from '#lib/stores/timeline.svelte.js';
+  import { getHolidayInfo } from '#lib/domain/calendar/holidays.js';
+  import { icon } from '#lib/components/ui/icons.js';
+  import { TURKISH_DAYS as FULL_WEEKDAYS } from '#lib/utils/turkish.js';
   const MID_WEEKDAYS = ['Pazar', 'Pztsi', 'Salı', 'Çarş', 'Perş', 'Cuma', 'Cmtsi'];
   const WEEKDAYS = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
 

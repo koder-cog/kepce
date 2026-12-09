@@ -1,10 +1,10 @@
 <script>
   import { onMount } from 'svelte';
-  import { api } from '$lib/api/index.js';
-  import { icon } from '$lib/components/ui/icons.js';
-  import { showToast } from '$lib/components/ui/toast.js';
-  import DbTableBrowser from '$lib/components/features/moderation/DbTableBrowser.svelte';
-  import DbSqlConsole from '$lib/components/features/moderation/DbSqlConsole.svelte';
+  import { api } from '#lib/api/index.js';
+  import { icon } from '#lib/components/ui/icons.js';
+  import { showToast } from '#lib/components/ui/toast.js';
+  import DbTableBrowser from '#lib/components/features/moderation/DbTableBrowser.svelte';
+  import DbSqlConsole from '#lib/components/features/moderation/DbSqlConsole.svelte';
 
   let activeTab = $state('browser');
   let tables = $state([]);

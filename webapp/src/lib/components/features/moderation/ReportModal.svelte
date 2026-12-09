@@ -1,10 +1,10 @@
 <script>
-  import Modal from '$lib/components/ui/Modal.svelte';
-  import Dropdown from '$lib/components/ui/Dropdown.svelte';
-  import { icon } from '$lib/components/ui/icons.js';
-  import { api } from '$lib/api/index.js';
-  import { showToast } from '$lib/components/ui/toast.js';
-  import { initCharCounter } from '$lib/utils/charCounter.js';
+  import Modal from '#lib/components/ui/Modal.svelte';
+  import Dropdown from '#lib/components/ui/Dropdown.svelte';
+  import { icon } from '#lib/components/ui/icons.js';
+  import { api } from '#lib/api/index.js';
+  import { showToast } from '#lib/components/ui/toast.js';
+  import { initCharCounter } from '#lib/utils/charCounter.js';
   import { onMount, tick } from 'svelte';
 
   let { mode = 'menu', targetId, reportBtn = null, onClose } = $props();

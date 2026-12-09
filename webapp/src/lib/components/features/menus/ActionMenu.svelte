@@ -3,10 +3,10 @@
 </script>
 
 <script>
-  import { animate, getDuration } from '$lib/dom/motion.js';
-  import { popover } from '$lib/dom/popover.js';
+  import { animate, getDuration } from '#lib/dom/motion.js';
+  import { popover } from '#lib/dom/popover.js';
   import { onMount, tick } from 'svelte';
-  import { icon } from '$lib/components/ui/icons.js';
+  import { icon } from '#lib/components/ui/icons.js';
 
   let {
     items = [], // [{ label, icon, variant: 'danger'|'accent', onClick }]

@@ -3,7 +3,7 @@
  * Automatically finds native <select> elements and upgrades them to custom Kepçe dropdowns
  */
 import { mount } from 'svelte';
-import Dropdown from '$lib/components/ui/Dropdown.svelte';
+import Dropdown from '#lib/components/ui/Dropdown.svelte';
 
 export function enhanceSelects(root = document) {
   // Find all select elements that haven't been enhanced yet

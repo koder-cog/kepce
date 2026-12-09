@@ -2,10 +2,10 @@
  * Kepçe Modular Modal System (M3 & GNOME HIG)
  */
 
-import { icon } from '$lib/components/ui/icons.js';
+import { icon } from '#lib/components/ui/icons.js';
 import { mount, unmount } from 'svelte';
-import ModalComponent from '$lib/components/ui/Modal.svelte';
-import { nativeBridge } from '$lib/native/bridge.js';
+import ModalComponent from '#lib/components/ui/Modal.svelte';
+import { nativeBridge } from '#lib/native/bridge.js';
 
 let activeModalController = null;
 

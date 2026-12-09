@@ -1,6 +1,6 @@
-import { ACTIVE_CITIES } from '$lib/utils/turkish.js';
-import { withEtag } from '$lib/server/etag.js';
-import { apiGet, istanbulToday } from '$lib/server/api.js';
+import { ACTIVE_CITIES } from '#lib/utils/turkish.js';
+import { withEtag } from '#lib/server/etag.js';
+import { apiGet, istanbulToday } from '#lib/server/api.js';
 
 /**
  * Sitemap - Doğrulanmış statik sayfalar ve aktif menüsü olan şehirler.

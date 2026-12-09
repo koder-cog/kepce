@@ -3,7 +3,7 @@
  * Shared between SentenceBuilder and CommentInput.
  */
 
-import { getAblativeSuffix } from '$lib/utils/turkish.js';
+import { getAblativeSuffix } from '#lib/utils/turkish.js';
 
 /** Replace template tokens in a label string. */
 export function resolveLabel(template, foodName) {

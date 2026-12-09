@@ -1,6 +1,6 @@
 <script>
-  import '@/styles/pages/_statistics.css';
-  import Seo from '$lib/components/ui/Seo.svelte';
+  import '#styles/pages/_statistics.css';
+  import Seo from '#lib/components/ui/Seo.svelte';
   import { goto } from '$app/navigation';
   import { onMount } from 'svelte';
 

@@ -2,8 +2,8 @@
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
   import { onMount } from 'svelte';
-  import Loader from '$lib/components/ui/Loader.svelte';
-  import Seo from '$lib/components/ui/Seo.svelte';
+  import Loader from '#lib/components/ui/Loader.svelte';
+  import Seo from '#lib/components/ui/Seo.svelte';
 
   let params = $derived(page.params);
 

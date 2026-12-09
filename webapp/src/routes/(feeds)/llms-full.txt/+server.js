@@ -1,4 +1,4 @@
-import { apiGet, normalizeMenuList, istanbulToday } from '$lib/server/api.js';
+import { apiGet, normalizeMenuList, istanbulToday } from '#lib/server/api.js';
 
 /**
  * Dinamik llms-full.txt uç noktası.

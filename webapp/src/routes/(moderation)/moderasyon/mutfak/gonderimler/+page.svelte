@@ -1,11 +1,11 @@
 <script>
   import { onMount } from 'svelte';
-  import { api } from '$lib/api/index.js';
-  import Loader from '$lib/components/ui/Loader.svelte';
-  import EmptyState from '$lib/components/ui/EmptyState.svelte';
-  import FilterBar from '$lib/components/ui/FilterBar.svelte';
-  import ImageLightbox from '$lib/components/ui/ImageLightbox.svelte';
-  import { showToast } from '$lib/components/ui/toast.js';
+  import { api } from '#lib/api/index.js';
+  import Loader from '#lib/components/ui/Loader.svelte';
+  import EmptyState from '#lib/components/ui/EmptyState.svelte';
+  import FilterBar from '#lib/components/ui/FilterBar.svelte';
+  import ImageLightbox from '#lib/components/ui/ImageLightbox.svelte';
+  import { showToast } from '#lib/components/ui/toast.js';
 
   let submissions = $state([]);
   let isLoading = $state(true);

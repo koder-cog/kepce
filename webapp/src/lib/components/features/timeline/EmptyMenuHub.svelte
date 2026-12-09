@@ -1,10 +1,10 @@
 <script>
-  import { icon } from '$lib/components/ui/icons.js';
-  import EmptyState from '$lib/components/ui/EmptyState.svelte';
-  import { CITY_MAP, formatFullTurkishDate } from '$lib/utils/turkish.js';
-  import { normalizeItems } from '$lib/domain/menu/menu.js';
-  import SeasonGuides from '$lib/components/features/timeline/SeasonGuides.svelte';
-  import { isOrientationSeason } from '$lib/domain/calendar/season.js';
+  import { icon } from '#lib/components/ui/icons.js';
+  import EmptyState from '#lib/components/ui/EmptyState.svelte';
+  import { CITY_MAP, formatFullTurkishDate } from '#lib/utils/turkish.js';
+  import { normalizeItems } from '#lib/domain/menu/menu.js';
+  import SeasonGuides from '#lib/components/features/timeline/SeasonGuides.svelte';
+  import { isOrientationSeason } from '#lib/domain/calendar/season.js';
 
   let { citySlug = 'istanbul', date = '', isSummer = false, lastMenuDay = null } = $props();
 

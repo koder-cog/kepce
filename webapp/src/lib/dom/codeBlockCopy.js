@@ -1,4 +1,4 @@
-import { icon } from '$lib/components/ui/icons.js';
+import { icon } from '#lib/components/ui/icons.js';
 
 /**
  * Sayfadaki kod bloklarını başlık çubuğu, dil belirteci ve kopyalama aksiyonuyla donatır.

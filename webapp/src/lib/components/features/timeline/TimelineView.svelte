@@ -1,20 +1,20 @@
 <script>
-  import { timelineState } from '$lib/stores/timeline.svelte.js';
-  import MenuCard from '$lib/components/features/menus/MenuCard.svelte';
-  import { icon } from '$lib/components/ui/icons.js';
-  import { sanitizeText } from '$lib/utils/sanitize.js';
-  import { normalizeItems } from '$lib/domain/menu/menu.js';
-  import { showToast } from '$lib/components/ui/toast.js';
-  import { openBotReportModal } from '$lib/components/features/moderation/report-modal.js';
-  import Skeleton from '$lib/components/ui/Skeleton.svelte';
-  import EmptyState from '$lib/components/ui/EmptyState.svelte';
-  import EmptyMenuHub from '$lib/components/features/timeline/EmptyMenuHub.svelte';
-  import SeasonGuides from '$lib/components/features/timeline/SeasonGuides.svelte';
-  import { isOffSeasonDate, isOrientationSeason } from '$lib/domain/calendar/season.js';
-  import { getBotPlaceholderComment } from '$lib/utils/botPlaceholders.js';
+  import { timelineState } from '#lib/stores/timeline.svelte.js';
+  import MenuCard from '#lib/components/features/menus/MenuCard.svelte';
+  import { icon } from '#lib/components/ui/icons.js';
+  import { sanitizeText } from '#lib/utils/sanitize.js';
+  import { normalizeItems } from '#lib/domain/menu/menu.js';
+  import { showToast } from '#lib/components/ui/toast.js';
+  import { openBotReportModal } from '#lib/components/features/moderation/report-modal.js';
+  import Skeleton from '#lib/components/ui/Skeleton.svelte';
+  import EmptyState from '#lib/components/ui/EmptyState.svelte';
+  import EmptyMenuHub from '#lib/components/features/timeline/EmptyMenuHub.svelte';
+  import SeasonGuides from '#lib/components/features/timeline/SeasonGuides.svelte';
+  import { isOffSeasonDate, isOrientationSeason } from '#lib/domain/calendar/season.js';
+  import { getBotPlaceholderComment } from '#lib/utils/botPlaceholders.js';
   import { fade } from 'svelte/transition';
-  import { isMotionEnabled } from '$lib/dom/motion.js';
-  import { CITY_MAP, formatFullTurkishDate } from '$lib/utils/turkish.js';
+  import { isMotionEnabled } from '#lib/dom/motion.js';
+  import { CITY_MAP, formatFullTurkishDate } from '#lib/utils/turkish.js';
   import { onMount } from 'svelte';
 
   let { lastMenuDay = null, isSummer = false, isOffSeason: propIsOffSeason = undefined } = $props();

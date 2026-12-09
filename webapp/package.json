@@ -4,6 +4,11 @@
   "version": "0.6.0",
   "description": "Kepçe - Açık Veri, Temiz Arayüz",
   "type": "module",
+  "imports": {
+    "#lib/*": "./src/lib/*",
+    "#assets/*": "./src/assets/*",
+    "#styles/*": "./src/styles/*"
+  },
   "scripts": {
     "dev": "vite dev",
     "build": "vite build",
@@ -16,8 +21,8 @@
     "prepare": "git config core.hooksPath .hooks || true"
   },
   "devDependencies": {
-    "@sveltejs/adapter-node": "^5.5.7",
-    "@sveltejs/kit": "^2.70.4",
+    "@sveltejs/adapter-node": "^6.0.7",
+    "@sveltejs/kit": "^3.5.2",
     "@sveltejs/vite-plugin-svelte": "^7.1.2",
     "@testing-library/svelte": "^5.4.2",
     "jsdom": "^29.1.1",
@@ -33,7 +38,6 @@
     "svelte": "^5.56.3"
   },
   "overrides": {
-    "source-map-js": "^1.2.2",
-    "cookie": "^0.7.2"
+    "source-map-js": "^1.2.2"
   }
 }

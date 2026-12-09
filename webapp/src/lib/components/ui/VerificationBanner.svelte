@@ -1,6 +1,6 @@
 <script>
   import { goto } from '$app/navigation';
-  import { globalState } from '$lib/stores/appState.svelte.js';
+  import { globalState } from '#lib/stores/appState.svelte.js';
   import AnnouncementBanner from './AnnouncementBanner.svelte';
 
   function handleNavigateSettings() {

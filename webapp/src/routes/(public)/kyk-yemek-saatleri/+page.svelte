@@ -1,7 +1,7 @@
 <script>
-  import ContentPage from '$lib/components/layout/ContentPage.svelte';
-  import Seo from '$lib/components/ui/Seo.svelte';
-  import GuideSummary from '$lib/components/features/guide/GuideSummary.svelte';
+  import ContentPage from '#lib/components/layout/ContentPage.svelte';
+  import Seo from '#lib/components/ui/Seo.svelte';
+  import GuideSummary from '#lib/components/features/guide/GuideSummary.svelte';
 
   const guideSchema = {
     '@context': 'https://schema.org',

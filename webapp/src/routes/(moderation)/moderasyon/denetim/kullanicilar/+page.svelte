@@ -1,15 +1,15 @@
 <script>
   import { onMount } from 'svelte';
-  import { api } from '$lib/api/index.js';
-  import EmptyState from '$lib/components/ui/EmptyState.svelte';
-  import Loader from '$lib/components/ui/Loader.svelte';
-  import { icon } from '$lib/components/ui/icons.js';
-  import { showToast } from '$lib/components/ui/toast.js';
-  import { createModal } from '$lib/components/ui/modal.js';
+  import { api } from '#lib/api/index.js';
+  import EmptyState from '#lib/components/ui/EmptyState.svelte';
+  import Loader from '#lib/components/ui/Loader.svelte';
+  import { icon } from '#lib/components/ui/icons.js';
+  import { showToast } from '#lib/components/ui/toast.js';
+  import { createModal } from '#lib/components/ui/modal.js';
 
-  import Pagination from '$lib/components/ui/Pagination.svelte';
-  import { page } from '$app/stores';
-  import { navigateToPage } from '$lib/utils/pagination.js';
+  import Pagination from '#lib/components/ui/Pagination.svelte';
+  import { page } from '$app/state';
+  import { navigateToPage } from '#lib/utils/pagination.js';
 
   let searchQuery = $state('');
   let isLoading = $state(true);
@@ -21,7 +21,7 @@
 
   // Pagination states
   let limit = 20;
-  let urlPage = $derived(parseInt($page.url.searchParams.get('sayfa') || '1', 10) || 1);
+  let urlPage = $derived(parseInt(page.url.searchParams.get('sayfa') || '1', 10) || 1);
   let currentPage = $state(1);
 
   let sortedUsers = $derived(

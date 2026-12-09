@@ -1,10 +1,10 @@
 <script>
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
-  import { globalState, authActions } from '$lib/stores/appState.svelte.js';
-  import { icon } from '$lib/components/ui/icons.js';
-  import EmptyState from '$lib/components/ui/EmptyState.svelte';
-  import Seo from '$lib/components/ui/Seo.svelte';
+  import { globalState, authActions } from '#lib/stores/appState.svelte.js';
+  import { icon } from '#lib/components/ui/icons.js';
+  import EmptyState from '#lib/components/ui/EmptyState.svelte';
+  import Seo from '#lib/components/ui/Seo.svelte';
 
   let checked = $state(false);
 

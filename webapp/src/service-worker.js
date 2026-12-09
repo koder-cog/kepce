@@ -1,7 +1,10 @@
-import { build, files, version } from '$service-worker';
+import { immutable, assets } from '$app/manifest';
+import { version } from '$app/env';
 
 const CACHE = `kepce-cache-${version}`;
-const ASSETS = [...build, ...files];
+const ASSETS = [...immutable, ...assets].map(({ path }) =>
+  path.startsWith('/') ? path : `/${path}`
+);
 
 self.addEventListener('install', (event) => {
   async function addFilesToCache() {

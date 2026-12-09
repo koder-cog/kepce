@@ -2,7 +2,7 @@
  * Textarea Karakter Sayacı Utility
  *
  * Kullanım:
- *   import { initCharCounter } from '$lib/utils/charCounter.js';
+ *   import { initCharCounter } from '#lib/utils/charCounter.js';
  *   initCharCounter(textareaEl);
  *
  * Textarea'nın `maxlength` attribute'u varsa sayacı otomatik gösterir.

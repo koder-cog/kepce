@@ -1,5 +1,5 @@
 import { redirect } from '@sveltejs/kit';
-import { API_INTERNAL } from '$lib/server/api.js';
+import { API_INTERNAL } from '#lib/server/api.js';
 
 export async function load({ cookies }) {
   const token = cookies.get('kepce_token');

@@ -1,17 +1,17 @@
 <script>
-  import '@/styles/pages/_comments.css';
-  import { api } from '$lib/api/index.js';
-  import { icon } from '$lib/components/ui/icons.js';
-  import MenuCard from '$lib/components/features/menus/MenuCard.svelte';
-  import CommentInput from '$lib/components/features/comments/CommentInput.svelte';
-  import Loader from '$lib/components/ui/Loader.svelte';
-  import EmptyState from '$lib/components/ui/EmptyState.svelte';
-  import { isMotionEnabled } from '$lib/dom/motion.js';
-  import { getCurrentCity, setCurrentCity } from '$lib/stores/city.svelte.js';
-  import { CITY_MAP, formatFullTurkishDate } from '$lib/utils/turkish.js';
+  import '#styles/pages/_comments.css';
+  import { api } from '#lib/api/index.js';
+  import { icon } from '#lib/components/ui/icons.js';
+  import MenuCard from '#lib/components/features/menus/MenuCard.svelte';
+  import CommentInput from '#lib/components/features/comments/CommentInput.svelte';
+  import Loader from '#lib/components/ui/Loader.svelte';
+  import EmptyState from '#lib/components/ui/EmptyState.svelte';
+  import { isMotionEnabled } from '#lib/dom/motion.js';
+  import { getCurrentCity, setCurrentCity } from '#lib/stores/city.svelte.js';
+  import { CITY_MAP, formatFullTurkishDate } from '#lib/utils/turkish.js';
   import { onMount, onDestroy, untrack } from 'svelte';
-  import CommentList from '$lib/components/features/comments/CommentList.svelte';
-  import Seo from '$lib/components/ui/Seo.svelte';
+  import CommentList from '#lib/components/features/comments/CommentList.svelte';
+  import Seo from '#lib/components/ui/Seo.svelte';
 
   import { page } from '$app/state';
   import { goto } from '$app/navigation';

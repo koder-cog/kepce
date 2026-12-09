@@ -1,5 +1,5 @@
 <script>
-  import ActionMenu from '$lib/components/features/menus/ActionMenu.svelte';
+  import ActionMenu from '#lib/components/features/menus/ActionMenu.svelte';
 
   let {
     monthName,

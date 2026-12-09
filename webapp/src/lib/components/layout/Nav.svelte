@@ -1,11 +1,11 @@
 <script>
-  import { page } from '$app/stores';
-  import { globalState, authActions } from '$lib/stores/appState.svelte.js';
+  import { page } from '$app/state';
+  import { globalState, authActions } from '#lib/stores/appState.svelte.js';
 
-  import { icon } from '$lib/components/ui/icons.js';
-  import { api } from '$lib/api/index.js';
+  import { icon } from '#lib/components/ui/icons.js';
+  import { api } from '#lib/api/index.js';
   import { onMount, onDestroy } from 'svelte';
-  import { getCookie } from '$lib/utils/cookie.js';
+  import { getCookie } from '#lib/utils/cookie.js';
 
   const LINKS = [
     { path: '/', label: 'Günlük', id: 'nav-daily' },
@@ -24,7 +24,7 @@
 
   let dropdownOpen = $state(false);
   let menuDropdownOpen = $state(false);
-  let activePath = $derived($page.url.pathname);
+  let activePath = $derived(page.url.pathname);
   let shakingId = $state(null);
   let shakeTimeout = null;
   let hasUnreadNotifications = $state(false);
@@ -261,9 +261,9 @@
       aria-hidden={!dropdownOpen}
     >
       {#if !globalState.hasSession}
-        {@const currentFullUrl = $page.url.pathname + $page.url.search + $page.url.hash}
+        {@const currentFullUrl = page.url.pathname + page.url.search + page.url.hash}
         {@const isAuthRoute =
-          $page.url.pathname.startsWith('/giris') || $page.url.pathname.startsWith('/kayit')}
+          page.url.pathname.startsWith('/giris') || page.url.pathname.startsWith('/kayit')}
         {@const redirectQuery = isAuthRoute
           ? ''
           : `?redirect=${encodeURIComponent(currentFullUrl)}`}

@@ -7,18 +7,18 @@
 
 <script>
   import { goto } from '$app/navigation';
-  import { api } from '$lib/api/index.js';
-  import { icon } from '$lib/components/ui/icons.js';
-  import { globalState, authActions } from '$lib/stores/appState.svelte.js';
-  import { sanitizeText } from '$lib/utils/sanitize.js';
-  import { showToast } from '$lib/components/ui/toast.js';
-  import { timeAgo } from '$lib/utils/date.js';
+  import { api } from '#lib/api/index.js';
+  import { icon } from '#lib/components/ui/icons.js';
+  import { globalState, authActions } from '#lib/stores/appState.svelte.js';
+  import { sanitizeText } from '#lib/utils/sanitize.js';
+  import { showToast } from '#lib/components/ui/toast.js';
+  import { timeAgo } from '#lib/utils/date.js';
   import CommentList from './CommentList.svelte';
-  import ActionMenu from '$lib/components/features/menus/ActionMenu.svelte';
-  import { openSpamInfoModal } from '$lib/dom/spam-modal.js';
-  import { createModal } from '$lib/components/ui/modal.js';
-  import { initCharCounter } from '$lib/utils/charCounter.js';
-  import { openCommentReportModal } from '$lib/components/features/moderation/report-modal.js';
+  import ActionMenu from '#lib/components/features/menus/ActionMenu.svelte';
+  import { openSpamInfoModal } from '#lib/dom/spam-modal.js';
+  import { createModal } from '#lib/components/ui/modal.js';
+  import { initCharCounter } from '#lib/utils/charCounter.js';
+  import { openCommentReportModal } from '#lib/components/features/moderation/report-modal.js';
 
   let { comment, depth = 0, menuId, onloadData } = $props();
 

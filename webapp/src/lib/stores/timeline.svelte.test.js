@@ -1,12 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-vi.mock('$lib/api/index.js', () => ({
+vi.mock('#lib/api/index.js', () => ({
   api: {
     getMenusByDate: vi.fn()
   }
 }));
 
-vi.mock('$lib/stores/city.svelte.js', () => ({
+vi.mock('#lib/stores/city.svelte.js', () => ({
   getCurrentCity: vi.fn(() => 'istanbul'),
   setCurrentCity: vi.fn(),
   getCities: vi.fn(() => [{ id: 1, name: 'İstanbul', slug: 'istanbul', has_celiac: false }]),
@@ -18,7 +18,7 @@ vi.mock('$lib/stores/city.svelte.js', () => ({
   ])
 }));
 
-vi.mock('$lib/dom/motion.js', () => ({
+vi.mock('#lib/dom/motion.js', () => ({
   wait: vi.fn(),
   getDuration: vi.fn((d) => d),
   runNextTick: vi.fn((cb) => cb()),
@@ -26,7 +26,7 @@ vi.mock('$lib/dom/motion.js', () => ({
 }));
 
 import { createTimelineStore } from './timeline.svelte.js';
-import { api } from '$lib/api/index.js';
+import { api } from '#lib/api/index.js';
 
 describe('Timeline Store - Vote State & Hydration', () => {
   beforeEach(() => {

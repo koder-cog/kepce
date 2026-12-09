@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
-import { apiGet, normalizeMenuList, istanbulToday } from '$lib/server/api.js';
-import { CITY_MAP } from '$lib/utils/turkish.js';
-import { isOffSeasonDate } from '$lib/domain/calendar/season.js';
+import { apiGet, normalizeMenuList, istanbulToday } from '#lib/server/api.js';
+import { CITY_MAP } from '#lib/utils/turkish.js';
+import { isOffSeasonDate } from '#lib/domain/calendar/season.js';
 
 /**
  * Şehir sayfası: SSR'da o şehrin bugünkü menülerini API'den (container içi)

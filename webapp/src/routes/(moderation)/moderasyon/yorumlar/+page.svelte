@@ -1,11 +1,11 @@
 <script>
   import { onMount } from 'svelte';
-  import { api } from '$lib/api/index.js';
-  import EmptyState from '$lib/components/ui/EmptyState.svelte';
-  import Loader from '$lib/components/ui/Loader.svelte';
-  import { icon } from '$lib/components/ui/icons.js';
-  import { showToast } from '$lib/components/ui/toast.js';
-  import { createModal } from '$lib/components/ui/modal.js';
+  import { api } from '#lib/api/index.js';
+  import EmptyState from '#lib/components/ui/EmptyState.svelte';
+  import Loader from '#lib/components/ui/Loader.svelte';
+  import { icon } from '#lib/components/ui/icons.js';
+  import { showToast } from '#lib/components/ui/toast.js';
+  import { createModal } from '#lib/components/ui/modal.js';
 
   let searchQuery = $state('');
   let isLoading = $state(true);

@@ -1,13 +1,13 @@
-import { api } from '$lib/api/index.js';
+import { api } from '#lib/api/index.js';
 import {
   getCurrentCity,
   setCurrentCity,
   getCitiesData,
   getCities,
   refreshCities
-} from '$lib/stores/city.svelte.js';
-import { filterCitiesByViewPeriod } from '$lib/domain/menu/cityFilter.js';
-import { wait, getDuration, runNextTick, isMotionEnabled } from '$lib/dom/motion.js';
+} from '#lib/stores/city.svelte.js';
+import { filterCitiesByViewPeriod } from '#lib/domain/menu/cityFilter.js';
+import { wait, getDuration, runNextTick, isMotionEnabled } from '#lib/dom/motion.js';
 
 export function createTimelineStore() {
   let cities = $state(getCities());

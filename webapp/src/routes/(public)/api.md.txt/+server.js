@@ -1,4 +1,4 @@
-import { htmlToMarkdown } from '$lib/domain/docs/htmlToMarkdown.js';
+import { htmlToMarkdown } from '#lib/domain/docs/htmlToMarkdown.js';
 import svelteContent from '../api/+page.svelte?raw';
 
 const markdown = htmlToMarkdown(svelteContent);

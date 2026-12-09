@@ -1,5 +1,5 @@
 import { redirect, error } from '@sveltejs/kit';
-import { CITY_MAP } from '$lib/utils/turkish.js';
+import { CITY_MAP } from '#lib/utils/turkish.js';
 
 /**
  * Gün sayfası yönlendirmesi:

@@ -1,8 +1,8 @@
 <script>
   import { onMount, onDestroy, tick } from 'svelte';
   import { icon } from './icons.js';
-  import { enhanceSelects } from '$lib/dom/dropdownEnhancer.js';
-  import { lockScroll, unlockScroll } from '$lib/dom/scrollLock.js';
+  import { enhanceSelects } from '#lib/dom/dropdownEnhancer.js';
+  import { lockScroll, unlockScroll } from '#lib/dom/scrollLock.js';
 
   let { options = {}, onClose, controller, children, footer } = $props();
 

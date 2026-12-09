@@ -1,12 +1,12 @@
 <script>
   import { onMount } from 'svelte';
-  import { api } from '$lib/api/index.js';
-  import { icon } from '$lib/components/ui/icons.js';
-  import EmptyState from '$lib/components/ui/EmptyState.svelte';
-  import Loader from '$lib/components/ui/Loader.svelte';
-  import { page } from '$app/stores';
+  import { api } from '#lib/api/index.js';
+  import { icon } from '#lib/components/ui/icons.js';
+  import EmptyState from '#lib/components/ui/EmptyState.svelte';
+  import Loader from '#lib/components/ui/Loader.svelte';
+  import { page } from '$app/state';
 
-  let username = $derived($page.params.username);
+  let username = $derived(page.params.username);
   let contentLoading = $state(true);
   let dashboardStats = $state(null);
 

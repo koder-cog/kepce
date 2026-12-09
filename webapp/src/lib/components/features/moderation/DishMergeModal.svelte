@@ -1,6 +1,6 @@
 <script>
-  import Modal from '$lib/components/ui/Modal.svelte';
-  import { api } from '$lib/api/index.js';
+  import Modal from '#lib/components/ui/Modal.svelte';
+  import { api } from '#lib/api/index.js';
 
   let {
     isOpen = false,

@@ -1,7 +1,7 @@
 <script>
-  import { icon } from '$lib/components/ui/icons.js';
-  import { formatFullTurkishDate } from '$lib/utils/turkish.js';
-  import { normalizeItems, groupItems } from '$lib/domain/menu/menu.js';
+  import { icon } from '#lib/components/ui/icons.js';
+  import { formatFullTurkishDate } from '#lib/utils/turkish.js';
+  import { normalizeItems, groupItems } from '#lib/domain/menu/menu.js';
 
   let { card = null } = $props();
 

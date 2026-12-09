@@ -1,23 +1,23 @@
 <script>
   import { onMount } from 'svelte';
-  import { page } from '$app/stores';
-  import { navigateToPage } from '$lib/utils/pagination.js';
-  import { api } from '$lib/api/index.js';
-  import EmptyState from '$lib/components/ui/EmptyState.svelte';
-  import Loader from '$lib/components/ui/Loader.svelte';
-  import Pagination from '$lib/components/ui/Pagination.svelte';
-  import { icon } from '$lib/components/ui/icons.js';
-  import Dropdown from '$lib/components/ui/Dropdown.svelte';
-  import { showToast } from '$lib/components/ui/toast.js';
-  import DishTable from '$lib/components/features/moderation/DishTable.svelte';
-  import DishFormModal from '$lib/components/features/moderation/DishFormModal.svelte';
-  import DishMergeModal from '$lib/components/features/moderation/DishMergeModal.svelte';
-  import DishSplitDetachModal from '$lib/components/features/moderation/DishSplitDetachModal.svelte';
+  import { page } from '$app/state';
+  import { navigateToPage } from '#lib/utils/pagination.js';
+  import { api } from '#lib/api/index.js';
+  import EmptyState from '#lib/components/ui/EmptyState.svelte';
+  import Loader from '#lib/components/ui/Loader.svelte';
+  import Pagination from '#lib/components/ui/Pagination.svelte';
+  import { icon } from '#lib/components/ui/icons.js';
+  import Dropdown from '#lib/components/ui/Dropdown.svelte';
+  import { showToast } from '#lib/components/ui/toast.js';
+  import DishTable from '#lib/components/features/moderation/DishTable.svelte';
+  import DishFormModal from '#lib/components/features/moderation/DishFormModal.svelte';
+  import DishMergeModal from '#lib/components/features/moderation/DishMergeModal.svelte';
+  import DishSplitDetachModal from '#lib/components/features/moderation/DishSplitDetachModal.svelte';
   import {
     DISH_CATEGORY_CONFIG,
     getDishCategoryLabel,
     getDishConstraintStyle
-  } from '$lib/domain/menus/dishConfig.js';
+  } from '#lib/domain/menus/dishConfig.js';
 
   let searchQuery = $state('');
   let isLoading = $state(true);
@@ -42,7 +42,7 @@
   let mergeTargetName = $state('');
 
   const limit = 20;
-  let urlPage = $derived(parseInt($page.url.searchParams.get('sayfa') || '1', 10) || 1);
+  let urlPage = $derived(parseInt(page.url.searchParams.get('sayfa') || '1', 10) || 1);
   let currentPage = $state(1);
 
   function getDishActions(dish) {

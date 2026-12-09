@@ -1,4 +1,4 @@
-import { API_BASE } from '$lib/api/client.js';
+import { API_BASE } from '#lib/api/client.js';
 
 function urlBase64ToUint8Array(base64String) {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4);

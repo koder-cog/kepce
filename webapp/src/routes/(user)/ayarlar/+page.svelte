@@ -1,27 +1,27 @@
 <script>
-  import '@/styles/pages/_settings.css';
-  import { globalState, authActions } from '$lib/stores/appState.svelte.js';
+  import '#styles/pages/_settings.css';
+  import { globalState, authActions } from '#lib/stores/appState.svelte.js';
   import { goto } from '$app/navigation';
 
   import { onMount } from 'svelte';
-  import { icon } from '$lib/components/ui/icons.js';
-  import { api } from '$lib/api/index.js';
-  import { getCitiesData } from '$lib/stores/city.svelte.js';
-  import { timelineState } from '$lib/stores/timeline.svelte.js';
-  import { showToast } from '$lib/components/ui/toast.js';
-  import Modal from '$lib/components/ui/Modal.svelte';
-  import SegmentedControl from '$lib/components/ui/SegmentedControl.svelte';
-  import Dropdown from '$lib/components/ui/Dropdown.svelte';
-  import SessionManagerModal from '$lib/components/features/auth/SessionManagerModal.svelte';
-  import Seo from '$lib/components/ui/Seo.svelte';
+  import { icon } from '#lib/components/ui/icons.js';
+  import { api } from '#lib/api/index.js';
+  import { getCitiesData } from '#lib/stores/city.svelte.js';
+  import { timelineState } from '#lib/stores/timeline.svelte.js';
+  import { showToast } from '#lib/components/ui/toast.js';
+  import Modal from '#lib/components/ui/Modal.svelte';
+  import SegmentedControl from '#lib/components/ui/SegmentedControl.svelte';
+  import Dropdown from '#lib/components/ui/Dropdown.svelte';
+  import SessionManagerModal from '#lib/components/features/auth/SessionManagerModal.svelte';
+  import Seo from '#lib/components/ui/Seo.svelte';
   import {
     subscribeToPush,
     unsubscribeFromPush,
     sendTestPush,
     isPushSupported
-  } from '$lib/utils/push.js';
-  import { nativeBridge } from '@/lib/native/bridge.js';
-  import { USERNAME_REGEX } from '$lib/utils/username.js';
+  } from '#lib/utils/push.js';
+  import { nativeBridge } from '#lib/native/bridge.js';
+  import { USERNAME_REGEX } from '#lib/utils/username.js';
 
   let user = $derived(globalState?.user);
 
@@ -136,7 +136,7 @@
   let animationsEnabled = $state(safeStorageGet('kepce_animations', 'true') !== 'false');
   let effectsEnabled = $state(safeStorageGet('kepce_effects', 'true') !== 'false');
   let showIndicators = $state(safeStorageGet('kepce_show_indicators', 'false') === 'true');
-  import { setPaginationMode } from '$lib/stores/appState.svelte.js';
+  import { setPaginationMode } from '#lib/stores/appState.svelte.js';
   let paginationMode = $state(safeStorageGet('sayfalamaModu', 'sayfali'));
 
   function handlePaginationModeChange(val) {

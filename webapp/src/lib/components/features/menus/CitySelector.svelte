@@ -1,11 +1,11 @@
 <script>
-  import { globalState, authActions } from '$lib/stores/appState.svelte.js';
+  import { globalState, authActions } from '#lib/stores/appState.svelte.js';
 
-  import { detectCitySilent, detectCityPrecise, detectCityIP } from '$lib/utils/geo.js';
-  import { showToast } from '$lib/components/ui/toast.js';
-  import Dropdown from '$lib/components/ui/Dropdown.svelte';
-  import { createModal } from '$lib/components/ui/modal.js';
-  import { setCurrentCity } from '$lib/stores/city.svelte.js';
+  import { detectCitySilent, detectCityPrecise, detectCityIP } from '#lib/utils/geo.js';
+  import { showToast } from '#lib/components/ui/toast.js';
+  import Dropdown from '#lib/components/ui/Dropdown.svelte';
+  import { createModal } from '#lib/components/ui/modal.js';
+  import { setCurrentCity } from '#lib/stores/city.svelte.js';
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
 

@@ -1,12 +1,12 @@
 <script>
-  import '@/styles/pages/_content.css';
-  import '@/styles/pages/_status.css';
-  import { api } from '$lib/api/index.js';
-  import Loader from '$lib/components/ui/Loader.svelte';
+  import '#styles/pages/_content.css';
+  import '#styles/pages/_status.css';
+  import { api } from '#lib/api/index.js';
+  import Loader from '#lib/components/ui/Loader.svelte';
   import { afterNavigate } from '$app/navigation';
-  import { icon } from '$lib/components/ui/icons.js';
+  import { icon } from '#lib/components/ui/icons.js';
   import { onDestroy, tick } from 'svelte';
-  import Seo from '$lib/components/ui/Seo.svelte';
+  import Seo from '#lib/components/ui/Seo.svelte';
 
   let current = $state(null);
   let history = $state(null);

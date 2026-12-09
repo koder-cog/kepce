@@ -1,5 +1,5 @@
-import pricingData from '$lib/domain/pricing/istanbul_2025_2026.json';
-import { evaluateTrayPersona } from '$lib/domain/menu/trayPersona.js';
+import pricingData from '#lib/domain/pricing/istanbul_2025_2026.json';
+import { evaluateTrayPersona } from '#lib/domain/menu/trayPersona.js';
 
 /** @type {import('./$types').PageServerLoad} */
 export function load({ url }) {

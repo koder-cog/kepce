@@ -1,16 +1,16 @@
 <script>
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
-  import { api } from '$lib/api/index.js';
-  import Loader from '$lib/components/ui/Loader.svelte';
-  import EmptyState from '$lib/components/ui/EmptyState.svelte';
-  import { icon } from '$lib/components/ui/icons.js';
-  import FilterBar from '$lib/components/ui/FilterBar.svelte';
-  import { showToast } from '$lib/components/ui/toast.js';
+  import { api } from '#lib/api/index.js';
+  import Loader from '#lib/components/ui/Loader.svelte';
+  import EmptyState from '#lib/components/ui/EmptyState.svelte';
+  import { icon } from '#lib/components/ui/icons.js';
+  import FilterBar from '#lib/components/ui/FilterBar.svelte';
+  import { showToast } from '#lib/components/ui/toast.js';
   import {
     ACTIVE_CITIES as ACTIVE_CITY_LIST,
     TURKISH_MONTHS as MONTH_NAMES
-  } from '$lib/utils/turkish.js';
+  } from '#lib/utils/turkish.js';
 
   const PILOT_CITIES = new Set([
     'istanbul',

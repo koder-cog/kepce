@@ -1,11 +1,11 @@
 <script>
-  import { api } from '$lib/api/index.js';
-  import Loader from '$lib/components/ui/Loader.svelte';
-  import EmptyState from '$lib/components/ui/EmptyState.svelte';
-  import Pagination from '$lib/components/ui/Pagination.svelte';
-  import Modal from '$lib/components/ui/Modal.svelte';
-  import { icon } from '$lib/components/ui/icons.js';
-  import { showToast } from '$lib/components/ui/toast.js';
+  import { api } from '#lib/api/index.js';
+  import Loader from '#lib/components/ui/Loader.svelte';
+  import EmptyState from '#lib/components/ui/EmptyState.svelte';
+  import Pagination from '#lib/components/ui/Pagination.svelte';
+  import Modal from '#lib/components/ui/Modal.svelte';
+  import { icon } from '#lib/components/ui/icons.js';
+  import { showToast } from '#lib/components/ui/toast.js';
 
   let {
     tables = [],

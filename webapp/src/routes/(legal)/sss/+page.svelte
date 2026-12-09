@@ -2,8 +2,8 @@
   Kepçe - Sıkça Sorulabilecek Sorular (SSS) Sayfası
 -->
 <script>
-  import ContentPage from '$lib/components/layout/ContentPage.svelte';
-  import Seo from '$lib/components/ui/Seo.svelte';
+  import ContentPage from '#lib/components/layout/ContentPage.svelte';
+  import Seo from '#lib/components/ui/Seo.svelte';
 
   const sssSchema = {
     '@context': 'https://schema.org',

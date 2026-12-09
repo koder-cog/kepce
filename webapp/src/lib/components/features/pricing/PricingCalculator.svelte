@@ -1,9 +1,9 @@
 <script>
   import { onMount } from 'svelte';
-  import SegmentedControl from '$lib/components/ui/SegmentedControl.svelte';
-  import pricingData from '$lib/domain/pricing/istanbul_2025_2026.json';
-  import { showToast } from '$lib/components/ui/toast.js';
-  import { evaluateTrayPersona } from '$lib/domain/menu/trayPersona.js';
+  import SegmentedControl from '#lib/components/ui/SegmentedControl.svelte';
+  import pricingData from '#lib/domain/pricing/istanbul_2025_2026.json';
+  import { showToast } from '#lib/components/ui/toast.js';
+  import { evaluateTrayPersona } from '#lib/domain/menu/trayPersona.js';
 
   // Svelte 5 State
   let selectedMeal = $state('dinner'); // "breakfast" | "dinner"

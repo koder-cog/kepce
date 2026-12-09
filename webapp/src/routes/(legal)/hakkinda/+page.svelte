@@ -1,7 +1,7 @@
 <script>
-  import { icon } from '$lib/components/ui/icons.js';
-  import ContentPage from '$lib/components/layout/ContentPage.svelte';
-  import Seo from '$lib/components/ui/Seo.svelte';
+  import { icon } from '#lib/components/ui/icons.js';
+  import ContentPage from '#lib/components/layout/ContentPage.svelte';
+  import Seo from '#lib/components/ui/Seo.svelte';
 
   const aboutSchema = {
     '@context': 'https://schema.org',

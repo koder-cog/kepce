@@ -1,4 +1,4 @@
-import specialDatesData from '$lib/domain/calendar/specialDates.json';
+import specialDatesData from '#lib/domain/calendar/specialDates.json';
 
 /**
  * Gelen tarihi yerel saat dilimi sapmalarından etkilenmeden yıl, ay, gün ve MM-DD formatına ayırır.

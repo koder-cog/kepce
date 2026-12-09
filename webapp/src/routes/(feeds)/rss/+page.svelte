@@ -1,7 +1,7 @@
 <script>
-  import '@/styles/pages/_content.css';
-  import { showToast } from '$lib/components/ui/toast.js';
-  import Seo from '$lib/components/ui/Seo.svelte';
+  import '#styles/pages/_content.css';
+  import { showToast } from '#lib/components/ui/toast.js';
+  import Seo from '#lib/components/ui/Seo.svelte';
 
   const rssUrl = `https://kepce.org/rss.xml`;
   let buttonText = $state('Aynen öyle');

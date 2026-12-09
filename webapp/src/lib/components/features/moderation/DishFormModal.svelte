@@ -1,7 +1,7 @@
 <script>
-  import Modal from '$lib/components/ui/Modal.svelte';
-  import Dropdown from '$lib/components/ui/Dropdown.svelte';
-  import { icon } from '$lib/components/ui/icons.js';
+  import Modal from '#lib/components/ui/Modal.svelte';
+  import Dropdown from '#lib/components/ui/Dropdown.svelte';
+  import { icon } from '#lib/components/ui/icons.js';
 
   let {
     mode = null,

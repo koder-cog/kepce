@@ -1,5 +1,5 @@
 <script>
-  import { icon } from '$lib/components/ui/icons.js';
+  import { icon } from '#lib/components/ui/icons.js';
 </script>
 
 <div class="season-guides">

@@ -1,10 +1,10 @@
 <script>
-  import '@/styles/pages/_content.css';
-  import { api } from '$lib/api/index.js';
-  import { icon } from '$lib/components/ui/icons.js';
-  import { showToast } from '$lib/components/ui/toast.js';
-  import Dropdown from '$lib/components/ui/Dropdown.svelte';
-  import Seo from '$lib/components/ui/Seo.svelte';
+  import '#styles/pages/_content.css';
+  import { api } from '#lib/api/index.js';
+  import { icon } from '#lib/components/ui/icons.js';
+  import { showToast } from '#lib/components/ui/toast.js';
+  import Dropdown from '#lib/components/ui/Dropdown.svelte';
+  import Seo from '#lib/components/ui/Seo.svelte';
 
   const MAX_DESC = 2000;
   const MAX_SUBJ = 150;

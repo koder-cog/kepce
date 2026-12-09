@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { LEGAL_VERSIONS } from '$lib/domain/legal/versions.js';
+import { LEGAL_VERSIONS } from '#lib/domain/legal/versions.js';
 
 export async function load({ params }) {
   const { version } = params;

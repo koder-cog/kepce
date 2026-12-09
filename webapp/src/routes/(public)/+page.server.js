@@ -1,5 +1,5 @@
-import { apiGet, normalizeMenuList, istanbulToday } from '$lib/server/api.js';
-import { ACTIVE_CITIES } from '$lib/utils/turkish.js';
+import { apiGet, normalizeMenuList, istanbulToday } from '#lib/server/api.js';
+import { ACTIVE_CITIES } from '#lib/utils/turkish.js';
 
 /**
  * Ana sayfa: SSR'da bugünün menülerini API'den (container içi) çekip

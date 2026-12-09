@@ -1,19 +1,19 @@
 <script>
-  import '@/styles/pages/_archive.css';
-  import { api } from '$lib/api/index.js';
-  import { getCurrentCity, getCitiesData } from '$lib/stores/city.svelte.js';
-  import { getMonthName } from '$lib/utils/date.js';
-  import { formatFullTurkishDate } from '$lib/utils/turkish.js';
-  import { normalizeItems } from '$lib/domain/menu/menu.js';
-  import ArchiveRow from '$lib/components/features/menus/ArchiveRow.svelte';
-  import CompactMenuCard from '$lib/components/features/menus/CompactMenuCard.svelte';
-  import CitySelector from '$lib/components/features/menus/CitySelector.svelte';
-  import Dropdown from '$lib/components/ui/Dropdown.svelte';
-  import FilterBar from '$lib/components/ui/FilterBar.svelte';
-  import QuickSearchBar from '$lib/components/ui/QuickSearchBar.svelte';
-  import Loader from '$lib/components/ui/Loader.svelte';
-  import EmptyState from '$lib/components/ui/EmptyState.svelte';
-  import Seo from '$lib/components/ui/Seo.svelte';
+  import '#styles/pages/_archive.css';
+  import { api } from '#lib/api/index.js';
+  import { getCurrentCity, getCitiesData } from '#lib/stores/city.svelte.js';
+  import { getMonthName } from '#lib/utils/date.js';
+  import { formatFullTurkishDate } from '#lib/utils/turkish.js';
+  import { normalizeItems } from '#lib/domain/menu/menu.js';
+  import ArchiveRow from '#lib/components/features/menus/ArchiveRow.svelte';
+  import CompactMenuCard from '#lib/components/features/menus/CompactMenuCard.svelte';
+  import CitySelector from '#lib/components/features/menus/CitySelector.svelte';
+  import Dropdown from '#lib/components/ui/Dropdown.svelte';
+  import FilterBar from '#lib/components/ui/FilterBar.svelte';
+  import QuickSearchBar from '#lib/components/ui/QuickSearchBar.svelte';
+  import Loader from '#lib/components/ui/Loader.svelte';
+  import EmptyState from '#lib/components/ui/EmptyState.svelte';
+  import Seo from '#lib/components/ui/Seo.svelte';
   import { onMount } from 'svelte';
 
   let cities = $state([]);

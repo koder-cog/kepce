@@ -56,7 +56,7 @@ export function buildMenuItemsPayload(slots) {
   return items;
 }
 
-import { TURKISH_MONTHS as MONTHS_TR } from '$lib/utils/turkish.js';
+import { TURKISH_MONTHS as MONTHS_TR } from '#lib/utils/turkish.js';
 
 export function groupMenusByCityMonth(menus) {
   return menus.reduce((acc, menu) => {

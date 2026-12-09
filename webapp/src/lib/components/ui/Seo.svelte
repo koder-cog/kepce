@@ -1,5 +1,5 @@
 <script>
-  import { page } from '$app/stores';
+  import { page } from '$app/state';
 
   let {
     title = "KYK Yemek Menüsü - Bugün KYK'da Ne Yemek Var? | Kepçe",
@@ -18,12 +18,12 @@
     if (canonical) {
       return canonical.replace(/\/+$/, '') || BASE_URL;
     }
-    const path = ($page.url.pathname || '').replace(/\/+$/, '');
+    const path = (page.url.pathname || '').replace(/\/+$/, '');
     return path ? `${BASE_URL}${path}` : BASE_URL;
   });
 
   let isRoot = $derived(
-    !$page.url?.pathname || $page.url.pathname === '/' || $page.url.pathname === ''
+    !page.url?.pathname || page.url.pathname === '/' || page.url.pathname === ''
   );
 
   let defaultSchema = $derived.by(() => {

@@ -1,15 +1,15 @@
 <script>
-  import { timelineState } from '$lib/stores/timeline.svelte.js';
-  import CitySelector from '$lib/components/features/menus/CitySelector.svelte';
-  import { icon } from '$lib/components/ui/icons.js';
+  import { timelineState } from '#lib/stores/timeline.svelte.js';
+  import CitySelector from '#lib/components/features/menus/CitySelector.svelte';
+  import { icon } from '#lib/components/ui/icons.js';
   import { onMount } from 'svelte';
   import { fly } from 'svelte/transition';
   import { cubicOut } from 'svelte/easing';
-  import { isMotionEnabled } from '$lib/dom/motion.js';
+  import { isMotionEnabled } from '#lib/dom/motion.js';
 
-  import SegmentedControl from '$lib/components/ui/SegmentedControl.svelte';
-  import { getSpecialDayInfo } from '$lib/domain/calendar/specialDates.js';
-  import { TURKISH_MONTHS as MONTHS } from '$lib/utils/turkish.js';
+  import SegmentedControl from '#lib/components/ui/SegmentedControl.svelte';
+  import { getSpecialDayInfo } from '#lib/domain/calendar/specialDates.js';
+  import { TURKISH_MONTHS as MONTHS } from '#lib/utils/turkish.js';
 
   let specialDay = $derived(
     getSpecialDayInfo(timelineState.selectedDateString, timelineState.currentCity)

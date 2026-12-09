@@ -1,10 +1,10 @@
 <script>
   import { onMount } from 'svelte';
-  import { api } from '$lib/api/index.js';
-  import Loader from '$lib/components/ui/Loader.svelte';
-  import { showToast } from '$lib/components/ui/toast.js';
-  import Dropdown from '$lib/components/ui/Dropdown.svelte';
-  import { TURKISH_MONTHS as monthsTR } from '$lib/utils/turkish.js';
+  import { api } from '#lib/api/index.js';
+  import Loader from '#lib/components/ui/Loader.svelte';
+  import { showToast } from '#lib/components/ui/toast.js';
+  import Dropdown from '#lib/components/ui/Dropdown.svelte';
+  import { TURKISH_MONTHS as monthsTR } from '#lib/utils/turkish.js';
 
   let cities = $state([]);
   let botCitySelect = $state('');

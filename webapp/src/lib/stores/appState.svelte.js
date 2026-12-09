@@ -1,6 +1,6 @@
-import { api } from '$lib/api/index.js';
+import { api } from '#lib/api/index.js';
 import { goto, invalidateAll } from '$app/navigation';
-import { getCookie, clearLoggedCookie } from '$lib/utils/cookie.js';
+import { getCookie, clearLoggedCookie } from '#lib/utils/cookie.js';
 
 const initialHasSession =
   typeof document !== 'undefined' ? getCookie('kepce_logged_in') === 'true' : false;
@@ -109,7 +109,7 @@ export const authActions = {
     // Misafir etkileşimlerinde sayfa yönlendirmesi yerine hızlı giriş modalı açılır.
     // Dynamic import, modüller arasındaki döngüsel bağımlılığı önler.
     if (typeof window === 'undefined') return;
-    const { openAuthGate } = await import('$lib/components/features/auth/auth-gate.js');
+    const { openAuthGate } = await import('#lib/components/features/auth/auth-gate.js');
     openAuthGate({ reason });
   },
 

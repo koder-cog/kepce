@@ -1,16 +1,16 @@
 <script>
   import { tick } from 'svelte';
-  import Modal from '$lib/components/ui/Modal.svelte';
-  import { icon } from '$lib/components/ui/icons.js';
-  import { api } from '$lib/api/index.js';
-  import { showToast } from '$lib/components/ui/toast.js';
-  import MenuEditorRow from '$lib/components/features/moderation/MenuEditorRow.svelte';
+  import Modal from '#lib/components/ui/Modal.svelte';
+  import { icon } from '#lib/components/ui/icons.js';
+  import { api } from '#lib/api/index.js';
+  import { showToast } from '#lib/components/ui/toast.js';
+  import MenuEditorRow from '#lib/components/features/moderation/MenuEditorRow.svelte';
   import {
     emptyMenuSlot,
     groupMenuDishesToSlots,
     buildMenuItemsPayload,
     fetchBreakfastTemplateSlots
-  } from '$lib/domain/menus/menuSlots.js';
+  } from '#lib/domain/menus/menuSlots.js';
 
   let { menu = null, onClose = () => {}, onSaved = () => {} } = $props();
 

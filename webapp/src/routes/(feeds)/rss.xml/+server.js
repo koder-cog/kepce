@@ -1,6 +1,6 @@
-import { apiGet, normalizeMenuList, istanbulToday } from '$lib/server/api.js';
-import { withEtag } from '$lib/server/etag.js';
-import { CITY_MAP } from '$lib/utils/turkish.js';
+import { apiGet, normalizeMenuList, istanbulToday } from '#lib/server/api.js';
+import { withEtag } from '#lib/server/etag.js';
+import { CITY_MAP } from '#lib/utils/turkish.js';
 
 const BASE_URL = 'https://kepce.org';
 

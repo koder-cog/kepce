@@ -1,10 +1,10 @@
 <script>
-  import { timelineState } from '$lib/stores/timeline.svelte.js';
-  import { TURKISH_MONTHS as turkishMonths } from '$lib/utils/turkish.js';
-  import DailyHeader from '$lib/components/features/timeline/DailyHeader.svelte';
-  import CalendarSelector from '$lib/components/features/timeline/CalendarSelector.svelte';
-  import TimelineView from '$lib/components/features/timeline/TimelineView.svelte';
-  import Seo from '$lib/components/ui/Seo.svelte';
+  import { timelineState } from '#lib/stores/timeline.svelte.js';
+  import { TURKISH_MONTHS as turkishMonths } from '#lib/utils/turkish.js';
+  import DailyHeader from '#lib/components/features/timeline/DailyHeader.svelte';
+  import CalendarSelector from '#lib/components/features/timeline/CalendarSelector.svelte';
+  import TimelineView from '#lib/components/features/timeline/TimelineView.svelte';
+  import Seo from '#lib/components/ui/Seo.svelte';
   import { onMount } from 'svelte';
 
   import { untrack } from 'svelte';

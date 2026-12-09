@@ -1,6 +1,6 @@
 <script>
-  import SegmentedControl from '$lib/components/ui/SegmentedControl.svelte';
-  import { icon } from '$lib/components/ui/icons.js';
+  import SegmentedControl from '#lib/components/ui/SegmentedControl.svelte';
+  import { icon } from '#lib/components/ui/icons.js';
 
   let {
     items = [],

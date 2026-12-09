@@ -1,4 +1,4 @@
-import { parseDateKey } from '$lib/domain/calendar/specialDates.js';
+import { parseDateKey } from '#lib/domain/calendar/specialDates.js';
 
 /**
  * Menü verisi mevcut olduğu halde bot yorumu işlenmemiş/enjekte edilmemiş günlerde

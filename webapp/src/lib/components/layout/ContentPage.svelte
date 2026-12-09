@@ -1,7 +1,7 @@
 <script>
-  import '@/styles/pages/_content.css';
-  import { page } from '$app/stores';
-  import DocumentActions from '$lib/components/features/docs/DocumentActions.svelte';
+  import '#styles/pages/_content.css';
+  import { page } from '$app/state';
+  import DocumentActions from '#lib/components/features/docs/DocumentActions.svelte';
 
   /**
    * Statik içerik sayfaları ve dokümantasyon için standart şablon.
@@ -18,7 +18,7 @@
     children
   } = $props();
 
-  let pathname = $derived($page.url?.pathname || '');
+  let pathname = $derived(page.url?.pathname || '');
   let isApiRoute = $derived(pathname === '/api');
 
   let effectiveBreadcrumbs = $derived.by(() => {

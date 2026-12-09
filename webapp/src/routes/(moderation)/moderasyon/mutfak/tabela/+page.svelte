@@ -1,24 +1,24 @@
 <script>
   import { onMount } from 'svelte';
   import { page } from '$app/state';
-  import { api } from '$lib/api/index.js';
-  import { getCitiesData } from '$lib/stores/city.svelte.js';
-  import EmptyState from '$lib/components/ui/EmptyState.svelte';
-  import Loader from '$lib/components/ui/Loader.svelte';
-  import FilterBar from '$lib/components/ui/FilterBar.svelte';
-  import { icon } from '$lib/components/ui/icons.js';
-  import { showToast } from '$lib/components/ui/toast.js';
-  import Modal from '$lib/components/ui/Modal.svelte';
-  import Dropdown from '$lib/components/ui/Dropdown.svelte';
-  import MenuTableGroup from '$lib/components/features/moderation/MenuTableGroup.svelte';
-  import MenuEditorModal from '$lib/components/features/moderation/MenuEditorModal.svelte';
-  import CreateMenuModal from '$lib/components/features/moderation/CreateMenuModal.svelte';
-  import { TURKISH_MONTHS as MONTHS_TR } from '$lib/utils/turkish.js';
+  import { api } from '#lib/api/index.js';
+  import { getCitiesData } from '#lib/stores/city.svelte.js';
+  import EmptyState from '#lib/components/ui/EmptyState.svelte';
+  import Loader from '#lib/components/ui/Loader.svelte';
+  import FilterBar from '#lib/components/ui/FilterBar.svelte';
+  import { icon } from '#lib/components/ui/icons.js';
+  import { showToast } from '#lib/components/ui/toast.js';
+  import Modal from '#lib/components/ui/Modal.svelte';
+  import Dropdown from '#lib/components/ui/Dropdown.svelte';
+  import MenuTableGroup from '#lib/components/features/moderation/MenuTableGroup.svelte';
+  import MenuEditorModal from '#lib/components/features/moderation/MenuEditorModal.svelte';
+  import CreateMenuModal from '#lib/components/features/moderation/CreateMenuModal.svelte';
+  import { TURKISH_MONTHS as MONTHS_TR } from '#lib/utils/turkish.js';
   import {
     groupMenusByCityMonth,
     sortGroupedMenus,
     sliceDisplayedMenus
-  } from '$lib/domain/menus/menuSlots.js';
+  } from '#lib/domain/menus/menuSlots.js';
 
   let cities = $state([]);
   let menuCityFilter = $state('');

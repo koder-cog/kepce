@@ -1,4 +1,4 @@
-import { apiGet } from '$lib/server/api.js';
+import { apiGet } from '#lib/server/api.js';
 
 /**
  * Yemekhane istatistikleri SSR: İlk yüklemede en çok beğenilen yemekleri

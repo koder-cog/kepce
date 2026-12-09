@@ -1,21 +1,21 @@
 <script>
-  import { globalState, authActions } from '$lib/stores/appState.svelte.js';
+  import { globalState, authActions } from '#lib/stores/appState.svelte.js';
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
-  import { navigateToPage } from '$lib/utils/pagination.js';
-  import { api } from '$lib/api/index.js';
-  import { icon } from '$lib/components/ui/icons.js';
-  import { timeAgo } from '$lib/utils/date.js';
-  import EmptyState from '$lib/components/ui/EmptyState.svelte';
-  import Loader from '$lib/components/ui/Loader.svelte';
-  import { showToast } from '$lib/components/ui/toast.js';
-  import { page } from '$app/stores';
+  import { navigateToPage } from '#lib/utils/pagination.js';
+  import { api } from '#lib/api/index.js';
+  import { icon } from '#lib/components/ui/icons.js';
+  import { timeAgo } from '#lib/utils/date.js';
+  import EmptyState from '#lib/components/ui/EmptyState.svelte';
+  import Loader from '#lib/components/ui/Loader.svelte';
+  import { showToast } from '#lib/components/ui/toast.js';
+  import { page } from '$app/state';
 
-  import Pagination from '$lib/components/ui/Pagination.svelte';
+  import Pagination from '#lib/components/ui/Pagination.svelte';
 
-  let username = $derived($page.params.username);
+  let username = $derived(page.params.username);
   let paginationMode = $derived(globalState.paginationMode || 'sayfali');
-  let urlPage = $derived(parseInt($page.url.searchParams.get('sayfa') || '1', 10) || 1);
+  let urlPage = $derived(parseInt(page.url.searchParams.get('sayfa') || '1', 10) || 1);
 
   let contentLoading = $state(true);
   let dashboardStats = $state(null);

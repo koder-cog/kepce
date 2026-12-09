@@ -6,7 +6,7 @@
  * MUST pass through `sanitize()` before being interpolated into templates.
  *
  * Usage:
- *   import { sanitize } from '$lib/utils/sanitize.js';
+ *   import { sanitize } from '#lib/utils/sanitize.js';
  *   container.innerHTML = `<p>${sanitize(userText)}</p>`;
  */
 import DOMPurify from 'dompurify';

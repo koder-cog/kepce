@@ -1,12 +1,12 @@
 <script>
-  import { api } from '$lib/api/index.js';
-  import Loader from '$lib/components/ui/Loader.svelte';
-  import EmptyState from '$lib/components/ui/EmptyState.svelte';
-  import { sanitizeText } from '$lib/utils/sanitize.js';
-  import { timeAgo } from '$lib/utils/date.js';
-  import Dropdown from '$lib/components/ui/Dropdown.svelte';
-  import PieChart from '$lib/components/ui/PieChart.svelte';
-  import Seo from '$lib/components/ui/Seo.svelte';
+  import { api } from '#lib/api/index.js';
+  import Loader from '#lib/components/ui/Loader.svelte';
+  import EmptyState from '#lib/components/ui/EmptyState.svelte';
+  import { sanitizeText } from '#lib/utils/sanitize.js';
+  import { timeAgo } from '#lib/utils/date.js';
+  import Dropdown from '#lib/components/ui/Dropdown.svelte';
+  import PieChart from '#lib/components/ui/PieChart.svelte';
+  import Seo from '#lib/components/ui/Seo.svelte';
   import { onMount } from 'svelte';
 
   let selectedTimeframe = $state('');

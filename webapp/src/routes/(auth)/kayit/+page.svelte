@@ -1,15 +1,15 @@
 <script>
-  import '@/styles/pages/_auth.css';
+  import '#styles/pages/_auth.css';
   import { slide } from 'svelte/transition';
   import { goto } from '$app/navigation';
-  import { globalState, authActions } from '$lib/stores/appState.svelte.js';
-  import { api } from '$lib/api/index.js';
-  import { icon } from '$lib/components/ui/icons.js';
-  import EmptyState from '$lib/components/ui/EmptyState.svelte';
-  import Modal from '$lib/components/ui/Modal.svelte';
-  import Seo from '$lib/components/ui/Seo.svelte';
-  import { showToast } from '$lib/components/ui/toast.js';
-  import { generateRandomUsername, USERNAME_REGEX } from '$lib/utils/username.js';
+  import { globalState, authActions } from '#lib/stores/appState.svelte.js';
+  import { api } from '#lib/api/index.js';
+  import { icon } from '#lib/components/ui/icons.js';
+  import EmptyState from '#lib/components/ui/EmptyState.svelte';
+  import Modal from '#lib/components/ui/Modal.svelte';
+  import Seo from '#lib/components/ui/Seo.svelte';
+  import { showToast } from '#lib/components/ui/toast.js';
+  import { generateRandomUsername, USERNAME_REGEX } from '#lib/utils/username.js';
 
   let user = $derived(globalState?.user);
 

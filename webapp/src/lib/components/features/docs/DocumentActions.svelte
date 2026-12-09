@@ -1,7 +1,7 @@
 <script>
-  import { icon } from '$lib/components/ui/icons.js';
-  import { showToast } from '$lib/components/ui/toast.js';
-  import { htmlToMarkdown } from '$lib/domain/docs/htmlToMarkdown.js';
+  import { icon } from '#lib/components/ui/icons.js';
+  import { showToast } from '#lib/components/ui/toast.js';
+  import { htmlToMarkdown } from '#lib/domain/docs/htmlToMarkdown.js';
 
   let { title = '', markdownUrl = '' } = $props();
 

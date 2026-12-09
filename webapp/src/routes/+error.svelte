@@ -1,10 +1,10 @@
 <script>
-  import { page } from '$app/stores';
-  import EmptyState from '$lib/components/ui/EmptyState.svelte';
-  import Seo from '$lib/components/ui/Seo.svelte';
+  import { page } from '$app/state';
+  import EmptyState from '#lib/components/ui/EmptyState.svelte';
+  import Seo from '#lib/components/ui/Seo.svelte';
 
-  let status = $derived($page.status);
-  let message = $derived($page.error?.message);
+  let status = $derived(page.status);
+  let message = $derived(page.error?.message);
   let customDesc = $derived(
     message && message !== 'Not Found' && message !== 'Internal Error' ? message : undefined
   );

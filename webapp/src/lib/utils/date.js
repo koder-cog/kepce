@@ -2,7 +2,7 @@
  * Calendar component for monthly view.
  */
 
-import { TURKISH_MONTHS } from '$lib/utils/turkish.js';
+import { TURKISH_MONTHS } from '#lib/utils/turkish.js';
 
 const DAYS_TR = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 

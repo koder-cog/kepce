@@ -1,9 +1,9 @@
 <script>
-  import '@/styles/pages/_achievements.css';
-  import { api } from '$lib/api/index.js';
-  import { icon, icons } from '$lib/components/ui/icons.js';
-  import EmptyState from '$lib/components/ui/EmptyState.svelte';
-  import { page } from '$app/stores';
+  import '#styles/pages/_achievements.css';
+  import { api } from '#lib/api/index.js';
+  import { icon, icons } from '#lib/components/ui/icons.js';
+  import EmptyState from '#lib/components/ui/EmptyState.svelte';
+  import { page } from '$app/state';
   import { getContext } from 'svelte';
 
   const CATEGORY_TITLES = {
@@ -42,7 +42,7 @@
     return 'other';
   }
 
-  let username = $derived($page.params.username);
+  let username = $derived(page.params.username);
   const getLayoutProfile = getContext('profileContext');
 
   let fallbackProfile = $state(null);

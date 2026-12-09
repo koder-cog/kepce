@@ -1,27 +1,27 @@
 <script>
-  import '@/styles/pages/_profile.css';
+  import '#styles/pages/_profile.css';
   import { goto } from '$app/navigation';
-  import { globalState, authActions } from '$lib/stores/appState.svelte.js';
+  import { globalState, authActions } from '#lib/stores/appState.svelte.js';
   import { onMount, tick, setContext } from 'svelte';
-  import { api } from '$lib/api/index.js';
-  import { icon } from '$lib/components/ui/icons.js';
-  import { timeAgo } from '$lib/utils/date.js';
-  import EmptyState from '$lib/components/ui/EmptyState.svelte';
-  import Dropdown from '$lib/components/ui/Dropdown.svelte';
-  import { createModal } from '$lib/components/ui/modal.js';
-  import { openUserReportModal } from '$lib/components/features/moderation/report-modal.js';
-  import { showToast } from '$lib/components/ui/toast.js';
-  import Loader from '$lib/components/ui/Loader.svelte';
-  import { sanitizeText } from '$lib/utils/sanitize.js';
-  import ActionMenu from '$lib/components/features/menus/ActionMenu.svelte';
-  import TabBar from '$lib/components/ui/TabBar.svelte';
-  import Seo from '$lib/components/ui/Seo.svelte';
-  import { initCharCounter } from '$lib/utils/charCounter.js';
-  import { page } from '$app/stores';
+  import { api } from '#lib/api/index.js';
+  import { icon } from '#lib/components/ui/icons.js';
+  import { timeAgo } from '#lib/utils/date.js';
+  import EmptyState from '#lib/components/ui/EmptyState.svelte';
+  import Dropdown from '#lib/components/ui/Dropdown.svelte';
+  import { createModal } from '#lib/components/ui/modal.js';
+  import { openUserReportModal } from '#lib/components/features/moderation/report-modal.js';
+  import { showToast } from '#lib/components/ui/toast.js';
+  import Loader from '#lib/components/ui/Loader.svelte';
+  import { sanitizeText } from '#lib/utils/sanitize.js';
+  import ActionMenu from '#lib/components/features/menus/ActionMenu.svelte';
+  import TabBar from '#lib/components/ui/TabBar.svelte';
+  import Seo from '#lib/components/ui/Seo.svelte';
+  import { initCharCounter } from '#lib/utils/charCounter.js';
+  import { page } from '$app/state';
 
   let { children } = $props();
 
-  let params = $derived($page.params);
+  let params = $derived(page.params);
   let username = $derived(params?.username);
 
   let loading = $state(true);
@@ -32,7 +32,7 @@
   setContext('profileContext', () => profile);
 
   // Tabs state based on URL
-  let currentPath = $derived($page.url.pathname);
+  let currentPath = $derived(page.url.pathname);
 
   let tabStructure = $derived({
     yorumlar: {

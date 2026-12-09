@@ -1,14 +1,14 @@
 <script>
-  import { globalState, authActions } from '$lib/stores/appState.svelte.js';
+  import { globalState, authActions } from '#lib/stores/appState.svelte.js';
   import { onMount } from 'svelte';
 
-  import { sentiments, recommendations, resolveLabel } from '$lib/domain/menu/feedbackData.js';
-  import { icon } from '$lib/components/ui/icons.js';
-  import { api } from '$lib/api/index.js';
-  import Dropdown from '$lib/components/ui/Dropdown.svelte';
-  import { showToast } from '$lib/components/ui/toast.js';
-  import { normalizeItems, groupItems } from '$lib/domain/menu/menu.js';
-  import { openSpamInfoModal } from '$lib/dom/spam-modal.js';
+  import { sentiments, recommendations, resolveLabel } from '#lib/domain/menu/feedbackData.js';
+  import { icon } from '#lib/components/ui/icons.js';
+  import { api } from '#lib/api/index.js';
+  import Dropdown from '#lib/components/ui/Dropdown.svelte';
+  import { showToast } from '#lib/components/ui/toast.js';
+  import { normalizeItems, groupItems } from '#lib/domain/menu/menu.js';
+  import { openSpamInfoModal } from '#lib/dom/spam-modal.js';
 
   let { menuObj = {}, parentId = null } = $props();
 

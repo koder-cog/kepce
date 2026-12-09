@@ -1,18 +1,18 @@
 <script>
-  import { globalState, authActions } from '$lib/stores/appState.svelte.js';
+  import { globalState, authActions } from '#lib/stores/appState.svelte.js';
 
-  import { TURKISH_MONTHS } from '$lib/utils/turkish.js';
-  import { sanitizeText } from '$lib/utils/sanitize.js';
-  import { groupItems, normalizeItems } from '$lib/domain/menu/menu.js';
-  import { api } from '$lib/api/index.js';
-  import { showToast } from '$lib/components/ui/toast.js';
+  import { TURKISH_MONTHS } from '#lib/utils/turkish.js';
+  import { sanitizeText } from '#lib/utils/sanitize.js';
+  import { groupItems, normalizeItems } from '#lib/domain/menu/menu.js';
+  import { api } from '#lib/api/index.js';
+  import { showToast } from '#lib/components/ui/toast.js';
   import {
     openReportModal,
     openMenuReportModal
-  } from '$lib/components/features/moderation/report-modal.js';
-  import { openTakeawayModal } from '$lib/dom/takeaway-modal.js';
-  import { getCurrentCity } from '$lib/stores/city.svelte.js';
-  import { formatFullTurkishDate, CITY_MAP } from '$lib/utils/turkish.js';
+  } from '#lib/components/features/moderation/report-modal.js';
+  import { openTakeawayModal } from '#lib/dom/takeaway-modal.js';
+  import { getCurrentCity } from '#lib/stores/city.svelte.js';
+  import { formatFullTurkishDate, CITY_MAP } from '#lib/utils/turkish.js';
 
   let { menu = $bindable(), options = {} } = $props();
 

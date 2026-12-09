@@ -7,11 +7,11 @@
    * başarılı olduğunda sayfa/içerik YENİLENMEZ; globalState reaktif olarak
    * güncellenir ve kullanıcının o anki girdileri korunur.
    */
-  import Modal from '$lib/components/ui/Modal.svelte';
-  import { icon } from '$lib/components/ui/icons.js';
-  import { api } from '$lib/api/index.js';
-  import { globalState, authActions } from '$lib/stores/appState.svelte.js';
-  import { showToast } from '$lib/components/ui/toast.js';
+  import Modal from '#lib/components/ui/Modal.svelte';
+  import { icon } from '#lib/components/ui/icons.js';
+  import { api } from '#lib/api/index.js';
+  import { globalState, authActions } from '#lib/stores/appState.svelte.js';
+  import { showToast } from '#lib/components/ui/toast.js';
   import { goto } from '$app/navigation';
 
   let { onClose, reason = null } = $props();

@@ -1,5 +1,5 @@
-import { istanbulToday } from '$lib/server/api.js';
-import { getSpecialDayInfo } from '$lib/domain/calendar/specialDates.js';
+import { istanbulToday } from '#lib/server/api.js';
+import { getSpecialDayInfo } from '#lib/domain/calendar/specialDates.js';
 import { dev } from '$app/environment';
 
 /**

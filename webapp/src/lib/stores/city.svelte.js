@@ -1,5 +1,5 @@
-import { api } from '$lib/api/index.js';
-import { CITY_MAP } from '$lib/utils/turkish.js';
+import { api } from '#lib/api/index.js';
+import { CITY_MAP } from '#lib/utils/turkish.js';
 
 const DEFAULT_CITIES = Object.entries(CITY_MAP).map(([slug, name], i) => ({
   id: i + 1,

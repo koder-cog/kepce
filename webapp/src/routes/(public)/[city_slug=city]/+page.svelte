@@ -1,12 +1,12 @@
 <script>
-  import { timelineState } from '$lib/stores/timeline.svelte.js';
-  import { setCurrentCity } from '$lib/stores/city.svelte.js';
-  import { TURKISH_MONTHS as turkishMonths } from '$lib/utils/turkish.js';
-  import DailyHeader from '$lib/components/features/timeline/DailyHeader.svelte';
-  import CalendarSelector from '$lib/components/features/timeline/CalendarSelector.svelte';
-  import TimelineView from '$lib/components/features/timeline/TimelineView.svelte';
-  import { CITY_MAP } from '$lib/utils/turkish.js';
-  import Seo from '$lib/components/ui/Seo.svelte';
+  import { timelineState } from '#lib/stores/timeline.svelte.js';
+  import { setCurrentCity } from '#lib/stores/city.svelte.js';
+  import { TURKISH_MONTHS as turkishMonths } from '#lib/utils/turkish.js';
+  import DailyHeader from '#lib/components/features/timeline/DailyHeader.svelte';
+  import CalendarSelector from '#lib/components/features/timeline/CalendarSelector.svelte';
+  import TimelineView from '#lib/components/features/timeline/TimelineView.svelte';
+  import { CITY_MAP } from '#lib/utils/turkish.js';
+  import Seo from '#lib/components/ui/Seo.svelte';
   import { onMount, untrack } from 'svelte';
 
   let { data } = $props();

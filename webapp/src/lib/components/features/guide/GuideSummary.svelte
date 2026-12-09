@@ -1,6 +1,6 @@
 <script>
-  import '@/styles/pages/_guide.css';
-  import { icon } from '$lib/components/ui/icons.js';
+  import '#styles/pages/_guide.css';
+  import { icon } from '#lib/components/ui/icons.js';
 
   /**
    * GuideSummary - Rehber sayfaları için "hap özet kutusu".

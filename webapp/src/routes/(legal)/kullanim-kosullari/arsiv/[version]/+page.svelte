@@ -1,5 +1,5 @@
 <script>
-  import ContentPage from '$lib/components/layout/ContentPage.svelte';
+  import ContentPage from '#lib/components/layout/ContentPage.svelte';
   let { data } = $props();
 </script>
 

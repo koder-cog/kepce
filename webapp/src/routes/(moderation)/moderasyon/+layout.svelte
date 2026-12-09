@@ -1,11 +1,11 @@
 <script>
-  import '@/styles/pages/_admin.css';
-  import { page } from '$app/stores';
-  import { globalState } from '$lib/stores/appState.svelte.js';
-  import Seo from '$lib/components/ui/Seo.svelte';
-  import SidebarIsland from '$lib/components/layout/SidebarIsland.svelte';
-  import Loader from '$lib/components/ui/Loader.svelte';
-  import EmptyState from '$lib/components/ui/EmptyState.svelte';
+  import '#styles/pages/_admin.css';
+  import { page } from '$app/state';
+  import { globalState } from '#lib/stores/appState.svelte.js';
+  import Seo from '#lib/components/ui/Seo.svelte';
+  import SidebarIsland from '#lib/components/layout/SidebarIsland.svelte';
+  import Loader from '#lib/components/ui/Loader.svelte';
+  import EmptyState from '#lib/components/ui/EmptyState.svelte';
 
   let { children } = $props();
 
@@ -63,7 +63,7 @@
     }
   ];
 
-  let currentPath = $derived($page.url.pathname);
+  let currentPath = $derived(page.url.pathname);
   let isCollapsed = $state(false);
 </script>
 

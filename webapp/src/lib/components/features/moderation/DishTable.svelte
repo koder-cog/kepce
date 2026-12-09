@@ -1,6 +1,6 @@
 <script>
-  import ActionMenu from '$lib/components/features/menus/ActionMenu.svelte';
-  import { icon } from '$lib/components/ui/icons.js';
+  import ActionMenu from '#lib/components/features/menus/ActionMenu.svelte';
+  import { icon } from '#lib/components/ui/icons.js';
 
   let {
     dishes = [],

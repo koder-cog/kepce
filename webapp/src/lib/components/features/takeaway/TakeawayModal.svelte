@@ -1,11 +1,11 @@
 <script>
-  import { globalState, authActions } from '$lib/stores/appState.svelte.js';
-  import Modal from '$lib/components/ui/Modal.svelte';
-  import { icon } from '$lib/components/ui/icons.js';
-  import { api } from '$lib/api/index.js';
-  import { showToast } from '$lib/components/ui/toast.js';
-  import { groupItems, normalizeItems } from '$lib/domain/menu/menu.js';
-  import { sanitizeText } from '$lib/utils/sanitize.js';
+  import { globalState, authActions } from '#lib/stores/appState.svelte.js';
+  import Modal from '#lib/components/ui/Modal.svelte';
+  import { icon } from '#lib/components/ui/icons.js';
+  import { api } from '#lib/api/index.js';
+  import { showToast } from '#lib/components/ui/toast.js';
+  import { groupItems, normalizeItems } from '#lib/domain/menu/menu.js';
+  import { sanitizeText } from '#lib/utils/sanitize.js';
 
   let { takeawayMenu, takeawayId, takeawayLabel, currentCity, onClose } = $props();
 

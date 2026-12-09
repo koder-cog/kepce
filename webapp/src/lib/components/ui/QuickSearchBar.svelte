@@ -1,5 +1,5 @@
 <script>
-  import { icon } from '$lib/components/ui/icons.js';
+  import { icon } from '#lib/components/ui/icons.js';
 
   let {
     value = $bindable(''),

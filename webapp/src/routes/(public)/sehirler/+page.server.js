@@ -1,5 +1,5 @@
-import { ACTIVE_CITIES, CITY_MAP, TURKISH_MONTHS as MONTHS_TR } from '$lib/utils/turkish.js';
-import { apiGet, istanbulToday } from '$lib/server/api.js';
+import { ACTIVE_CITIES, CITY_MAP, TURKISH_MONTHS as MONTHS_TR } from '#lib/utils/turkish.js';
+import { apiGet, istanbulToday } from '#lib/server/api.js';
 
 function formatMonthYear(dateStr) {
   if (!dateStr || dateStr.length < 7) return null;

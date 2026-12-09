@@ -2,23 +2,23 @@
   import '../styles/main.css';
   import { onMount, onDestroy } from 'svelte';
   import { beforeNavigate, afterNavigate, onNavigate, goto } from '$app/navigation';
-  import { page, updated } from '$app/stores';
+  import { page, updated } from '$app/state';
   import { dev } from '$app/environment';
-  import { globalState, authActions } from '$lib/stores/appState.svelte.js';
-  import { forceUnlockScroll } from '$lib/dom/scrollLock.js';
-  import Nav from '$lib/components/layout/Nav.svelte';
-  import Footer from '$lib/components/layout/Footer.svelte';
-  import ToastContainer from '$lib/components/ui/ToastContainer.svelte';
-  import AnnouncementBanner from '$lib/components/ui/AnnouncementBanner.svelte';
-  import VerificationBanner from '$lib/components/ui/VerificationBanner.svelte';
-  import { initScrollbar } from '$lib/dom/scrollbar.js';
-  import { initTooltipManager } from '$lib/dom/tooltips.js';
-  import { initCodeSelection } from '$lib/dom/codeSelection.js';
-  import { initCodeBlockCopy } from '$lib/dom/codeBlockCopy.js';
-  import ExternalLinkWarningModal from '$lib/components/features/auth/ExternalLinkWarningModal.svelte';
-  import OfflineBanner from '$lib/components/ui/OfflineBanner.svelte';
+  import { globalState, authActions } from '#lib/stores/appState.svelte.js';
+  import { forceUnlockScroll } from '#lib/dom/scrollLock.js';
+  import Nav from '#lib/components/layout/Nav.svelte';
+  import Footer from '#lib/components/layout/Footer.svelte';
+  import ToastContainer from '#lib/components/ui/ToastContainer.svelte';
+  import AnnouncementBanner from '#lib/components/ui/AnnouncementBanner.svelte';
+  import VerificationBanner from '#lib/components/ui/VerificationBanner.svelte';
+  import { initScrollbar } from '#lib/dom/scrollbar.js';
+  import { initTooltipManager } from '#lib/dom/tooltips.js';
+  import { initCodeSelection } from '#lib/dom/codeSelection.js';
+  import { initCodeBlockCopy } from '#lib/dom/codeBlockCopy.js';
+  import ExternalLinkWarningModal from '#lib/components/features/auth/ExternalLinkWarningModal.svelte';
+  import OfflineBanner from '#lib/components/ui/OfflineBanner.svelte';
 
-  import { timelineState } from '$lib/stores/timeline.svelte.js';
+  import { timelineState } from '#lib/stores/timeline.svelte.js';
 
   let { data, children } = $props();
 
@@ -72,7 +72,7 @@
     }
   }
 
-  import { nativeBridge } from '@/lib/native/bridge.js';
+  import { nativeBridge } from '#lib/native/bridge.js';
 
   function getRouteMetadata(pathname) {
     if (!pathname || pathname === '/' || pathname === '') {
@@ -149,7 +149,7 @@
 
   beforeNavigate(({ willUnload, to }) => {
     navigationSettled = false;
-    if ($updated && !willUnload && to?.url) {
+    if (updated.current && !willUnload && to?.url) {
       location.href = to.url.href;
     }
   });
@@ -237,12 +237,10 @@
   });
 
   let updateCheckTimer;
-  let unsubUpdated;
   let cleanupCodeSelection;
   let cleanupCodeCopy;
   onDestroy(() => {
     if (updateCheckTimer) clearInterval(updateCheckTimer);
-    if (unsubUpdated) unsubUpdated();
     if (cleanupCodeSelection) cleanupCodeSelection();
     if (cleanupCodeCopy) cleanupCodeCopy();
   });
@@ -250,8 +248,6 @@
   onMount(async () => {
     cleanupCodeSelection = initCodeSelection();
     cleanupCodeCopy = initCodeBlockCopy();
-    // SvelteKit updated store'unu initialize et
-    unsubUpdated = updated.subscribe(() => {});
     updateCheckTimer = setInterval(
       () => {
         updated.check().catch(() => {});

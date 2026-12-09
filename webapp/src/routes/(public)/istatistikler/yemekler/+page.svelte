@@ -1,17 +1,17 @@
 <script>
-  import { api } from '$lib/api/index.js';
-  import { TURKISH_MONTHS } from '$lib/utils/turkish.js';
-  import Loader from '$lib/components/ui/Loader.svelte';
-  import TabBar from '$lib/components/ui/TabBar.svelte';
-  import { icon } from '$lib/components/ui/icons.js';
-  import EmptyState from '$lib/components/ui/EmptyState.svelte';
-  import { sanitizeText } from '$lib/utils/sanitize.js';
+  import { api } from '#lib/api/index.js';
+  import { TURKISH_MONTHS } from '#lib/utils/turkish.js';
+  import Loader from '#lib/components/ui/Loader.svelte';
+  import TabBar from '#lib/components/ui/TabBar.svelte';
+  import { icon } from '#lib/components/ui/icons.js';
+  import EmptyState from '#lib/components/ui/EmptyState.svelte';
+  import { sanitizeText } from '#lib/utils/sanitize.js';
   import { afterNavigate } from '$app/navigation';
   import { slide } from 'svelte/transition';
-  import { getDuration } from '$lib/dom/motion.js';
-  import Dropdown from '$lib/components/ui/Dropdown.svelte';
-  import { getCitiesData } from '$lib/stores/city.svelte.js';
-  import Seo from '$lib/components/ui/Seo.svelte';
+  import { getDuration } from '#lib/dom/motion.js';
+  import Dropdown from '#lib/components/ui/Dropdown.svelte';
+  import { getCitiesData } from '#lib/stores/city.svelte.js';
+  import Seo from '#lib/components/ui/Seo.svelte';
 
   const subTabs = [
     { id: 'top_rated', label: 'En Beğenilenler', icon: icon('starFilled', 18) },

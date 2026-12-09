@@ -1,10 +1,10 @@
 <script>
   import { afterNavigate } from '$app/navigation';
-  import { api } from '$lib/api/index.js';
-  import EmptyState from '$lib/components/ui/EmptyState.svelte';
-  import Loader from '$lib/components/ui/Loader.svelte';
-  import { icon } from '$lib/components/ui/icons.js';
-  import { showToast } from '$lib/components/ui/toast.js';
+  import { api } from '#lib/api/index.js';
+  import EmptyState from '#lib/components/ui/EmptyState.svelte';
+  import Loader from '#lib/components/ui/Loader.svelte';
+  import { icon } from '#lib/components/ui/icons.js';
+  import { showToast } from '#lib/components/ui/toast.js';
 
   let isHealthLoading = $state(true);
   let healthData = $state(null);

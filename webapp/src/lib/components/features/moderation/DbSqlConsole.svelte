@@ -1,7 +1,7 @@
 <script>
-  import { api } from '$lib/api/index.js';
-  import Loader from '$lib/components/ui/Loader.svelte';
-  import { icon } from '$lib/components/ui/icons.js';
+  import { api } from '#lib/api/index.js';
+  import Loader from '#lib/components/ui/Loader.svelte';
+  import { icon } from '#lib/components/ui/icons.js';
 
   let sqlQuery = $state('SELECT * FROM menus ORDER BY id DESC LIMIT 15;');
   let writeMode = $state(false);

@@ -1,6 +1,6 @@
 <script>
-  import ContentPage from '$lib/components/layout/ContentPage.svelte';
-  import Seo from '$lib/components/ui/Seo.svelte';
+  import ContentPage from '#lib/components/layout/ContentPage.svelte';
+  import Seo from '#lib/components/ui/Seo.svelte';
 
   const apiSchema = {
     '@context': 'https://schema.org',

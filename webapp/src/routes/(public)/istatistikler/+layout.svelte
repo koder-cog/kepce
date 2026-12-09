@@ -1,7 +1,7 @@
 <script>
-  import '@/styles/pages/_statistics.css';
-  import { page } from '$app/stores';
-  import SidebarIsland from '$lib/components/layout/SidebarIsland.svelte';
+  import '#styles/pages/_statistics.css';
+  import { page } from '$app/state';
+  import SidebarIsland from '#lib/components/layout/SidebarIsland.svelte';
 
   let { children } = $props();
 
@@ -26,7 +26,7 @@
     }
   ];
 
-  let currentPath = $derived($page.url.pathname);
+  let currentPath = $derived(page.url.pathname);
   let isCollapsed = $state(false);
 </script>
 

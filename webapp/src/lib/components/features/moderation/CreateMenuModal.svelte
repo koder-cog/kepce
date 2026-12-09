@@ -1,8 +1,8 @@
 <script>
-  import Modal from '$lib/components/ui/Modal.svelte';
-  import { icon } from '$lib/components/ui/icons.js';
-  import { api } from '$lib/api/index.js';
-  import { showToast } from '$lib/components/ui/toast.js';
+  import Modal from '#lib/components/ui/Modal.svelte';
+  import { icon } from '#lib/components/ui/icons.js';
+  import { api } from '#lib/api/index.js';
+  import { showToast } from '#lib/components/ui/toast.js';
 
   let {
     isOpen = false,

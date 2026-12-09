@@ -1,27 +1,27 @@
 <script>
-  import { globalState, authActions } from '$lib/stores/appState.svelte.js';
+  import { globalState, authActions } from '#lib/stores/appState.svelte.js';
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
-  import { navigateToPage } from '$lib/utils/pagination.js';
-  import { api } from '$lib/api/index.js';
-  import { icon } from '$lib/components/ui/icons.js';
-  import { timeAgo } from '$lib/utils/date.js';
-  import EmptyState from '$lib/components/ui/EmptyState.svelte';
-  import Dropdown from '$lib/components/ui/Dropdown.svelte';
-  import ActionMenu from '$lib/components/features/menus/ActionMenu.svelte';
-  import { createModal } from '$lib/components/ui/modal.js';
-  import { openCommentReportModal } from '$lib/components/features/moderation/report-modal.js';
-  import { showToast } from '$lib/components/ui/toast.js';
-  import Loader from '$lib/components/ui/Loader.svelte';
-  import { getCommentContextHtml } from '$lib/utils/turkish.js';
-  import { sanitizeText } from '$lib/utils/sanitize.js';
-  import { initCharCounter } from '$lib/utils/charCounter.js';
-  import Pagination from '$lib/components/ui/Pagination.svelte';
-  import { page } from '$app/stores';
+  import { navigateToPage } from '#lib/utils/pagination.js';
+  import { api } from '#lib/api/index.js';
+  import { icon } from '#lib/components/ui/icons.js';
+  import { timeAgo } from '#lib/utils/date.js';
+  import EmptyState from '#lib/components/ui/EmptyState.svelte';
+  import Dropdown from '#lib/components/ui/Dropdown.svelte';
+  import ActionMenu from '#lib/components/features/menus/ActionMenu.svelte';
+  import { createModal } from '#lib/components/ui/modal.js';
+  import { openCommentReportModal } from '#lib/components/features/moderation/report-modal.js';
+  import { showToast } from '#lib/components/ui/toast.js';
+  import Loader from '#lib/components/ui/Loader.svelte';
+  import { getCommentContextHtml } from '#lib/utils/turkish.js';
+  import { sanitizeText } from '#lib/utils/sanitize.js';
+  import { initCharCounter } from '#lib/utils/charCounter.js';
+  import Pagination from '#lib/components/ui/Pagination.svelte';
+  import { page } from '$app/state';
 
-  let username = $derived($page.params.username);
+  let username = $derived(page.params.username);
   let paginationMode = $derived(globalState.paginationMode || 'sayfali');
-  let urlPage = $derived(parseInt($page.url.searchParams.get('sayfa') || '1', 10) || 1);
+  let urlPage = $derived(parseInt(page.url.searchParams.get('sayfa') || '1', 10) || 1);
 
   let contentLoading = $state(true);
   let contentError = $state(null);

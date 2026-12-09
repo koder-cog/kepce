@@ -1,11 +1,11 @@
 <script>
   import { onMount, onDestroy } from 'svelte';
-  import { page } from '$app/stores';
+  import { page } from '$app/state';
   import { goto } from '$app/navigation';
-  import { icon } from '$lib/components/ui/icons.js';
+  import { icon } from '#lib/components/ui/icons.js';
   import { slide } from 'svelte/transition';
   import { backOut, sineIn } from 'svelte/easing';
-  import Dropdown from '$lib/components/ui/Dropdown.svelte';
+  import Dropdown from '#lib/components/ui/Dropdown.svelte';
 
   let {
     navConfig = [],
@@ -32,7 +32,7 @@
 
   function isActive(link) {
     if (link.isActive && typeof link.isActive === 'function') {
-      return link.isActive(currentPath, $page.url);
+      return link.isActive(currentPath, page.url);
     }
     const cleanHref = (link.href || '').split('?')[0];
     if (cleanHref === '/api') {

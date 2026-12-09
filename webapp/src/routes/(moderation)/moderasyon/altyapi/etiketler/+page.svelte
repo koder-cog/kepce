@@ -1,13 +1,13 @@
 <script>
   import { onMount } from 'svelte';
-  import { api } from '$lib/api/index.js';
-  import EmptyState from '$lib/components/ui/EmptyState.svelte';
-  import Loader from '$lib/components/ui/Loader.svelte';
-  import { icon } from '$lib/components/ui/icons.js';
-  import { showToast } from '$lib/components/ui/toast.js';
-  import { createModal } from '$lib/components/ui/modal.js';
-  import Dropdown from '$lib/components/ui/Dropdown.svelte';
-  import Modal from '$lib/components/ui/Modal.svelte';
+  import { api } from '#lib/api/index.js';
+  import EmptyState from '#lib/components/ui/EmptyState.svelte';
+  import Loader from '#lib/components/ui/Loader.svelte';
+  import { icon } from '#lib/components/ui/icons.js';
+  import { showToast } from '#lib/components/ui/toast.js';
+  import { createModal } from '#lib/components/ui/modal.js';
+  import Dropdown from '#lib/components/ui/Dropdown.svelte';
+  import Modal from '#lib/components/ui/Modal.svelte';
 
   let isTagsLoading = $state(true);
   let tagsData = $state([]);

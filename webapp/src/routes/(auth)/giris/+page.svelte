@@ -1,13 +1,13 @@
 <script>
-  import '@/styles/pages/_auth.css';
+  import '#styles/pages/_auth.css';
   import { goto } from '$app/navigation';
-  import { globalState, authActions } from '$lib/stores/appState.svelte.js';
+  import { globalState, authActions } from '#lib/stores/appState.svelte.js';
 
-  import { api } from '$lib/api/index.js';
-  import { icon } from '$lib/components/ui/icons.js';
-  import { showToast } from '$lib/components/ui/toast.js';
-  import EmptyState from '$lib/components/ui/EmptyState.svelte';
-  import Seo from '$lib/components/ui/Seo.svelte';
+  import { api } from '#lib/api/index.js';
+  import { icon } from '#lib/components/ui/icons.js';
+  import { showToast } from '#lib/components/ui/toast.js';
+  import EmptyState from '#lib/components/ui/EmptyState.svelte';
+  import Seo from '#lib/components/ui/Seo.svelte';
 
   let username = $state('');
   let password = $state('');

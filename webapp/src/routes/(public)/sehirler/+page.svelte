@@ -1,7 +1,7 @@
 <script>
-  import ContentPage from '$lib/components/layout/ContentPage.svelte';
-  import QuickSearchBar from '$lib/components/ui/QuickSearchBar.svelte';
-  import Seo from '$lib/components/ui/Seo.svelte';
+  import ContentPage from '#lib/components/layout/ContentPage.svelte';
+  import QuickSearchBar from '#lib/components/ui/QuickSearchBar.svelte';
+  import Seo from '#lib/components/ui/Seo.svelte';
 
   let { data } = $props();
   let cityFilter = $state('');

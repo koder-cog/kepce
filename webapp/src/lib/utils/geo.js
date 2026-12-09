@@ -1,7 +1,7 @@
 /**
  * Geolocation utility - detect user's city from coordinates or IP.
  */
-import { api } from '$lib/api/index.js';
+import { api } from '#lib/api/index.js';
 
 // All 81 Turkish provinces with their approximate center coordinates
 const TURKEY_PROVINCE_COORDS = {
