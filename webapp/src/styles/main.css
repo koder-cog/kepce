@@ -46,13 +46,13 @@
 @import 'components/_timeline.css';
 @import 'components/_toast.css';
 @import 'components/_comment.css';
+@import 'components/_compact-card.css';
+@import 'components/_filter-bar.css';
+@import 'components/_lightbox.css';
+@import 'components/_quick-search.css';
 @import 'components/_pagination.css';
 @import 'components/_pricing-calculator.css';
-@import 'components/_search.css';
-@import 'components/_generative-ui.css';
 
 /* Utilities */
 @import 'utilities/_animations.css';
 @import 'utilities/_helpers.css';
-@import 'utilities/_syntax.css';
-@import 'utilities/_ambient.css';
