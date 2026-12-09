@@ -291,25 +291,39 @@ pub fn expand_dish_shorthands(raw: impl AsRef<str>) -> String {
     text
 }
 
-/// Splits a string by delimiter only when the delimiter is outside parentheses or brackets.
+/// Parantez, köşeli veya süslü ayraç içindeki bölümleri korumak suretiyle ayırır.
 pub fn split_outside_parens(s: &str, delimiter: char) -> Vec<String> {
     let mut parts = Vec::new();
     let mut current = String::new();
-    let mut parens = 0;
+    let (mut round, mut square, mut curly): (usize, usize, usize) = (0, 0, 0);
 
     for c in s.chars() {
         match c {
-            '(' | '[' => {
-                parens += 1;
+            '(' => {
+                round += 1;
                 current.push(c);
             }
-            ')' | ']' => {
-                if parens > 0 {
-                    parens -= 1;
-                }
+            ')' => {
+                round = round.saturating_sub(1);
                 current.push(c);
             }
-            c if c == delimiter && parens == 0 => {
+            '[' => {
+                square += 1;
+                current.push(c);
+            }
+            ']' => {
+                square = square.saturating_sub(1);
+                current.push(c);
+            }
+            '{' => {
+                curly += 1;
+                current.push(c);
+            }
+            '}' => {
+                curly = curly.saturating_sub(1);
+                current.push(c);
+            }
+            c if c == delimiter && round == 0 && square == 0 && curly == 0 => {
                 let trimmed = current.trim();
                 if !trimmed.is_empty() {
                     parts.push(trimmed.to_string());
@@ -324,6 +338,37 @@ pub fn split_outside_parens(s: &str, delimiter: char) -> Vec<String> {
         parts.push(trimmed.to_string());
     }
     parts
+}
+
+/// Türkçe şehir veya terimleri URL/harita eşlemeleri için ASCII küçük harfe dönüştürür.
+pub fn turkish_to_ascii_slug(input: &str) -> String {
+    tr_lowercase(input)
+        .replace('ı', "i")
+        .replace('ğ', "g")
+        .replace('ü', "u")
+        .replace('ş', "s")
+        .replace('ö', "o")
+        .replace('ç', "c")
+}
+
+/// TDK bitişik/ayrı yazım kurallarını yemek adlarına uygular.
+pub fn normalize_tdk_compounds(input: &str) -> String {
+    static RE_DEREOTU: OnceLock<Regex> = OnceLock::new();
+    let re_dereotu = RE_DEREOTU.get_or_init(|| Regex::new(r"(?i)\bdere\s*ot(u|lu)?\b").unwrap());
+    let s = re_dereotu.replace_all(input, "dereot$1");
+
+    static RE_SEMIZOTU: OnceLock<Regex> = OnceLock::new();
+    let re_semizotu = RE_SEMIZOTU.get_or_init(|| Regex::new(r"(?i)\bsemiz\s*ot(u|lu)?\b").unwrap());
+    let s = re_semizotu.replace_all(&s, "semizot$1");
+
+    static RE_COREKOTU: OnceLock<Regex> = OnceLock::new();
+    let re_corekotu =
+        RE_COREKOTU.get_or_init(|| Regex::new(r"(?i)\bçöre[k]?\s*ot(u|lu)?\b").unwrap());
+    let s = re_corekotu.replace_all(&s, "çörekot$1");
+
+    static RE_KURUFASULYE: OnceLock<Regex> = OnceLock::new();
+    let re_kurufasulye = RE_KURUFASULYE.get_or_init(|| Regex::new(r"(?i)\bkurufasulye\b").unwrap());
+    re_kurufasulye.replace_all(&s, "kuru fasulye").into_owned()
 }
 
 /// Standardizes a portion or amount string into consistent spacing and unit format.
@@ -579,22 +624,7 @@ fn normalize_single_food_item(raw: &str) -> NormalizedFoodItem {
     s = re_plus.replace_all(&s, " + ").to_string();
 
     // 8. TDK Compound Word Standardizations
-    static RE_DEREOTU: OnceLock<Regex> = OnceLock::new();
-    let re_dereotu = RE_DEREOTU.get_or_init(|| Regex::new(r"(?i)\bdere\s*ot(u|lu)?\b").unwrap());
-    s = re_dereotu.replace_all(&s, "dereot$1").to_string();
-
-    static RE_SEMIZOTU: OnceLock<Regex> = OnceLock::new();
-    let re_semizotu = RE_SEMIZOTU.get_or_init(|| Regex::new(r"(?i)\bsemiz\s*ot(u|lu)?\b").unwrap());
-    s = re_semizotu.replace_all(&s, "semizot$1").to_string();
-
-    static RE_COREKOTU: OnceLock<Regex> = OnceLock::new();
-    let re_corekotu =
-        RE_COREKOTU.get_or_init(|| Regex::new(r"(?i)\bçöre[k]?\s*ot(u|lu)?\b").unwrap());
-    s = re_corekotu.replace_all(&s, "çöreot$1").to_string();
-
-    static RE_KURUFASULYE: OnceLock<Regex> = OnceLock::new();
-    let re_kurufasulye = RE_KURUFASULYE.get_or_init(|| Regex::new(r"(?i)\bkurufasulye\b").unwrap());
-    s = re_kurufasulye.replace_all(&s, "kuru fasulye").to_string();
+    s = normalize_tdk_compounds(&s);
 
     // 9. Bread standardizations (e.g. Glutensiz Roll)
     static RE_GLUTENSIZ_ROLL: OnceLock<Regex> = OnceLock::new();
@@ -1159,7 +1189,7 @@ mod tests {
             normalize_food_name("semiz otu salatası"),
             "Semizotu Salatası"
         );
-        assert_eq!(normalize_food_name("çörek otlu poğaça"), "Çöreotlu Poğaça");
+        assert_eq!(normalize_food_name("çörek otlu poğaça"), "Çörekotlu Poğaça");
         assert_eq!(normalize_food_name("Kurufasulye"), "Kuru Fasulye");
         assert_eq!(normalize_food_name("Kurufasulye Y."), "Kuru Fasulye Yemeği");
     }
@@ -1227,6 +1257,13 @@ mod tests {
             normalize_food_name("glutensiz roll"),
             "Glutensiz Roll Ekmek"
         );
+    }
+
+    #[test]
+    fn test_turkish_to_ascii_slug() {
+        assert_eq!(turkish_to_ascii_slug("İstanbul"), "istanbul");
+        assert_eq!(turkish_to_ascii_slug("Kahramanmaraş"), "kahramanmaras");
+        assert_eq!(turkish_to_ascii_slug("Şırnak"), "sirnak");
     }
 
     #[test]

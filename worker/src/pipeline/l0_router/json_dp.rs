@@ -2,7 +2,6 @@ use anyhow::{Context, Result};
 use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use std::path::Path;
 
 use crate::domain::models::{
     DailyMenu, DayData, DayMetadata, MenuComponent, MenuDatabase, MenuItem,
@@ -379,18 +378,6 @@ pub fn parse_json_str_with_diagnostics(
     Ok((db, date_raw_mismatches))
 }
 
-pub fn parse_json_file(file_path: &str, _city_slug: &str) -> Result<MenuDatabase> {
-    let path = Path::new(file_path);
-    let content =
-        std::fs::read_to_string(path).context(format!("JSON dosyası okunamadı: {}", file_path))?;
-    let file_name = path
-        .file_name()
-        .and_then(|n| n.to_str())
-        .unwrap_or("unknown.json");
-
-    parse_json_str(&content, file_name)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -447,7 +434,8 @@ mod tests {
             return;
         }
 
-        let db = parse_json_file(path, "istanbul")
+        let content = std::fs::read_to_string(path).expect("JSON okunamadı");
+        let db = parse_json_str(&content, "Nisan_2026_Kahvaltı.json")
             .expect("Gerçek Nisan 2026 Kahvaltı JSON ayrıştırılmalı");
         assert_eq!(db.len(), 30, "Nisan ayı 30 gün olmalı");
 

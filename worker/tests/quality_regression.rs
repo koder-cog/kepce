@@ -6,9 +6,20 @@ mod tests {
     use worker::domain::models::MenuComponent;
     use worker::domain::models::MenuDatabase;
     use worker::pipeline::{
-        DateOrderResolution, DateTokenOrder, SheetGrid, parse_date_with_order, parse_grid,
-        resolve_file_date_order,
+        DateOrderResolution, DateTokenOrder, ParseDiagnostics, SheetGrid, parse_date_with_order,
+        parse_grid_with_order, resolve_file_date_order,
     };
+    fn parse_grid(sheet: &SheetGrid, db: &mut MenuDatabase, file_name_hint: &str) {
+        let resolution = resolve_file_date_order(std::slice::from_ref(sheet), file_name_hint);
+        let mut diag = ParseDiagnostics::default();
+        parse_grid_with_order(
+            sheet,
+            db,
+            file_name_hint,
+            resolution.order_or_default(),
+            &mut diag,
+        );
+    }
     use worker::quality::takeaway::{TAKEAWAY_CACHE, parse_takeaway_menu};
     use worker::sources::kykyemek::{parse_kykyemek_html, parse_turkish_date};
 
@@ -573,7 +584,7 @@ mod tests {
     #[test]
     fn test_split_outside_parens_independent_brackets() {
         let text = "Kuru Fasulye (Etli / Acılı) / Pirinç Pilavı [Tereyağlı / Sade] / Ayran";
-        let parts = worker::pipeline::split_outside_parens(text, '/');
+        let parts = shared::domain::quality::normalizer::split_outside_parens(text, '/');
         assert_eq!(parts.len(), 3);
         assert_eq!(parts[0], "Kuru Fasulye (Etli / Acılı)");
         assert_eq!(parts[1], "Pirinç Pilavı [Tereyağlı / Sade]");

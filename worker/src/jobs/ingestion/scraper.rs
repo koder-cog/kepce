@@ -1374,14 +1374,6 @@ async fn fetch_and_save(
 // operatörün lokal drop-zone klasöründen (file_ingest) gelmelidir. Kullanıcı
 // kaynaklı API akışları (ingestion) bu fonksiyona bağlanırsa otomatik onay
 // moderation bypass'ına dönüşür - bu tabloyu değiştirirken bunu göz önünde tut.
-pub(crate) fn is_quarantined_source(source: &str) -> bool {
-    shared::infra::source_registry::SourceRegistry::is_quarantined(source)
-}
-
-pub(crate) fn get_source_priority(source: &str) -> i32 {
-    shared::infra::source_registry::SourceRegistry::resolve(source).priority
-}
-
 pub(crate) fn check_dish_consensus(
     existing_dishes: &[(
         menu_dishes::Model,
@@ -1556,7 +1548,8 @@ pub async fn upsert_menu(
             }
         }
     };
-    let incoming_priority = get_source_priority(&source_type);
+    let incoming_priority =
+        shared::infra::source_registry::SourceRegistry::resolve(&source_type).priority;
 
     let txn = db.begin().await?;
 
@@ -1602,10 +1595,15 @@ pub async fn upsert_menu(
         }
         existing_dishes_list = existing_dishes;
 
-        let current_priority = get_source_priority(m.source_type.as_deref().unwrap_or(""));
+        let current_priority = shared::infra::source_registry::SourceRegistry::resolve(
+            m.source_type.as_deref().unwrap_or(""),
+        )
+        .priority;
         let existing_source = m.source_type.as_deref().unwrap_or("");
-        let incoming_is_quarantined = is_quarantined_source(&source_type);
-        let existing_is_quarantined = is_quarantined_source(existing_source);
+        let incoming_is_quarantined =
+            shared::infra::source_registry::SourceRegistry::is_quarantined(&source_type);
+        let existing_is_quarantined =
+            shared::infra::source_registry::SourceRegistry::is_quarantined(existing_source);
 
         // Dinamik Kalite Skoru (CQS) Hesaplaması
         let existing_dish_inputs: Vec<shared::domain::quality::cqs_score::DishInput> =
@@ -2610,20 +2608,21 @@ mod tests {
 
     #[test]
     fn test_quarantined_source_priority_and_identification() {
-        assert!(super::is_quarantined_source("yurtmenu"));
-        assert!(super::is_quarantined_source("yurtmenu.net"));
-        assert!(super::is_quarantined_source("yurtmenu.com"));
-        assert!(super::is_quarantined_source("yurtmenu_live"));
-        assert!(super::is_quarantined_source("kykyemek-stale"));
-        assert!(super::is_quarantined_source("source-quarantine"));
-        assert!(!super::is_quarantined_source("kykyemek.com"));
-        assert!(!super::is_quarantined_source("kykmenum.com"));
-        assert!(!super::is_quarantined_source("kepce-admin"));
+        use shared::infra::source_registry::SourceRegistry;
+        assert!(SourceRegistry::is_quarantined("yurtmenu"));
+        assert!(SourceRegistry::is_quarantined("yurtmenu.net"));
+        assert!(SourceRegistry::is_quarantined("yurtmenu.com"));
+        assert!(SourceRegistry::is_quarantined("yurtmenu_live"));
+        assert!(SourceRegistry::is_quarantined("kykyemek-stale"));
+        assert!(SourceRegistry::is_quarantined("source-quarantine"));
+        assert!(!SourceRegistry::is_quarantined("kykyemek.com"));
+        assert!(!SourceRegistry::is_quarantined("kykmenum.com"));
+        assert!(!SourceRegistry::is_quarantined("kepce-admin"));
 
         // Temiz toplayıcılar (kykyemek, kykmenum), karantinalı yurtmenu (2) üzerinde yer alır
-        let kykyemek_prio = super::get_source_priority("kykyemek.com");
-        let kykmenum_prio = super::get_source_priority("kykmenum.com");
-        let yurtmenu_prio = super::get_source_priority("yurtmenu.net");
+        let kykyemek_prio = SourceRegistry::resolve("kykyemek.com").priority;
+        let kykmenum_prio = SourceRegistry::resolve("kykmenum.com").priority;
+        let yurtmenu_prio = SourceRegistry::resolve("yurtmenu.net").priority;
         assert!(kykyemek_prio >= kykmenum_prio);
         assert!(kykmenum_prio > yurtmenu_prio);
     }

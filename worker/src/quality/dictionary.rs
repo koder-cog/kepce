@@ -338,9 +338,7 @@ pub fn get_dictionary() -> &'static HashSet<&'static str> {
             "lor",
             "tulum",
             "çökelek",
-            "tahin",
             "pekmezli",
-            "tahinli",
             "kuşbaşı",
             "kıyma",
             "dana",
@@ -359,7 +357,7 @@ pub fn calculate_match_ratio(item_name: &str) -> f64 {
     let dict = get_dictionary();
 
     // Turkish lowercase conversion and sanitization
-    let lower = item_name.to_lowercase().replace("i̇", "i").replace('I', "ı");
+    let lower = shared::domain::quality::normalizer::tr_lowercase(item_name);
 
     // Replace non-alphabetic chars with spaces
     let cleaned: String = lower

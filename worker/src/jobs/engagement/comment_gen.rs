@@ -54,7 +54,8 @@ impl LlmProvider {
         {
             let model = std::env::var("GEMINI_MODEL")
                 .ok()
-                .filter(|s| !s.trim().is_empty())
+                .and_then(|s| s.split(',').next().map(|m| m.trim().to_string()))
+                .filter(|s| !s.is_empty())
                 .unwrap_or_else(|| "gemini-flash-latest".to_string());
             return Some(Self::Gemini {
                 api_key: key.trim().to_string(),
@@ -221,8 +222,11 @@ YASAKLAR (Türkçe İmla):
                 }
             });
 
+            let base_url = std::env::var("OPENROUTER_BASE_URL")
+                .unwrap_or_else(|_| "https://openrouter.ai/api/v1".to_string());
+            let endpoint = format!("{}/chat/completions", base_url.trim_end_matches('/'));
             let res = client
-                .post("https://openrouter.ai/api/v1/chat/completions")
+                .post(endpoint)
                 .header("Authorization", format!("Bearer {}", api_key))
                 .header("HTTP-Referer", "https://kepce.org")
                 .header("X-Title", "Kepce Menu Seeder")

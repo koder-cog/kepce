@@ -10,7 +10,8 @@ use std::collections::HashMap;
 use crate::domain::models::{
     DayData, DayMetadata, MenuComponent, MenuDatabase, MenuItem, ParsedDocumentPayload,
 };
-use crate::pipeline::{parse_date_string, split_outside_parens};
+use crate::pipeline::parse_date_string;
+use shared::domain::quality::normalizer::split_outside_parens;
 
 /// Etiketli ızgara veya saf CSV içeriğini tipli `ParsedDocumentPayload` nesnesine dönüştürür.
 pub fn parse_csv_grid_to_payload(

@@ -60,14 +60,7 @@ pub async fn ingest_historical_menus(db: &DatabaseConnection, file_path: &str) -
         let city_id = if let Some(plate) = rec.city_plate {
             city_by_plate.get(&plate).map(|(id, _)| *id)
         } else if let Some(ref name) = rec.city_name {
-            let slug = name
-                .to_lowercase()
-                .replace('ı', "i")
-                .replace('ğ', "g")
-                .replace('ü', "u")
-                .replace('ş', "s")
-                .replace('ö', "o")
-                .replace('ç', "c");
+            let slug = shared::domain::quality::normalizer::turkish_to_ascii_slug(name);
             city_by_slug.get(&slug).copied()
         } else {
             None

@@ -85,14 +85,7 @@ async fn main() -> anyhow::Result<()> {
             "--city" => {
                 if i + 1 < args.len() {
                     let raw = args[i + 1].trim();
-                    let norm = raw
-                        .replace(['İ', 'I', 'ı'], "i")
-                        .replace(['Ş', 'ş'], "s")
-                        .replace(['Ğ', 'ğ'], "g")
-                        .replace(['Ü', 'ü'], "u")
-                        .replace(['Ö', 'ö'], "o")
-                        .replace(['Ç', 'ç'], "c")
-                        .to_lowercase()
+                    let norm = shared::domain::quality::normalizer::turkish_to_ascii_slug(raw)
                         .replace(' ', "-");
                     let final_slug = if norm == "maras" {
                         "kahramanmaras".to_string()

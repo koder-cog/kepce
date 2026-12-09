@@ -194,48 +194,12 @@ fn load_config_file(file_path: &str) -> Option<HashMap<u32, TakeawayParsedPackag
         .ok()?;
     let mut converted: HashMap<u32, TakeawayParsedPackage> = HashMap::new();
 
-    // 1. Yeni format (TakeawayConfigFile) dene
-    if let Ok(parsed_file) = serde_json::from_str::<TakeawayConfigFile>(&content) {
-        if !parsed_file.packages.is_empty() {
-            for pkg in parsed_file.packages {
-                let mut dish_slots = Vec::new();
-                for slot in pkg.items {
-                    let mut alts = Vec::new();
-                    for alt in slot.alternatives {
-                        alts.push(crate::domain::models::MenuComponent {
-                            name: alt.name,
-                            amount: alt.gramaj,
-                            calories: None,
-                            category: None,
-                        });
-                    }
-                    dish_slots.push(alts);
-                }
-
-                let pkg_name = if let Some(ref t) = pkg.title {
-                    if !t.trim().is_empty() {
-                        format!("{}. {}", pkg.id, t.trim())
-                    } else {
-                        format!("Al Götür {}", pkg.id)
-                    }
-                } else {
-                    format!("Al Götür {}", pkg.id)
-                };
-
-                converted.insert(
-                    pkg.id,
-                    TakeawayParsedPackage {
-                        name: pkg_name,
-                        slots: dish_slots,
-                    },
-                );
-            }
-        }
-    } else if let Ok(legacy_map) = serde_json::from_str::<HashMap<u32, Vec<MenuSlot>>>(&content) {
-        // 2. Eski format (HashMap<u32, Vec<MenuSlot>>) fallback
-        for (id, slots) in legacy_map {
+    if let Ok(parsed_file) = serde_json::from_str::<TakeawayConfigFile>(&content)
+        && !parsed_file.packages.is_empty()
+    {
+        for pkg in parsed_file.packages {
             let mut dish_slots = Vec::new();
-            for slot in slots {
+            for slot in pkg.items {
                 let mut alts = Vec::new();
                 for alt in slot.alternatives {
                     alts.push(crate::domain::models::MenuComponent {
@@ -247,10 +211,21 @@ fn load_config_file(file_path: &str) -> Option<HashMap<u32, TakeawayParsedPackag
                 }
                 dish_slots.push(alts);
             }
+
+            let pkg_name = if let Some(ref t) = pkg.title {
+                if !t.trim().is_empty() {
+                    format!("{}. {}", pkg.id, t.trim())
+                } else {
+                    format!("Al Götür {}", pkg.id)
+                }
+            } else {
+                format!("Al Götür {}", pkg.id)
+            };
+
             converted.insert(
-                id,
+                pkg.id,
                 TakeawayParsedPackage {
-                    name: format!("Al Götür {}", id),
+                    name: pkg_name,
                     slots: dish_slots,
                 },
             );

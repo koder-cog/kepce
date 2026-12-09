@@ -4,6 +4,17 @@ use std::time::Duration;
 
 use worker::{jobs, pipeline, telemetry};
 
+fn build_http_client(
+    timeout_secs: u64,
+    with_cookies: bool,
+) -> Result<reqwest::Client, reqwest::Error> {
+    let mut builder = reqwest::Client::builder().timeout(Duration::from_secs(timeout_secs));
+    if with_cookies {
+        builder = builder.cookie_store(true);
+    }
+    builder.build()
+}
+
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     dotenvy::dotenv().ok();
@@ -34,10 +45,7 @@ async fn main() -> anyhow::Result<()> {
     if let Ok(key) = env::var("OPENROUTER_API_KEY")
         && !key.trim().is_empty()
     {
-        let client = reqwest::Client::builder()
-            .timeout(Duration::from_secs(10))
-            .build()
-            .unwrap_or_default();
+        let client = build_http_client(10, false).unwrap_or_default();
         let _ = telemetry::cost_monitor::check_openrouter_balance(&client, &key, None).await;
     }
 
@@ -81,10 +89,7 @@ async fn main() -> anyhow::Result<()> {
     // Başarılı dosyalar vault'a taşınır, hatalılar hatali/ klasörüne düşer.
     if std::env::var("WORKER_LOCAL_INGEST").is_ok() {
         tracing::info!("[LOKAL] Tek seferlik lokal dosya ingest başlatılıyor...");
-        let client = reqwest::Client::builder()
-            .cookie_store(true)
-            .timeout(std::time::Duration::from_secs(600))
-            .build()?;
+        let client = build_http_client(600, true)?;
         let gemini_key = env::var("GEMINI_API_KEY").ok();
         if let Err(e) =
             jobs::ingestion::file_ingest::process_local_files(&db, &client, gemini_key.as_deref())
@@ -121,10 +126,7 @@ async fn main() -> anyhow::Result<()> {
     if std::env::var("WORKER_FALLBACK_INGEST").is_ok() {
         tracing::info!("[FALLBACK] Tek seferlik fallback menü taraması başlatılıyor...");
         let (_tx, rx) = tokio::sync::watch::channel(false);
-        let client = reqwest::Client::builder()
-            .cookie_store(true)
-            .timeout(std::time::Duration::from_secs(600))
-            .build()?;
+        let client = build_http_client(600, true)?;
         if let Err(e) =
             jobs::ingestion::fallback_scraper::run_fallback_scrape(&db, &client, rx).await
         {
@@ -143,10 +145,7 @@ async fn main() -> anyhow::Result<()> {
     if std::env::var("WORKER_DEEP_RECONCILE").is_ok() {
         tracing::info!("[RECONCILE] Tek seferlik gece derin uzlaşma taraması başlatılıyor...");
         let (_tx, rx) = tokio::sync::watch::channel(false);
-        let client = reqwest::Client::builder()
-            .cookie_store(true)
-            .timeout(std::time::Duration::from_secs(600))
-            .build()?;
+        let client = build_http_client(600, true)?;
         if let Err(e) =
             jobs::ingestion::fallback_scraper::run_deep_reconciliation_scrape(&db, &client, rx)
                 .await
@@ -164,10 +163,7 @@ async fn main() -> anyhow::Result<()> {
     if std::env::var("WORKER_RUN_SCRAPER").is_ok() {
         tracing::info!("[SCRAPER] Tek seferlik kykyemek taraması başlatılıyor...");
         let (_tx, rx) = tokio::sync::watch::channel(false);
-        let client = reqwest::Client::builder()
-            .cookie_store(true)
-            .timeout(std::time::Duration::from_secs(600))
-            .build()?;
+        let client = build_http_client(600, true)?;
         if let Err(e) = jobs::ingestion::scraper::run_kykyemek_scraper(&db, &client, rx).await {
             tracing::error!("[SCRAPER] Scraper hatası: {:?}", e);
         } else {
@@ -294,10 +290,7 @@ async fn main() -> anyhow::Result<()> {
         tracing::warn!("GEMINI_API_KEY bulunamadı. PDF ayrıştırma devre dışı bırakılacak.");
     }
 
-    let reqwest_client = reqwest::Client::builder()
-        .cookie_store(true)
-        .timeout(std::time::Duration::from_secs(600))
-        .build()?;
+    let reqwest_client = build_http_client(600, true)?;
 
     // Gemini model erişilebilirlik kontrolü (startup)
     // gemini model kontrolü (0 rpd / 0 token harcayan saf metadata get sorgusu)
@@ -359,34 +352,6 @@ async fn main() -> anyhow::Result<()> {
             .collect::<Vec<_>>()
             .join(" -> ")
     );
-
-    // OpenRouter erişilebilirlik kontrolü (birincil sağlayıcı).
-    if let Ok(or_key) = env::var("OPENROUTER_API_KEY")
-        && !or_key.trim().is_empty()
-    {
-        let base = env::var("OPENROUTER_BASE_URL")
-            .unwrap_or_else(|_| "https://openrouter.ai/api/v1".to_string());
-        let url = format!("{}/key", base.trim_end_matches('/'));
-        match reqwest_client
-            .get(&url)
-            .header("Authorization", format!("Bearer {}", or_key))
-            .send()
-            .await
-        {
-            Ok(res) if res.status().is_success() => {
-                tracing::info!("OpenRouter API anahtarı doğrulandı [OK]");
-            }
-            Ok(res) => {
-                tracing::warn!(
-                    "OpenRouter erişilebilirlik kontrolü başarısız (HTTP {}).",
-                    res.status()
-                );
-            }
-            Err(e) => {
-                tracing::warn!("OpenRouter erişilebilirlik kontrolü başarısız: {:?}", e);
-            }
-        }
-    }
 
     let local_interval_secs: u64 = env::var("WORKER_LOCAL_INTERVAL_SECS")
         .ok()

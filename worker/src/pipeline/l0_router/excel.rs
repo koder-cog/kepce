@@ -10,15 +10,6 @@ use crate::pipeline::{
 };
 use crate::quality::cqs_validator as validation;
 
-/// Geriye dönük uyumlu sarmalayıcı: tanılama sinyallerini yok sayar.
-///
-/// Yeni akışta çağıranlar `parse_excel_with_diagnostics` kullanır; karar motoru
-/// şüphe sinyallerine (tarih sırası çelişkisi, çözülemeyen tarihler, gün adı
-/// uyuşmazlığı) ihtiyaç duyar.
-pub fn parse_excel(path_str: &str, db: &mut MenuDatabase) -> Result<()> {
-    parse_excel_with_diagnostics(path_str, db).map(|_| ())
-}
-
 /// Excel çalışma kitabını DOSYA bazlı tarih sırası çözümüyle ayrıştırır.
 ///
 /// İki geçişli çalışır:

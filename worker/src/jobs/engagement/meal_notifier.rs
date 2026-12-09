@@ -16,7 +16,7 @@ use shared::entities::{
 use std::collections::HashMap;
 use std::env;
 use std::str::FromStr;
-use std::sync::OnceLock;
+use std::sync::{LazyLock, OnceLock};
 use web_push_native::{
     Auth, WebPushBuilder, jwt_simple::algorithms::ES256KeyPair, p256::PublicKey,
 };
@@ -57,6 +57,13 @@ fn get_key_pair() -> &'static ES256KeyPair {
     })
 }
 
+static HTTP_CLIENT: LazyLock<reqwest::Client> = LazyLock::new(|| {
+    reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(10))
+        .build()
+        .unwrap_or_default()
+});
+
 pub async fn send_to_subscription(
     db: &DatabaseConnection,
     sub: &push_subscriptions::Model,
@@ -86,9 +93,7 @@ pub async fn send_to_subscription(
     let request: http::Request<Vec<u8>> = builder.build(payload_bytes)?;
 
     let (parts, body) = request.into_parts();
-    let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(10))
-        .build()?;
+    let client = &*HTTP_CLIENT;
 
     let mut req_builder = client.request(parts.method, parts.uri.to_string());
     for (k, v) in parts.headers.iter() {
@@ -151,14 +156,7 @@ pub fn build_meal_notification(city_name: &str, meal_type: &str, dishes: &[Strin
     let tag = Some(format!("meal-{}-{}", meal_type, today_str));
     let url = Some(format!(
         "/{}",
-        city_name
-            .to_lowercase()
-            .replace('ı', "i")
-            .replace('ğ', "g")
-            .replace('ü', "u")
-            .replace('ş', "s")
-            .replace('ö', "o")
-            .replace('ç', "c")
+        shared::domain::quality::normalizer::turkish_to_ascii_slug(city_name)
     ));
 
     if meal_type == "breakfast" {

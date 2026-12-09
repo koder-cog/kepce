@@ -13,8 +13,6 @@ pub struct KykyemekParseResult {
     pub detected_meal: Option<MealTypeEnum>,
 }
 
-pub type KykMenuParseResult = KykyemekParseResult;
-
 /// "1100-1500 kalori" veya "850 kcal" -> (Some(1100), Some(1500))
 pub fn parse_kcal_range(meta: Option<&str>) -> (Option<i32>, Option<i32>) {
     static NUM_RE: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
@@ -199,7 +197,7 @@ pub fn parse_kykyemek_html(
         };
 
         if !raw_dishes.is_empty() {
-            results.push(KykMenuParseResult {
+            results.push(KykyemekParseResult {
                 date: date_val,
                 dishes: raw_dishes,
                 takeaways,
@@ -212,8 +210,6 @@ pub fn parse_kykyemek_html(
 
     results
 }
-
-pub use parse_kykyemek_html as parse_kyk_html;
 
 /// HTML içeriğindeki tüm kartlardan benzersiz fastmenu (id, name) ikililerini toplar.
 /// Scraper bu listeyi kullanarak henüz önbellekte olmayan UUID'leri tek seferde çeker.
@@ -430,7 +426,7 @@ mod tests {
             </div>
         "#;
 
-        let results = parse_kyk_html(html, "test-city", "dinner");
+        let results = parse_kykyemek_html(html, "test-city", "dinner");
         assert_eq!(results.len(), 1);
         let dishes = &results[0].dishes;
 
@@ -465,7 +461,7 @@ mod tests {
                 <button onclick="openModal('guid','0','Dinner','3.09.2026 00:00:00','istanbul')"></button>
             </div>
         "#;
-        let results = parse_kyk_html(html_dinner, "istanbul", "breakfast");
+        let results = parse_kykyemek_html(html_dinner, "istanbul", "breakfast");
         assert_eq!(results.len(), 1);
         assert_eq!(results[0].detected_meal, Some(MealTypeEnum::Dinner));
     }
@@ -497,7 +493,7 @@ mod tests {
             </div>
         "#;
 
-        let results = parse_kyk_html(html, "ankara", "dinner");
+        let results = parse_kykyemek_html(html, "ankara", "dinner");
         assert_eq!(results.len(), 1);
         let dishes = &results[0].dishes;
 
@@ -550,7 +546,7 @@ mod tests {
             </div>
         "#;
 
-        let results = parse_kyk_html(html, "ankara", "dinner");
+        let results = parse_kykyemek_html(html, "ankara", "dinner");
         assert_eq!(results.len(), 1);
         let dishes = &results[0].dishes;
 
@@ -588,7 +584,7 @@ mod tests {
             </div>
         "#;
 
-        let results = parse_kyk_html(html, "konya", "dinner");
+        let results = parse_kykyemek_html(html, "konya", "dinner");
         assert_eq!(results.len(), 1);
         let dishes = &results[0].dishes;
 
@@ -628,7 +624,7 @@ mod tests {
             </div>
         "#;
 
-        let results = parse_kyk_html(html, "ankara", "breakfast");
+        let results = parse_kykyemek_html(html, "ankara", "breakfast");
         assert_eq!(results.len(), 1);
         let dishes = &results[0].dishes;
 
@@ -640,39 +636,5 @@ mod tests {
         assert_eq!(dishes[4], vec!["Siyah Zeytin", "Yeşil Zeytin"]);
         assert_eq!(dishes[5], vec!["200 ml Bardak Su"]);
         assert_eq!(dishes[6], vec!["Çeyrek Ekmek"]);
-    }
-
-    #[test]
-    fn test_kyk_menu_real_downloaded_files() {
-        let scratch_dir = std::path::Path::new(
-            "/home/omer/.gemini/antigravity-ide/brain/b7f820df-2544-4bec-9e59-76e80dd29219/scratch",
-        );
-        if !scratch_dir.exists() {
-            return;
-        }
-        for entry in std::fs::read_dir(scratch_dir).unwrap().flatten() {
-            let path = entry.path();
-            let fname = path.file_name().unwrap().to_str().unwrap();
-            if path.extension().and_then(|e| e.to_str()) == Some("html")
-                && fname.starts_with("menu_")
-            {
-                let html = std::fs::read_to_string(&path).unwrap();
-                let results = parse_kyk_html(&html, "test", "dinner");
-                assert!(!results.is_empty(), "Sonuç boş olmamalı: {:?}", fname);
-                for res in results {
-                    for slot in res.dishes {
-                        assert!(!slot.is_empty());
-                        for comp in slot {
-                            assert!(
-                                !comp.name.starts_with('+'),
-                                "Garnitür tek başına olmamalı: {:?} ({:?})",
-                                comp.name,
-                                fname
-                            );
-                        }
-                    }
-                }
-            }
-        }
     }
 }

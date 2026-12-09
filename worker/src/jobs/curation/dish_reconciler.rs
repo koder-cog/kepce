@@ -59,22 +59,7 @@ pub fn normalize_alias_name(raw: &str) -> String {
     s = re_unit_dots.replace_all(&s, "$1 $2").to_string();
 
     // 4. TDK Compound Words
-    static RE_DEREOTU: OnceLock<Regex> = OnceLock::new();
-    let re_dereotu = RE_DEREOTU.get_or_init(|| Regex::new(r"(?i)\bdere\s+ot(u|lu)?\b").unwrap());
-    s = re_dereotu.replace_all(&s, "dereot$1").to_string();
-
-    static RE_SEMIZOTU: OnceLock<Regex> = OnceLock::new();
-    let re_semizotu = RE_SEMIZOTU.get_or_init(|| Regex::new(r"(?i)\bsemiz\s+ot(u|lu)?\b").unwrap());
-    s = re_semizotu.replace_all(&s, "semizot$1").to_string();
-
-    static RE_COREKOTU: OnceLock<Regex> = OnceLock::new();
-    let re_corekotu =
-        RE_COREKOTU.get_or_init(|| Regex::new(r"(?i)\bçöre[k]?\s+ot(u|lu)?\b").unwrap());
-    s = re_corekotu.replace_all(&s, "çöreot$1").to_string();
-
-    static RE_KURUFASULYE: OnceLock<Regex> = OnceLock::new();
-    let re_kurufasulye = RE_KURUFASULYE.get_or_init(|| Regex::new(r"(?i)\bkurufasulye\b").unwrap());
-    s = re_kurufasulye.replace_all(&s, "kuru fasulye").to_string();
+    s = shared::domain::quality::normalizer::normalize_tdk_compounds(&s);
 
     // 5. Clean trailing dot
     let trimmed = s.trim_end_matches('.').trim();

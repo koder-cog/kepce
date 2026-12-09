@@ -54,18 +54,7 @@ pub async fn run_fallback_scrape(
     let active_cities = ACTIVE_CITIES;
 
     let now = chrono::Local::now().naive_local().date();
-    let days_in_month = match now.month() {
-        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
-        4 | 6 | 9 | 11 => 30,
-        2 => {
-            if now.year() % 4 == 0 && (now.year() % 100 != 0 || now.year() % 400 == 0) {
-                29
-            } else {
-                28
-            }
-        }
-        _ => 30,
-    };
+    let days_in_month = days_in_month(now.year(), now.month());
 
     let mut total_saved = 0usize;
 
@@ -310,21 +299,65 @@ pub async fn run_historical_gap_fill(
 
 /// Eksik ogunleri once yurtmenu.net, sonra kykmenum.com'dan doldurmaya calisir.
 /// kykmenu.com.tr snapshot bazli oldugu icin gecmis tarihlerde verim yoktur.
-async fn fill_day_from_history(
-    db: &DatabaseConnection,
-    client: &Client,
-    slug: &str,
+struct DaySaveCtx<'a> {
+    db: &'a DatabaseConnection,
     city_id: i32,
     date: NaiveDate,
+}
+
+async fn save_fallback_meal(
+    ctx: &DaySaveCtx<'_>,
+    meal_type: MealTypeEnum,
+    source: &str,
+    dishes_opt: Option<Vec<Vec<MenuComponent>>>,
+    kcal_str: Option<&str>,
+    need_flag: &mut bool,
+    mark_filled: bool,
+) -> Result<usize> {
+    if !*need_flag {
+        return Ok(0);
+    }
+    let Some(dishes) = dishes_opt else {
+        return Ok(0);
+    };
+    let (min, max) = crate::sources::kykyemek::parse_kcal_range(kcal_str);
+    let saved = usize::from(
+        upsert_menu(
+            ctx.db,
+            ctx.city_id,
+            ctx.date,
+            meal_type,
+            source.to_string(),
+            None,
+            dishes,
+            vec![],
+            vec![],
+            None,
+            min,
+            max,
+        )
+        .await?,
+    );
+    if mark_filled {
+        *need_flag = false;
+    }
+    Ok(saved)
+}
+
+async fn fill_day_from_sources(
+    ctx: &DaySaveCtx<'_>,
+    client: &Client,
+    slug: &str,
     gaps: &DayGaps,
+    include_kykmenu: bool,
+    pause_ms: u64,
     shutdown_rx: &tokio::sync::watch::Receiver<bool>,
 ) -> Result<usize> {
-    let date_str = date.format("%Y-%m-%d").to_string();
-    let need_breakfast = gaps.breakfast;
-    let need_dinner = gaps.dinner;
+    let date_str = ctx.date.format("%Y-%m-%d").to_string();
+    let mut need_breakfast = gaps.breakfast;
+    let mut need_dinner = gaps.dinner;
     let mut saved = 0usize;
 
-    // --- 1) yurtmenu.net (kalori bilgisi de var) ---
     if need_breakfast || need_dinner {
         if *shutdown_rx.borrow() {
             return Ok(saved);
@@ -340,53 +373,30 @@ async fn fill_day_from_history(
             && let Ok(html) = res.text().await
         {
             let menu = crate::sources::yurtmenu::parse_yurtmenu_html(&html);
-            if need_breakfast && let Some(dishes) = menu.breakfast {
-                let (min, max) = parse_kcal_range(menu.breakfast_kcal.as_deref());
-                if upsert_menu(
-                    db,
-                    city_id,
-                    date,
-                    MealTypeEnum::Breakfast,
-                    "yurtmenu.net".to_string(),
-                    None,
-                    dishes,
-                    vec![],
-                    vec![],
-                    None,
-                    min,
-                    max,
-                )
-                .await?
-                {
-                    saved += 1;
-                }
-            }
-            if need_dinner && let Some(dishes) = menu.dinner {
-                let (min, max) = parse_kcal_range(menu.dinner_kcal.as_deref());
-                if upsert_menu(
-                    db,
-                    city_id,
-                    date,
-                    MealTypeEnum::Dinner,
-                    "yurtmenu.net".to_string(),
-                    None,
-                    dishes,
-                    vec![],
-                    vec![],
-                    None,
-                    min,
-                    max,
-                )
-                .await?
-                {
-                    saved += 1;
-                }
-            }
+            saved += save_fallback_meal(
+                ctx,
+                MealTypeEnum::Breakfast,
+                "yurtmenu.net",
+                menu.breakfast,
+                menu.breakfast_kcal.as_deref(),
+                &mut need_breakfast,
+                include_kykmenu,
+            )
+            .await?;
+            saved += save_fallback_meal(
+                ctx,
+                MealTypeEnum::Dinner,
+                "yurtmenu.net",
+                menu.dinner,
+                menu.dinner_kcal.as_deref(),
+                &mut need_dinner,
+                include_kykmenu,
+            )
+            .await?;
         }
-        tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+        tokio::time::sleep(std::time::Duration::from_millis(pause_ms)).await;
     }
 
-    // --- 2) kykmenum.com (JSON-LD Menu) ---
     if need_breakfast || need_dinner {
         if *shutdown_rx.borrow() {
             return Ok(saved);
@@ -401,50 +411,87 @@ async fn fill_day_from_history(
             && let Ok(html) = res.text().await
             && let Some(menu) = crate::sources::kykmenum::parse_kykmenum_html(&html)
         {
-            if need_breakfast
-                && let Some(dishes) = menu.breakfast
-                && upsert_menu(
-                    db,
-                    city_id,
-                    date,
-                    MealTypeEnum::Breakfast,
-                    "kykmenum.com".to_string(),
-                    None,
-                    dishes,
-                    vec![],
-                    vec![],
-                    None,
-                    None,
-                    None,
-                )
-                .await?
-            {
-                saved += 1;
-            }
-            if need_dinner
-                && let Some(dishes) = menu.dinner
-                && upsert_menu(
-                    db,
-                    city_id,
-                    date,
-                    MealTypeEnum::Dinner,
-                    "kykmenum.com".to_string(),
-                    None,
-                    dishes,
-                    vec![],
-                    vec![],
-                    None,
-                    None,
-                    None,
-                )
-                .await?
-            {
-                saved += 1;
-            }
+            saved += save_fallback_meal(
+                ctx,
+                MealTypeEnum::Breakfast,
+                "kykmenum.com",
+                menu.breakfast,
+                None,
+                &mut need_breakfast,
+                include_kykmenu,
+            )
+            .await?;
+            saved += save_fallback_meal(
+                ctx,
+                MealTypeEnum::Dinner,
+                "kykmenum.com",
+                menu.dinner,
+                None,
+                &mut need_dinner,
+                include_kykmenu,
+            )
+            .await?;
+        }
+        if include_kykmenu {
+            tokio::time::sleep(std::time::Duration::from_millis(pause_ms)).await;
+        }
+    }
+
+    if include_kykmenu && (need_breakfast || need_dinner) {
+        if *shutdown_rx.borrow() {
+            return Ok(saved);
+        }
+        let url = format!(
+            "https://kykmenu.com.tr/api/menu-view?city={}&date={}",
+            slug, date_str
+        );
+        if let Ok(res) = client
+            .get(&url)
+            .header("User-Agent", UA)
+            .header("Referer", "https://kykmenu.com.tr/")
+            .timeout(std::time::Duration::from_secs(20))
+            .send()
+            .await
+            && let Ok(body) = res.text().await
+            && let Some((breakfast, dinner)) = parse_kykmenu_api(&body)
+        {
+            saved += save_fallback_meal(
+                ctx,
+                MealTypeEnum::Breakfast,
+                "kykmenu.com.tr",
+                breakfast,
+                None,
+                &mut need_breakfast,
+                false,
+            )
+            .await?;
+            saved += save_fallback_meal(
+                ctx,
+                MealTypeEnum::Dinner,
+                "kykmenu.com.tr",
+                dinner,
+                None,
+                &mut need_dinner,
+                false,
+            )
+            .await?;
         }
     }
 
     Ok(saved)
+}
+
+async fn fill_day_from_history(
+    db: &DatabaseConnection,
+    client: &Client,
+    slug: &str,
+    city_id: i32,
+    date: NaiveDate,
+    gaps: &DayGaps,
+    shutdown_rx: &tokio::sync::watch::Receiver<bool>,
+) -> Result<usize> {
+    let ctx = DaySaveCtx { db, city_id, date };
+    fill_day_from_sources(&ctx, client, slug, gaps, false, 300, shutdown_rx).await
 }
 
 /// Verilen tarihi `months` kadar kaydirir (negatif = geriye).
@@ -509,12 +556,10 @@ async fn menus_missing_check(
         });
 
         if has_valid_dish {
-            let priority = crate::jobs::ingestion::scraper::get_source_priority(
-                m.source_type.as_deref().unwrap_or(""),
-            );
-            let is_quarantined = crate::jobs::ingestion::scraper::is_quarantined_source(
-                m.source_type.as_deref().unwrap_or(""),
-            );
+            let source = m.source_type.as_deref().unwrap_or("");
+            let priority = shared::infra::source_registry::SourceRegistry::resolve(source).priority;
+            let is_quarantined =
+                shared::infra::source_registry::SourceRegistry::is_quarantined(source);
             // Eğer mevcut kaynak güvenilir bülten (kykyemek: 6) veya daha yüksek
             // (kepce-kullanici: 8, kepce-admin: 10) ise ve karantinada değilse gün tam dolu kabul edilir.
             // Karantinadaki kaynaklar (yurtmenu vb.) veya daha düşük açık kaynaklar,
@@ -543,203 +588,8 @@ async fn fill_day_from_fallbacks(
     gaps: &DayGaps,
     shutdown_rx: &tokio::sync::watch::Receiver<bool>,
 ) -> Result<usize> {
-    let mut need_breakfast = gaps.breakfast;
-    let mut need_dinner = gaps.dinner;
-    let mut saved = 0usize;
-
-    // --- 1) yurtmenu.net (SSR HTML kartları - öncelik 7) ---
-    if need_breakfast || need_dinner {
-        if *shutdown_rx.borrow() {
-            return Ok(saved);
-        }
-        let url = format!(
-            "https://yurtmenu.net/{}?date={}",
-            slug,
-            date.format("%Y-%m-%d")
-        );
-        if let Ok(res) = client
-            .get(&url)
-            .header("User-Agent", UA)
-            .header("Referer", "https://yurtmenu.net/")
-            .timeout(std::time::Duration::from_secs(25))
-            .send()
-            .await
-            && let Ok(html) = res.text().await
-        {
-            let menu = crate::sources::yurtmenu::parse_yurtmenu_html(&html);
-            if need_breakfast && let Some(dishes) = menu.breakfast {
-                let (min, max) = parse_kcal_range(menu.breakfast_kcal.as_deref());
-                if upsert_menu(
-                    db,
-                    city_id,
-                    date,
-                    MealTypeEnum::Breakfast,
-                    "yurtmenu.net".to_string(),
-                    None,
-                    dishes,
-                    vec![],
-                    vec![],
-                    None,
-                    min,
-                    max,
-                )
-                .await?
-                {
-                    saved += 1;
-                }
-                need_breakfast = false;
-            }
-            if need_dinner && let Some(dishes) = menu.dinner {
-                let (min, max) = parse_kcal_range(menu.dinner_kcal.as_deref());
-                if upsert_menu(
-                    db,
-                    city_id,
-                    date,
-                    MealTypeEnum::Dinner,
-                    "yurtmenu.net".to_string(),
-                    None,
-                    dishes,
-                    vec![],
-                    vec![],
-                    None,
-                    min,
-                    max,
-                )
-                .await?
-                {
-                    saved += 1;
-                }
-                need_dinner = false;
-            }
-        }
-        tokio::time::sleep(std::time::Duration::from_millis(250)).await;
-    }
-
-    // --- 2) kykmenum.com (JSON-LD Menu - öncelik 5) ---
-    if need_breakfast || need_dinner {
-        if *shutdown_rx.borrow() {
-            return Ok(saved);
-        }
-        let url = format!("https://kykmenum.com/{}/{}", slug, date.format("%Y-%m-%d"));
-        if let Ok(res) = client
-            .get(&url)
-            .header("User-Agent", UA)
-            .timeout(std::time::Duration::from_secs(20))
-            .send()
-            .await
-            && let Ok(html) = res.text().await
-            && let Some(menu) = crate::sources::kykmenum::parse_kykmenum_html(&html)
-        {
-            if need_breakfast && let Some(dishes) = menu.breakfast {
-                if upsert_menu(
-                    db,
-                    city_id,
-                    date,
-                    MealTypeEnum::Breakfast,
-                    "kykmenum.com".to_string(),
-                    None,
-                    dishes,
-                    vec![],
-                    vec![],
-                    None,
-                    None,
-                    None,
-                )
-                .await?
-                {
-                    saved += 1;
-                }
-                need_breakfast = false;
-            }
-            if need_dinner && let Some(dishes) = menu.dinner {
-                if upsert_menu(
-                    db,
-                    city_id,
-                    date,
-                    MealTypeEnum::Dinner,
-                    "kykmenum.com".to_string(),
-                    None,
-                    dishes,
-                    vec![],
-                    vec![],
-                    None,
-                    None,
-                    None,
-                )
-                .await?
-                {
-                    saved += 1;
-                }
-                need_dinner = false;
-            }
-        }
-        tokio::time::sleep(std::time::Duration::from_millis(250)).await;
-    }
-
-    // --- 3) kykmenu.com.tr (açık JSON API - snapshot bazlı olabilir) ---
-    if need_breakfast || need_dinner {
-        if *shutdown_rx.borrow() {
-            return Ok(saved);
-        }
-        let url = format!(
-            "https://kykmenu.com.tr/api/menu-view?city={}&date={}",
-            slug,
-            date.format("%Y-%m-%d")
-        );
-        if let Ok(res) = client
-            .get(&url)
-            .header("User-Agent", UA)
-            .header("Referer", "https://kykmenu.com.tr/")
-            .timeout(std::time::Duration::from_secs(20))
-            .send()
-            .await
-            && let Ok(body) = res.text().await
-            && let Some((breakfast, dinner)) = parse_kykmenu_api(&body)
-        {
-            if need_breakfast
-                && let Some(dishes) = breakfast
-                && upsert_menu(
-                    db,
-                    city_id,
-                    date,
-                    MealTypeEnum::Breakfast,
-                    "kykmenu.com.tr".to_string(),
-                    None,
-                    dishes,
-                    vec![],
-                    vec![],
-                    None,
-                    None,
-                    None,
-                )
-                .await?
-            {
-                saved += 1;
-            }
-            if need_dinner
-                && let Some(dishes) = dinner
-                && upsert_menu(
-                    db,
-                    city_id,
-                    date,
-                    MealTypeEnum::Dinner,
-                    "kykmenu.com.tr".to_string(),
-                    None,
-                    dishes,
-                    vec![],
-                    vec![],
-                    None,
-                    None,
-                    None,
-                )
-                .await?
-            {
-                saved += 1;
-            }
-        }
-    }
-
-    Ok(saved)
+    let ctx = DaySaveCtx { db, city_id, date };
+    fill_day_from_sources(&ctx, client, slug, gaps, true, 250, shutdown_rx).await
 }
 
 /// Tek bir yemeğin bileşen listesi.
@@ -803,27 +653,6 @@ fn is_kykmenu_junk(text: &str) -> bool {
         || re.is_match(text)
 }
 
-/// "650-850 kcal" -> (Some(650), Some(850))
-fn parse_kcal_range(meta: Option<&str>) -> (Option<i32>, Option<i32>) {
-    static NUM_RE: OnceLock<regex::Regex> = OnceLock::new();
-    let re = NUM_RE.get_or_init(|| regex::Regex::new(r"\d+").unwrap());
-    let Some(meta) = meta else {
-        return (None, None);
-    };
-    let nums: Vec<i32> = re
-        .find_iter(meta)
-        .filter_map(|m| m.as_str().parse().ok())
-        .collect();
-    match nums.as_slice() {
-        [min, max] => (Some(*min), Some(*max)),
-        [single] => (Some(*single), Some(*single)),
-        _ => (None, None),
-    }
-}
-
-// NOT: upsert_menu içindeki status mantığı "kykmenum.com" / "yurtmenu.net" /
-// "kykmenu.com.tr" kaynaklarını otomatik Approved yapar (bkz. scraper.rs).
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -831,12 +660,21 @@ mod tests {
     #[test]
     fn test_parse_kcal_range() {
         assert_eq!(
-            parse_kcal_range(Some("650-850 kcal")),
+            crate::sources::kykyemek::parse_kcal_range(Some("650-850 kcal")),
             (Some(650), Some(850))
         );
-        assert_eq!(parse_kcal_range(Some("500 kcal")), (Some(500), Some(500)));
-        assert_eq!(parse_kcal_range(None), (None, None));
-        assert_eq!(parse_kcal_range(Some("bilinmiyor")), (None, None));
+        assert_eq!(
+            crate::sources::kykyemek::parse_kcal_range(Some("500 kcal")),
+            (Some(500), Some(500))
+        );
+        assert_eq!(
+            crate::sources::kykyemek::parse_kcal_range(None),
+            (None, None)
+        );
+        assert_eq!(
+            crate::sources::kykyemek::parse_kcal_range(Some("bilinmiyor")),
+            (None, None)
+        );
     }
 
     #[test]

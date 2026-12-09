@@ -338,66 +338,6 @@ fn is_date_cell(s: &str, order: DateTokenOrder) -> bool {
     }
 }
 
-/// Parantez içindeki ayıraçları yok sayarak string'i böler.
-pub fn split_outside_parens(s: &str, sep: char) -> Vec<String> {
-    let mut result = Vec::new();
-    let mut current = String::new();
-    let mut round_parens: usize = 0;
-    let mut square_brackets: usize = 0;
-    let mut curly_braces: usize = 0;
-
-    for c in s.chars() {
-        match c {
-            '(' => {
-                round_parens += 1;
-                current.push(c);
-            }
-            ')' => {
-                round_parens = round_parens.saturating_sub(1);
-                current.push(c);
-            }
-            '[' => {
-                square_brackets += 1;
-                current.push(c);
-            }
-            ']' => {
-                square_brackets = square_brackets.saturating_sub(1);
-                current.push(c);
-            }
-            '{' => {
-                curly_braces += 1;
-                current.push(c);
-            }
-            '}' => {
-                curly_braces = curly_braces.saturating_sub(1);
-                current.push(c);
-            }
-            x if x == sep && round_parens == 0 && square_brackets == 0 && curly_braces == 0 => {
-                result.push(current.trim().to_string());
-                current.clear();
-            }
-            _ => current.push(c),
-        }
-    }
-    if !current.trim().is_empty() {
-        result.push(current.trim().to_string());
-    }
-    result
-}
-
-/// Sayfa bazlı eski arayüzü koruyan geriye dönük uyumluluk fonksiyonu.
-pub fn parse_grid(sheet: &SheetGrid, db: &mut MenuDatabase, file_name_hint: &str) {
-    let resolution = resolve_file_date_order(std::slice::from_ref(sheet), file_name_hint);
-    let mut diag = ParseDiagnostics::default();
-    parse_grid_with_order(
-        sheet,
-        db,
-        file_name_hint,
-        resolution.order_or_default(),
-        &mut diag,
-    );
-}
-
 /// Verilen token sırasıyla sayfayı ayrıştırır ve şüphe sinyallerini `diag`'a yazar.
 pub fn parse_grid_with_order(
     sheet: &SheetGrid,
