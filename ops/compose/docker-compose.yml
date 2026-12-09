@@ -48,9 +48,6 @@ services:
       # PII şifrelemesi ileride uygulanırsa KVKK kararıyla birlikte yeniden eklenmeli.
       - KEPCE_CORS_ORIGIN=${KEPCE_CORS_ORIGIN:-http://localhost}
       - COOKIE_SECURE=${COOKIE_SECURE:-false}
-      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
-      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET}
-      - GOOGLE_REDIRECT_URI=${GOOGLE_REDIRECT_URI}
       - GEMINI_API_KEY=${GEMINI_API_KEY}
       - RESEND_API_KEY=${RESEND_API_KEY}
       - SMTP_HOST=${SMTP_HOST:-}
@@ -58,9 +55,11 @@ services:
       - SMTP_USERNAME=${SMTP_USERNAME:-}
       - SMTP_PASSWORD=${SMTP_PASSWORD:-}
       - KEPCE_BASE_URL=${KEPCE_BASE_URL}
-      - INITIAL_ADMIN_EMAIL=${INITIAL_ADMIN_EMAIL}
       - INITIAL_ADMIN_PASSWORD=${INITIAL_ADMIN_PASSWORD}
-      - SEARXNG_URL=${SEARXNG_URL:-http://searxng:8080}
+      - SUBNET_BLIND_KEY=${SUBNET_BLIND_KEY:-}
+      - TRAFFIC_LOG_PUBLIC_KEY=${TRAFFIC_LOG_PUBLIC_KEY:-}
+      - TRAFFIC_LOG_SYNC_TOKEN=${TRAFFIC_LOG_SYNC_TOKEN:-}
+      - TRAFFIC_LOG_RAM_DIR=${TRAFFIC_LOG_RAM_DIR:-/dev/shm/kepce_traffic}
       - VAPID_PUBLIC_KEY=${VAPID_PUBLIC_KEY:-}
       - VAPID_PRIVATE_KEY=${VAPID_PRIVATE_KEY:-}
       - VAPID_SUBJECT=${VAPID_SUBJECT:-mailto:iletisim@kepce.org}
@@ -80,6 +79,7 @@ services:
       # (deploy sırasında chown/chmod gerekebilir), aksi halde onay sonrası
       # dosya taşıma başarısız olur.
       - ../../data/menuler:/app/data/menuler
+      - ../../config:/app/config:ro
     networks:
       - frontend-net
       - backend-net
@@ -94,7 +94,6 @@ services:
     container_name: kepce-worker
     environment:
       - DATABASE_URL=postgresql://${POSTGRES_USER:?POSTGRES_USER tanimli olmali}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD tanimli olmali}@db:5432/${POSTGRES_DB:-kepce}
-      - WORKER_INTERVAL_SECS=${WORKER_INTERVAL_SECS:-3600}
       - WORKER_MENU_DIR=/app/data/menuler
       - GEMINI_API_KEY=${GEMINI_API_KEY}
       # Birincil model. Otomatik yedek EKLENMEZ; kota dolarsa (429/503) dosya
@@ -174,7 +173,6 @@ services:
       - HOST=0.0.0.0
       - PROTOCOL_HEADER=x-forwarded-proto
       - HOST_HEADER=x-forwarded-host
-      - SEARXNG_URL=${SEARXNG_URL:-http://searxng:8080}
     expose:
       - "3000"
     networks:

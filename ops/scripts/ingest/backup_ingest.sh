@@ -15,8 +15,10 @@ set -euo pipefail
 
 # Load environment variables
 if [ -f ".env" ]; then
-    # shellcheck disable=SC2046
-    export $(grep -v '^#' .env | xargs -0 -d '\n' 2>/dev/null || grep -v '^#' .env | xargs)
+    set -a
+    # shellcheck disable=SC1091
+    . ./.env
+    set +a
 fi
 
 show_help() {
@@ -97,7 +99,7 @@ if [ "$IS_REMOTE" = true ]; then
     rsync -avz -e "$SSH_CMD" "$BACKUP_DIR/" "$DEPLOY_HOST:$DEPLOY_DEST/data/backup_ingest/"
 
     echo "2. Sunucudaki worker ile veritabanına aktarılıyor..."
-    $SSH_CMD "$DEPLOY_HOST" "cd $DEPLOY_DEST && docker compose -f docker-compose.yml -f docker-compose.prod.yml -f docker-compose.analytics.yml -f docker-compose.ai.yml run --rm -v $DEPLOY_DEST/data/backup_ingest:/app/data/backup_ingest -e WORKER_BACKUP_INGEST=1 -e WORKER_ONESHOT=1 -e WORKER_BACKUP_DIR=/app/data/backup_ingest worker"
+    $SSH_CMD "$DEPLOY_HOST" "cd $DEPLOY_DEST && docker compose -p kepce --env-file .env -f ops/compose/docker-compose.yml -f ops/compose/docker-compose.prod.yml run --rm -v $DEPLOY_DEST/data/backup_ingest:/app/data/backup_ingest -e WORKER_BACKUP_INGEST=1 -e WORKER_ONESHOT=1 -e WORKER_BACKUP_DIR=/app/data/backup_ingest worker"
 
     echo "================================================================="
     echo " Sunucu yedek aktarımı başarıyla tamamlandı!"

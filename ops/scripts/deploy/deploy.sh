@@ -65,9 +65,6 @@ echo -e "• 5651 Uyumlu Loglama:       ${GREEN}Caddy seviyesinde aktif (/var/lo
 read -r -p "1. Umami Web Analitiği (Self-Hosted) kurulsun mu? [E/h]: " OPT_UMAMI || true
 OPT_UMAMI="${OPT_UMAMI:-E}"
 
-read -r -p "2. Yerel SearXNG Meta Arama Motoru aktif edilsin mi? [E/h]: " OPT_SEARXNG || true
-OPT_SEARXNG="${OPT_SEARXNG:-E}"
-
 echo -e "\n${BLUE}--- Dağıtım Başlatılıyor ---${NC}"
 
 # 3. Dosyaların Senkronizasyonu (Rsync)
@@ -102,16 +99,11 @@ ssh -i "$SSH_KEY" "$SERVER_HOST" "
 
 # 5. Compose Dosyalarının Belirlenmesi
 # build override yalnızca yerel/fallback derleme içindir; üretim akışı imajı GHCR'dan çeker.
-COMPOSE_CMD="docker compose -f docker-compose.yml -f docker-compose.build.yml -f docker-compose.prod.yml"
+COMPOSE_CMD="docker compose -p kepce --env-file .env -f ops/compose/docker-compose.yml -f ops/compose/docker-compose.build.yml -f ops/compose/docker-compose.prod.yml"
 
 if [[ "$OPT_UMAMI" =~ ^[EeYy]$ ]]; then
-    COMPOSE_CMD="$COMPOSE_CMD -f docker-compose.analytics.yml"
+    COMPOSE_CMD="$COMPOSE_CMD -f ops/compose/docker-compose.analytics.yml"
     echo -e "${GREEN}Umami Analitik modülü dahil edildi.${NC}"
-fi
-
-if [[ "$OPT_SEARXNG" =~ ^[EeYy]$ ]]; then
-    COMPOSE_CMD="$COMPOSE_CMD -f docker-compose.search.yml"
-    echo -e "${GREEN}SearXNG Arama Motoru modülü dahil edildi.${NC}"
 fi
 
 # 6. Sunucuda Konteynerlerin Başlatılması ve Veritabanı Hazırlığı
@@ -119,7 +111,9 @@ echo -e "${YELLOW}[3/5] Veritabanı ve servisler hazırlanıyor...${NC}"
 ssh -i "$SSH_KEY" "$SERVER_HOST" "
     set -euo pipefail
     cd $REMOTE_DIR
-    export \$(grep -v '^#' .env | xargs)
+    set -a
+    . ./.env
+    set +a
 
     # 1. DB başlat (Tüm compose dosyalarını kullanarak sahipsiz konteyner uyarısını engelle)
     $COMPOSE_CMD up -d --no-deps db

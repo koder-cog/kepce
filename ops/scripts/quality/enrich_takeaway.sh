@@ -33,7 +33,7 @@ if [ "$MODE" = "local" ] || ([ "$MODE" = "auto" ] && [ -z "$DEPLOY_HOST" ]); the
     fi
 else
     echo "1. Hedef sunucuya bağlanılıyor ($DEPLOY_HOST)..."
-    ssh -i "$DEPLOY_KEY" "$DEPLOY_HOST" "cd '$DEPLOY_DEST' && docker compose run --rm -e WORKER_ENRICH_TAKEAWAY=1 -e WORKER_ONESHOT=1 worker /app/kepce-worker"
+    ssh -i "$DEPLOY_KEY" "$DEPLOY_HOST" "cd '$DEPLOY_DEST' && docker compose -p kepce --env-file .env -f ops/compose/docker-compose.yml -f ops/compose/docker-compose.prod.yml run --rm -e WORKER_ENRICH_TAKEAWAY=1 -e WORKER_ONESHOT=1 worker /app/kepce-worker"
 fi
 
 echo "================================================================="

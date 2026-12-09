@@ -47,16 +47,16 @@ else
     ssh -i "$DEPLOY_KEY" "$DEPLOY_HOST" "docker exec kepce-worker rm -f /app/cache/kykyemek_ban_until /app/cache/kyk_ban_until || true"
 
     echo "-> kykyemek bültenleri güncel HTML ayrıştırıcıyla taranıyor..."
-    ssh -i "$DEPLOY_KEY" "$DEPLOY_HOST" "cd '$DEPLOY_DEST' && docker compose run --rm -e WORKER_RUN_SCRAPER=1 -e WORKER_ONESHOT=1 worker /app/kepce-worker"
+    ssh -i "$DEPLOY_KEY" "$DEPLOY_HOST" "cd '$DEPLOY_DEST' && docker compose -p kepce --env-file .env -f ops/compose/docker-compose.yml -f ops/compose/docker-compose.prod.yml run --rm -e WORKER_RUN_SCRAPER=1 -e WORKER_ONESHOT=1 worker /app/kepce-worker"
 
     echo "-> Al-Götür menüleri şablonlardan zenginleştiriliyor..."
-    ssh -i "$DEPLOY_KEY" "$DEPLOY_HOST" "cd '$DEPLOY_DEST' && docker compose run --rm -e WORKER_ENRICH_TAKEAWAY=1 -e WORKER_ONESHOT=1 worker /app/kepce-worker"
+    ssh -i "$DEPLOY_KEY" "$DEPLOY_HOST" "cd '$DEPLOY_DEST' && docker compose -p kepce --env-file .env -f ops/compose/docker-compose.yml -f ops/compose/docker-compose.prod.yml run --rm -e WORKER_ENRICH_TAKEAWAY=1 -e WORKER_ONESHOT=1 worker /app/kepce-worker"
 
     echo "-> Yemek ve alias tekrarlılıkları uzlaştırılıyor..."
-    ssh -i "$DEPLOY_KEY" "$DEPLOY_HOST" "cd '$DEPLOY_DEST' && docker compose run --rm -e WORKER_RECONCILE_DISHES=1 -e WORKER_ONESHOT=1 worker /app/kepce-worker"
+    ssh -i "$DEPLOY_KEY" "$DEPLOY_HOST" "cd '$DEPLOY_DEST' && docker compose -p kepce --env-file .env -f ops/compose/docker-compose.yml -f ops/compose/docker-compose.prod.yml run --rm -e WORKER_RECONCILE_DISHES=1 -e WORKER_ONESHOT=1 worker /app/kepce-worker"
 
     echo "-> Yemek kategorileri yenileniyor..."
-    ssh -i "$DEPLOY_KEY" "$DEPLOY_HOST" "cd '$DEPLOY_DEST' && docker compose run --rm -e WORKER_RECATEGORIZE=1 -e WORKER_ONESHOT=1 worker /app/kepce-worker"
+    ssh -i "$DEPLOY_KEY" "$DEPLOY_HOST" "cd '$DEPLOY_DEST' && docker compose -p kepce --env-file .env -f ops/compose/docker-compose.yml -f ops/compose/docker-compose.prod.yml run --rm -e WORKER_RECATEGORIZE=1 -e WORKER_ONESHOT=1 worker /app/kepce-worker"
 
     echo "-> Güncel veritabanı durumu özeti:"
     ssh -i "$DEPLOY_KEY" "$DEPLOY_HOST" "docker exec kepce-db psql -U kepce_admin -d kepce -c 'SELECT status, count(*) FROM menus GROUP BY status;'"

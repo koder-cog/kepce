@@ -57,7 +57,7 @@ jobs:
           host: ${{ secrets.DEPLOY_HOST }}
           username: ${{ secrets.DEPLOY_USER }}
           key: ${{ secrets.DEPLOY_KEY }}
-          source: "Caddyfile,docker-compose.yml,docker-compose.prod.yml,docker-compose.analytics.yml,static/maintenance.html,docker-compose.search.yml,docker-compose.tunnel.yml"
+          source: "Caddyfile,ops/compose/docker-compose.yml,ops/compose/docker-compose.prod.yml,ops/compose/docker-compose.analytics.yml,ops/compose/docker-compose.tunnel.yml,static/maintenance.html"
           target: ~/kepce/
           overwrite: true
 
@@ -84,12 +84,14 @@ jobs:
             # degildir (deger bosluk veya tirnak icerebilir).
             TUNNEL_TOKEN="$(grep '^CLOUDFLARE_TUNNEL_TOKEN=' .env 2>/dev/null | head -1 | cut -d= -f2- | tr -d '"' | tr -d "'" | tr -d '\r' || true)"
 
-            COMPOSE_FILES="-f docker-compose.yml -f docker-compose.prod.yml -f docker-compose.analytics.yml -f docker-compose.search.yml -f docker-compose.tunnel.yml"
+            # -p kepce: proje adı sabit kalmazsa compose dizin adından (compose) türetir ve
+            # mevcut db/uploads volume'ları yerine yenilerini oluşturur.
+            COMPOSE_FILES="-p kepce --env-file .env -f ops/compose/docker-compose.yml -f ops/compose/docker-compose.prod.yml -f ops/compose/docker-compose.analytics.yml -f ops/compose/docker-compose.tunnel.yml"
 
             # Tunnel profili yalnizca token tanimliyken acilir. Bos token ile
             # cloudflared baslatilirsa konteyner hata dongusune girer.
             PROFILE_ARGS=""
-            PULL_TARGETS="api webapp worker searxng umami"
+            PULL_TARGETS="api webapp worker umami"
             if [ -n "$TUNNEL_TOKEN" ]; then
               PROFILE_ARGS="--profile tunnel"
               PULL_TARGETS="$PULL_TARGETS cloudflared"
