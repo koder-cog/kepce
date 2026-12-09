@@ -170,7 +170,7 @@
         <div class="audit-system-list">
           {#if recentActions.length === 0}
             <EmptyState
-              iconName={'shieldCheck'}
+              iconName={'shield'}
               title={'İşlem Yok'}
               desc={'Bu zaman aralığında bir denetim hareketi kaydedilmedi.'}
             />

@@ -4,7 +4,6 @@
   import EmptyState from '$lib/components/ui/EmptyState.svelte';
   import Loader from '$lib/components/ui/Loader.svelte';
   import { icon } from '$lib/components/ui/icons.js';
-  import * as ui from '$lib/components/ui/forms.js';
   import { showToast } from '$lib/components/ui/toast.js';
   import { createModal } from '$lib/components/ui/modal.js';
   import Dropdown from '$lib/components/ui/Dropdown.svelte';
@@ -180,7 +179,7 @@
     <!-- Sayfa Başı Aksiyon Çubuğu -->
     <div class="admin-top-action-bar u-flex u-items-center u-justify-between u-mb-lg u-gap-sm">
       <div class="u-min-w-0">
-        <h1 class="u-text-lg u-font-bold u-mb-xs">Sistem Olayları</h1>
+        <h2 class="u-text-lg u-font-bold u-mb-xs">Sistem Olayları</h2>
         <p class="u-text-sm u-color-muted u-mb-0 u-flex-wrap">
           Manuel kesinti ve yavaşlık bildirimlerini buradan yönetin.
         </p>
@@ -216,11 +215,13 @@
                   <div class="admin-table-cell--primary">{incident.component}</div>
                 </td>
                 <td data-label="Etki">
-                  {@html ui.createBadge({
-                    label: (incident.impact || '').toUpperCase(),
-                    variant: incident.impact === 'kesinti' ? 'danger' : 'warning',
-                    size: 'sm'
-                  })}
+                  <span
+                    class="c-badge c-badge--{incident.impact === 'kesinti'
+                      ? 'danger'
+                      : 'warning'} c-badge--sm"
+                  >
+                    <span>{(incident.impact || '').toUpperCase()}</span>
+                  </span>
                 </td>
                 <td data-label="Başlık">
                   <div class="admin-table-cell--meta">{incident.title}</div>

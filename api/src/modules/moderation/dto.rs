@@ -53,6 +53,10 @@ pub mod admin {
         pub id: i32,
         pub name: String,
         pub category: Option<String>,
+        pub estimated_calories: Option<i32>,
+        pub is_celiac: bool,
+        pub is_vegan: bool,
+        pub is_vegetarian: bool,
         pub constraints: Vec<String>,
         pub usage_count: i64,
         pub aliases: Vec<DishAliasDto>,
@@ -231,7 +235,7 @@ pub mod moderation {
 
     #[derive(Debug, Serialize)]
     pub struct ReportModerationResponseDto {
-        pub id: Uuid,
+        pub id: String,
         pub reason: Option<String>,
         pub reported_comment_id: Option<Uuid>,
         pub status: String,
@@ -247,7 +251,6 @@ pub mod moderation {
     pub struct UserModerationResponseDto {
         pub id: Uuid,
         pub username: String,
-        pub email: String,
         pub role: String,
         pub status: String,
         pub is_admin: bool,
@@ -364,6 +367,7 @@ pub mod moderation {
         pub year: i32,
         pub month: i32,
         pub notes: Option<String>,
+        pub files: Vec<String>,
         pub status: String,
         pub created_at: Option<chrono::DateTime<chrono::Utc>>,
     }

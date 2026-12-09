@@ -3,14 +3,15 @@
   import { api } from '$lib/api/index.js';
   import Loader from '$lib/components/ui/Loader.svelte';
   import EmptyState from '$lib/components/ui/EmptyState.svelte';
+  import FilterBar from '$lib/components/ui/FilterBar.svelte';
+  import ImageLightbox from '$lib/components/ui/ImageLightbox.svelte';
   import { showToast } from '$lib/components/ui/toast.js';
-  import { icon } from '$lib/components/ui/icons.js';
-  import Dropdown from '$lib/components/ui/Dropdown.svelte';
 
   let submissions = $state([]);
   let isLoading = $state(true);
   let statusFilter = $state('pending');
   let isUpdating = $state(null);
+  let lightboxState = $state({ isOpen: false, src: '', title: '', subtitle: '' });
 
   const STATUS_OPTIONS = [
     { label: 'Onay Bekleyenler', value: 'pending' },
@@ -70,14 +71,7 @@
   <title>Menü Gönderimleri - Moderasyon - Kepçe</title>
 </svelte:head>
 
-<div class="admin-filter-bar u-mb-md">
-  <div class="admin-filter-grid-4">
-    <div class="dev-filter-group">
-      <span class="admin-filter-label">Durum Filtresi</span>
-      <Dropdown options={STATUS_OPTIONS} bind:value={statusFilter} onChange={handleFilterChange} />
-    </div>
-  </div>
-</div>
+<FilterBar items={STATUS_OPTIONS} activeValue={statusFilter} onSelect={handleFilterChange} />
 
 {#if isLoading}
   <div class="stats-placeholder">
@@ -85,7 +79,7 @@
   </div>
 {:else if submissions.length === 0}
   <EmptyState
-    iconName="menu"
+    iconName="inbox"
     title="Gönderim Bulunamadı"
     desc="Seçilen filtreye uygun menü gönderimi bulunmuyor."
   />
@@ -130,8 +124,29 @@
             </td>
             <td><strong>{sub.city_slug}</strong></td>
             <td>{sub.month}/{sub.year}</td>
-            <td class="u-max-w-xs u-truncate" title={sub.notes || ''}>
-              {sub.notes || '-'}
+            <td>
+              {#if sub.files && sub.files.length > 0}
+                <div class="u-flex u-flex-wrap u-gap-2xs u-mb-2xs">
+                  {#each sub.files as file}
+                    <button
+                      type="button"
+                      class="btn btn--2xs btn--secondary btn--squish"
+                      onclick={() =>
+                        (lightboxState = {
+                          isOpen: true,
+                          src: `/api/v1/moderation/submissions/${sub.id}/file?name=${encodeURIComponent(file)}`,
+                          title: `${sub.city_slug} (${sub.month}/${sub.year})`,
+                          subtitle: file
+                        })}
+                    >
+                      {file}
+                    </button>
+                  {/each}
+                </div>
+              {/if}
+              <div class="u-max-w-xs u-truncate" title={sub.notes || ''}>
+                {sub.notes || '-'}
+              </div>
             </td>
             <td>
               {sub.created_at ? new Date(sub.created_at).toLocaleDateString('tr-TR') : '-'}
@@ -175,3 +190,12 @@
     </table>
   </div>
 {/if}
+
+<ImageLightbox
+  isOpen={lightboxState.isOpen}
+  src={lightboxState.src}
+  title={lightboxState.title}
+  subtitle={lightboxState.subtitle}
+  originalUrl={lightboxState.src}
+  onClose={() => (lightboxState = { ...lightboxState, isOpen: false })}
+/>

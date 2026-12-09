@@ -4,7 +4,6 @@
   import EmptyState from '$lib/components/ui/EmptyState.svelte';
   import Loader from '$lib/components/ui/Loader.svelte';
   import { icon } from '$lib/components/ui/icons.js';
-  import { sanitizeText } from '$lib/utils/sanitize.js';
   import { showToast } from '$lib/components/ui/toast.js';
   import { createModal } from '$lib/components/ui/modal.js';
 
@@ -12,7 +11,6 @@
   let isLoading = $state(true);
   let comments = $state([]);
   let errorMsg = $state(null);
-  let currentPage = $state(1);
   const limit = 20;
   let offset = $state(0);
   let hasMore = $state(false);
@@ -32,8 +30,7 @@
 
     try {
       let res = await api.getAllVotes(query, limit, offset);
-      let newVotes = Array.isArray(res) ? res : res?.data || [];
-      newVotes = newVotes.filter((v) => v.sentiment !== 'report');
+      let newVotes = Array.isArray(res) ? res : res?.items || res?.data || [];
 
       if (isLoadMore) {
         comments = [...comments, ...newVotes];
@@ -41,7 +38,7 @@
         comments = newVotes;
       }
 
-      const total = res?.total !== undefined ? res.total : 0;
+      const total = res?.total_items ?? res?.total ?? 0;
       hasMore = comments.length < total && newVotes.length > 0;
     } catch (err) {
       errorMsg = err.message || 'Yorumlar yüklenirken bir hata oluştu.';
@@ -53,6 +50,10 @@
 
   onMount(() => {
     fetchComments();
+  });
+
+  $effect(() => {
+    return () => clearTimeout(searchTimeout);
   });
 
   function handleSearchInput(e) {
@@ -94,14 +95,14 @@
         {
           label: 'Evet, Kalıcı Olarak Sil',
           variant: 'danger',
-          onClick: async (close) => {
+          onClick: async () => {
             try {
               await api.purgeVote(id);
               showToast('Yorum kalıcı olarak silindi.', 'danger');
               fetchComments(searchQuery.trim());
-              close();
             } catch (err) {
-              showToast(err.message);
+              showToast(err.message, 'error');
+              return false;
             }
           }
         }
@@ -163,9 +164,7 @@
         <article class="comment-card" data-id={comment.id}>
           <header class="comment-card__header-group">
             <div class="comment-card__meta">
-              <strong class="u-text-base u-color-text"
-                >{sanitizeText(comment.user?.username || 'Anonim')}</strong
-              >
+              <strong class="u-text-base u-color-text">{comment.user?.username || 'Anonim'}</strong>
               <span class="u-color-muted u-text-sm">·</span>
               <span class="comment-card__date u-text-sm u-color-muted"
                 >{new Date(comment.created_at).toLocaleString('tr-TR')}</span
@@ -189,7 +188,7 @@
 
           <div class="comment-card__body">
             <div class="comment-card__text">
-              {sanitizeText(comment.comment || '')}
+              {comment.comment || ''}
             </div>
           </div>
 

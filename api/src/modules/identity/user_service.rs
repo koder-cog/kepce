@@ -646,9 +646,11 @@ impl UserService {
                 .map_err(UserError::DatabaseError)?;
 
             let blocked_relations =
-                crate::services::moderation::ModerationService::get_blocked_relations(db, user_id)
-                    .await
-                    .unwrap_or_default();
+                crate::modules::identity::block_service::BlockService::get_blocked_relations(
+                    db, user_id,
+                )
+                .await
+                .unwrap_or_default();
             if let Ok(enriched) = crate::services::comment::CommentService::enrich_comments(
                 db,
                 raw_comments,

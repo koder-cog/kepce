@@ -4,6 +4,8 @@
   import { globalState } from '$lib/stores/appState.svelte.js';
   import Seo from '$lib/components/ui/Seo.svelte';
   import SidebarIsland from '$lib/components/layout/SidebarIsland.svelte';
+  import Loader from '$lib/components/ui/Loader.svelte';
+  import EmptyState from '$lib/components/ui/EmptyState.svelte';
 
   let { children } = $props();
 
@@ -69,7 +71,11 @@
 
 <h1 class="sr-only">Yönetim Paneli</h1>
 
-{#if globalState.isModerator}
+{#if !globalState.isReady}
+  <div class="stats-placeholder">
+    <Loader size={48} />
+  </div>
+{:else if globalState.isModerator}
   <div class="sidebar-layout" class:sidebar-layout--collapsed={isCollapsed}>
     <SidebarIsland
       {navConfig}
@@ -83,4 +89,10 @@
       {@render children()}
     </section>
   </div>
+{:else}
+  <EmptyState
+    statusCode={403}
+    title="Erişim Yetkiniz Yok"
+    desc="Bu alanı görüntülemek için moderatör yetkisi gereklidir."
+  />
 {/if}

@@ -2,7 +2,6 @@
   import { onMount } from 'svelte';
   import { api } from '$lib/api/index.js';
   import Loader from '$lib/components/ui/Loader.svelte';
-  import { icon } from '$lib/components/ui/icons.js';
   import { showToast } from '$lib/components/ui/toast.js';
   import Dropdown from '$lib/components/ui/Dropdown.svelte';
 
@@ -179,17 +178,17 @@
 
       <div class="card admin-preview-card">
         <div class="form-group u-mb-md">
-          <label for="bot-city" class="form-label">Şehir</label>
+          <span class="form-label">Şehir</span>
           <Dropdown options={cityOptions} bind:value={botCitySelect} />
         </div>
 
         <div class="u-flex u-gap-sm u-mb-md">
           <div class="form-group u-flex-1">
-            <label for="bot-month" class="form-label">Ay</label>
+            <span class="form-label">Ay</span>
             <Dropdown options={monthOptions} bind:value={botMonthSelect} />
           </div>
           <div class="form-group u-flex-1">
-            <label for="bot-year" class="form-label">Yıl</label>
+            <span class="form-label">Yıl</span>
             <Dropdown options={yearOptions} bind:value={botYearSelect} />
           </div>
         </div>

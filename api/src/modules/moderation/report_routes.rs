@@ -7,7 +7,7 @@ use uuid::Uuid;
 
 use crate::{
     error::AppError,
-    extractors::auth::{AuthenticatedUser, OptionalUser},
+    extractors::auth::{AdminUser, OptionalUser},
     extractors::validated::ValidatedJson,
 };
 use sea_orm::{ActiveModelTrait, ColumnTrait, EntityTrait, QueryFilter, QueryOrder, Set};
@@ -136,11 +136,8 @@ async fn submit_report(
 
 async fn get_reports(
     State(state): State<crate::config::AppState>,
-    user: AuthenticatedUser,
+    _admin: AdminUser,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    if user.role != crate::dto::user::UserRole::Admin {
-        return Err(AppError::Forbidden("Admins only".to_string()));
-    }
     let reports_list = Reports::find()
         .all(&state.db)
         .await
@@ -171,13 +168,10 @@ async fn get_reports(
 
 async fn update_report_status(
     State(state): State<crate::config::AppState>,
-    user: AuthenticatedUser,
+    _admin: AdminUser,
     Path(report_id): Path<i32>,
     ValidatedJson(payload): ValidatedJson<UpdateReportStatusDto>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    if user.role != crate::dto::user::UserRole::Admin {
-        return Err(AppError::Forbidden("Admins only".to_string()));
-    }
     let mut report: reports::ActiveModel = Reports::find_by_id(report_id)
         .one(&state.db)
         .await
@@ -214,12 +208,8 @@ pub struct ReplyContactDto {
 
 async fn get_contact_messages(
     State(state): State<crate::config::AppState>,
-    user: AuthenticatedUser,
+    _admin: AdminUser,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    if user.role != crate::dto::user::UserRole::Admin {
-        return Err(AppError::Forbidden("Admins only".to_string()));
-    }
-
     let messages = shared::entities::contact_messages::Entity::find()
         .order_by_desc(shared::entities::contact_messages::Column::CreatedAt)
         .all(&state.db)
@@ -252,14 +242,10 @@ async fn get_contact_messages(
 
 async fn reply_contact_message(
     State(state): State<crate::config::AppState>,
-    user: AuthenticatedUser,
+    AdminUser(user): AdminUser,
     Path(id): Path<i32>,
     ValidatedJson(payload): ValidatedJson<ReplyContactDto>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    if user.role != crate::dto::user::UserRole::Admin {
-        return Err(AppError::Forbidden("Admins only".to_string()));
-    }
-
     let mut msg: shared::entities::contact_messages::ActiveModel =
         shared::entities::contact_messages::Entity::find_by_id(id)
             .one(&state.db)
@@ -290,7 +276,8 @@ async fn reply_contact_message(
         .map_err(|e| AppError::Internal(e.to_string()))?;
 
     // Send email using EmailService
-    let email_service = crate::services::email::EmailService::from_config(&state.config);
+    let email_service =
+        crate::modules::platform::email_service::EmailService::from_config(&state.config);
     let email_subject = format!("Re: {} - Kepçe Destek", original_subject);
     let safe_body = payload
         .reply_body
@@ -311,31 +298,38 @@ async fn reply_contact_message(
         safe_body
     );
 
-    if let Err(e) = email_service
+    let email_sent = match email_service
         .send_email(&target_email, &email_subject, email_html)
         .await
     {
-        tracing::error!(
-            "İletişim yanıt e-postası gönderilemedi ({}): {:?}",
-            target_email,
-            e
-        );
-    }
+        Ok(()) => true,
+        Err(e) => {
+            tracing::error!(
+                "İletişim yanıt e-postası gönderilemedi ({}): {:?}",
+                target_email,
+                e
+            );
+            false
+        }
+    };
 
-    Ok(Json(
-        serde_json::json!({ "message": "Yanıt gönderildi ve kaydedildi." }),
-    ))
+    let message = if email_sent {
+        "Yanıt gönderildi ve kaydedildi."
+    } else {
+        "Yanıt kaydedildi ancak e-posta gönderilemedi."
+    };
+
+    Ok(Json(serde_json::json!({
+        "message": message,
+        "email_sent": email_sent
+    })))
 }
 
 async fn get_contact_replies(
     State(state): State<crate::config::AppState>,
-    user: AuthenticatedUser,
+    _admin: AdminUser,
     Path(id): Path<i32>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    if user.role != crate::dto::user::UserRole::Admin {
-        return Err(AppError::Forbidden("Admins only".to_string()));
-    }
-
     let replies = shared::entities::contact_message_replies::Entity::find()
         .filter(shared::entities::contact_message_replies::Column::ContactMessageId.eq(id))
         .order_by_asc(shared::entities::contact_message_replies::Column::CreatedAt)
@@ -343,18 +337,25 @@ async fn get_contact_replies(
         .await
         .map_err(|e| AppError::Internal(e.to_string()))?;
 
-    let mut result = Vec::new();
+    let responder_ids: Vec<Uuid> = replies.iter().filter_map(|r| r.responder_id).collect();
+    let responder_map: std::collections::HashMap<Uuid, String> = if responder_ids.is_empty() {
+        Default::default()
+    } else {
+        shared::entities::users::Entity::find()
+            .filter(shared::entities::users::Column::Id.is_in(responder_ids))
+            .all(&state.db)
+            .await
+            .unwrap_or_default()
+            .into_iter()
+            .map(|u| (u.id, u.nickname))
+            .collect()
+    };
+
+    let mut result = Vec::with_capacity(replies.len());
     for r in replies {
-        let responder_username = if let Some(uid) = r.responder_id {
-            shared::entities::users::Entity::find_by_id(uid)
-                .one(&state.db)
-                .await
-                .ok()
-                .flatten()
-                .map(|u| u.nickname)
-        } else {
-            None
-        };
+        let responder_username = r
+            .responder_id
+            .and_then(|uid| responder_map.get(&uid).cloned());
 
         result.push(serde_json::json!({
             "id": r.id,
@@ -371,12 +372,9 @@ async fn get_contact_replies(
 
 async fn delete_report(
     State(state): State<crate::config::AppState>,
-    user: AuthenticatedUser,
+    _admin: AdminUser,
     Path(report_id): Path<i32>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    if user.role != crate::dto::user::UserRole::Admin {
-        return Err(AppError::Forbidden("Admins only".to_string()));
-    }
     Reports::delete_by_id(report_id)
         .exec(&state.db)
         .await
@@ -386,13 +384,10 @@ async fn delete_report(
 
 async fn update_contact_status(
     State(state): State<crate::config::AppState>,
-    user: AuthenticatedUser,
+    _admin: AdminUser,
     Path(id): Path<i32>,
     ValidatedJson(payload): ValidatedJson<UpdateReportStatusDto>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    if user.role != crate::dto::user::UserRole::Admin {
-        return Err(AppError::Forbidden("Admins only".to_string()));
-    }
     let mut msg: shared::entities::contact_messages::ActiveModel =
         shared::entities::contact_messages::Entity::find_by_id(id)
             .one(&state.db)
@@ -425,12 +420,9 @@ async fn update_contact_status(
 
 async fn delete_contact(
     State(state): State<crate::config::AppState>,
-    user: AuthenticatedUser,
+    _admin: AdminUser,
     Path(id): Path<i32>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    if user.role != crate::dto::user::UserRole::Admin {
-        return Err(AppError::Forbidden("Admins only".to_string()));
-    }
     shared::entities::contact_messages::Entity::delete_by_id(id)
         .exec(&state.db)
         .await

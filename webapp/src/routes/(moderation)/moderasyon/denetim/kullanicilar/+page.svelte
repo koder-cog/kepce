@@ -4,7 +4,6 @@
   import EmptyState from '$lib/components/ui/EmptyState.svelte';
   import Loader from '$lib/components/ui/Loader.svelte';
   import { icon } from '$lib/components/ui/icons.js';
-  import * as ui from '$lib/components/ui/forms.js';
   import { showToast } from '$lib/components/ui/toast.js';
   import { createModal } from '$lib/components/ui/modal.js';
 
@@ -31,9 +30,6 @@
       if (sortState.column === 'username') {
         valA = a.username.toLocaleLowerCase('tr-TR');
         valB = b.username.toLocaleLowerCase('tr-TR');
-      } else if (sortState.column === 'email') {
-        valA = (a.email || '').toLocaleLowerCase('tr-TR');
-        valB = (b.email || '').toLocaleLowerCase('tr-TR');
       } else if (sortState.column === 'status') {
         valA = a.is_verified ? 1 : 0;
         valB = b.is_verified ? 1 : 0;
@@ -160,7 +156,7 @@
           <label class="c-modal__label">Uyarı mesajı</label>
           <textarea id="warning-message" class="c-modal__input" rows="4" placeholder="Kullanıcıya gönderilecek uyarı mesajını yazın..."></textarea>
         </div>
-        <p class="u-text-xs u-color-muted u-mt-sm">Bu mesaj doğrudan kullanıcının e-posta adresine iletilecek ve sistemde loglanacaktır.</p>
+        <p class="u-text-xs u-color-muted u-mt-sm">Bu mesaj doğrudan kullanıcının sistem bildirimlerine iletilecek ve kayıt altına alınacaktır.</p>
       `,
       buttons: [
         { label: 'İptal', variant: 'secondary' },
@@ -198,7 +194,7 @@
     <input
       type="text"
       class="admin-search-bar__input u-text-base"
-      placeholder="Kullanıcı ara (Email veya Kullanıcı Adı)..."
+      placeholder="Kullanıcı ara (Takma ad)..."
       autocomplete="off"
       value={searchQuery}
       oninput={handleSearchInput}
@@ -224,7 +220,7 @@
     <EmptyState statusCode={500} desc={errorMsg} />
   {:else if users.length === 0}
     <EmptyState
-      iconName={'users'}
+      iconName={'human'}
       title={'Kullanıcı Bulunamadı'}
       desc={'Arama kriterlerine uygun kimse yok.'}
     />
@@ -240,14 +236,6 @@
                   : 'sort-desc'
                 : ''}"
               onclick={() => handleSort('username')}>Kullanıcı</th
-            >
-            <th
-              class="sortable {sortState.column === 'email'
-                ? sortState.asc
-                  ? 'sort-asc'
-                  : 'sort-desc'
-                : ''}"
-              onclick={() => handleSort('email')}>Email</th
             >
             <th
               class="sortable {sortState.column === 'status'
@@ -274,36 +262,36 @@
             <tr class={user.is_banned ? 'u-opacity-50' : ''}>
               <td>
                 <div class="u-flex u-items-center u-gap-sm">
-                  <div
-                    class="user-avatar-mini"
-                    style="--bg-image: url('{api.getAvatarUrl(user.avatar_url) ||
-                      '/assets/img/default-avatar.png'}');"
-                  ></div>
+                  {#if user.avatar_url}
+                    <div
+                      class="user-avatar-mini"
+                      style="--bg-image: url('{api.getAvatarUrl(user.avatar_url)}');"
+                    ></div>
+                  {:else}
+                    <div class="user-avatar-mini">
+                      {@html icon('human', 14)}
+                    </div>
+                  {/if}
                   <strong>{user.username}</strong>
                 </div>
               </td>
               <td>
-                {#if user.email}
-                  {user.email}
-                {:else}
-                  <span class="u-text-muted">Gizli</span>
+                <span
+                  class="c-badge c-badge--{user.is_verified ? 'success' : 'warning'} c-badge--sm"
+                >
+                  <span>{user.is_verified ? 'Onaylı' : 'Bekliyor'}</span>
+                </span>
+                {#if user.is_banned}
+                  <span class="c-badge c-badge--danger c-badge--sm"><span>Yasaklı</span></span>
                 {/if}
               </td>
               <td>
-                {@html ui.createBadge({
-                  label: user.is_verified ? 'Onaylı' : 'Bekliyor',
-                  variant: user.is_verified ? 'success' : 'warning',
-                  size: 'sm'
-                })}
-                {#if user.is_banned}
-                  {@html ui.createBadge({ label: 'Yasaklı', variant: 'danger', size: 'sm' })}
+                {#if user.is_admin}
+                  <span class="c-badge c-badge--primary c-badge--sm"><span>Evet</span></span>
+                {:else}
+                  Hayır
                 {/if}
               </td>
-              <td
-                >{@html user.is_admin
-                  ? ui.createBadge({ label: 'Evet', variant: 'primary', size: 'sm' })
-                  : 'Hayır'}</td
-              >
               <td>{new Date(user.created_at).toLocaleDateString('tr-TR')}</td>
               <td class="col-actions">
                 <div class="dish-actions">

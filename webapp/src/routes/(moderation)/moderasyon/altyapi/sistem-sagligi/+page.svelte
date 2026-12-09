@@ -5,7 +5,6 @@
   import Loader from '$lib/components/ui/Loader.svelte';
   import { icon } from '$lib/components/ui/icons.js';
   import { showToast } from '$lib/components/ui/toast.js';
-  import * as ui from '$lib/components/ui/forms.js';
 
   let isHealthLoading = $state(true);
   let healthData = $state(null);
@@ -14,6 +13,9 @@
 
   let incidents = $state([]);
   let isIncidentsLoading = $state(true);
+  let activeIncidents = $derived(
+    incidents.filter((i) => i.status !== 'resolved' && i.status !== 'Çözüldü')
+  );
 
   async function loadHealth() {
     isHealthLoading = true;
@@ -55,15 +57,28 @@
   }
 
   function getSeverityVariant(sev) {
-    if (sev === 'Yüksek') return 'danger';
-    if (sev === 'Orta') return 'warning';
+    const val = (sev || '').toLowerCase();
+    if (val === 'yüksek' || val === 'kesinti' || val === 'high' || val === 'critical')
+      return 'danger';
+    if (val === 'orta' || val === 'yavas' || val === 'medium' || val === 'degraded')
+      return 'warning';
     return 'primary';
   }
 
   function getStatusVariant(st) {
-    if (st === 'Çözüldü') return 'success';
-    if (st === 'Araştırılıyor') return 'warning';
+    const val = (st || '').toLowerCase();
+    if (val === 'çözüldü' || val === 'resolved') return 'success';
+    if (val === 'araştırılıyor' || val === 'investigating' || val === 'pending') return 'warning';
     return 'secondary';
+  }
+
+  async function copyHeadHash(head) {
+    try {
+      await navigator.clipboard.writeText(head.hash);
+      showToast(`${head.key} özeti panoya kopyalandı.`, 'success');
+    } catch {
+      showToast(`${head.key}: ${head.hash}`, 'info');
+    }
   }
 </script>
 
@@ -82,14 +97,16 @@
     <!-- Sayfa Başı Aksiyon Çubuğu -->
     <div class="admin-top-action-bar u-flex u-items-center u-justify-between u-mb-lg u-gap-sm">
       <div class="u-min-w-0">
-        <h1 class="u-text-lg u-font-bold u-mb-xs">Sistem Sağlığı</h1>
+        <h2 class="u-text-lg u-font-bold u-mb-xs">Sistem Sağlığı</h2>
         <div class="u-text-sm u-color-muted u-flex u-items-center u-gap-xs u-flex-wrap">
           Sistem Durumu:
-          {@html ui.createBadge({
-            label: healthData.status === 'healthy' ? 'Sağlıklı' : 'Sorunlu',
-            variant: healthData.status === 'healthy' ? 'success' : 'danger',
-            size: 'sm'
-          })}
+          <span
+            class="c-badge c-badge--{healthData.status === 'healthy'
+              ? 'success'
+              : 'danger'} c-badge--sm"
+          >
+            <span>{healthData.status === 'healthy' ? 'Sağlıklı' : 'Sorunlu'}</span>
+          </span>
         </div>
       </div>
       <button
@@ -186,8 +203,14 @@
                 >
                 <td class="col-actions">
                   <div class="u-flex u-items-center u-gap-xs u-justify-end">
-                    <button type="button" class="btn-icon" aria-label="Görüntüle" title="Görüntüle">
-                      {@html icon('search', 16)}
+                    <button
+                      type="button"
+                      class="btn-icon"
+                      aria-label="Hash değerini kopyala"
+                      title={head.hash}
+                      onclick={() => copyHeadHash(head)}
+                    >
+                      {@html icon('copy', 16)}
                     </button>
                   </div>
                 </td>
@@ -220,24 +243,24 @@
             </tr>
           </thead>
           <tbody>
-            {#if incidents.length > 0}
-              {#each incidents as incident}
+            {#if activeIncidents.length > 0}
+              {#each activeIncidents as incident}
                 <tr data-id={incident.id}>
                   <td><div class="admin-table-cell--primary">{incident.title}</div></td>
-                  <td
-                    >{@html ui.createBadge({
-                      label: (incident.severity || incident.impact || '').toUpperCase(),
-                      variant: getSeverityVariant(incident.severity || incident.impact),
-                      size: 'sm'
-                    })}</td
-                  >
-                  <td
-                    >{@html ui.createBadge({
-                      label: incident.status,
-                      variant: getStatusVariant(incident.status),
-                      size: 'sm'
-                    })}</td
-                  >
+                  <td>
+                    <span
+                      class="c-badge c-badge--{getSeverityVariant(
+                        incident.severity || incident.impact
+                      )} c-badge--sm"
+                    >
+                      <span>{(incident.severity || incident.impact || '').toUpperCase()}</span>
+                    </span>
+                  </td>
+                  <td>
+                    <span class="c-badge c-badge--{getStatusVariant(incident.status)} c-badge--sm">
+                      <span>{incident.status}</span>
+                    </span>
+                  </td>
                   <td class="col-actions">
                     <div class="u-flex u-items-center u-gap-xs u-justify-end">
                       <a

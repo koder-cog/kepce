@@ -5,6 +5,7 @@
   import Loader from '$lib/components/ui/Loader.svelte';
   import EmptyState from '$lib/components/ui/EmptyState.svelte';
   import { icon } from '$lib/components/ui/icons.js';
+  import FilterBar from '$lib/components/ui/FilterBar.svelte';
   import { showToast } from '$lib/components/ui/toast.js';
 
   const PILOT_CITIES = new Set([
@@ -223,34 +224,17 @@
 
 <div class="coverage-controls">
   <div class="coverage-filters">
-    <button
-      class="btn btn--squish"
-      class:btn--primary={activeFilter === 'all'}
-      class:btn--secondary={activeFilter !== 'all'}
-      onclick={() => (activeFilter = 'all')}
+    <FilterBar
+      items={[
+        { label: 'Tüm İller (81)', value: 'all' },
+        { label: `Aktif İller (${ACTIVE_CITIES.size})`, value: 'active' },
+        { label: `Pilot İller (${PILOT_CITIES.size})`, value: 'pilot' }
+      ]}
+      activeValue={activeFilter}
+      onSelect={(val) => (activeFilter = val)}
     >
-      Tüm İller (81)
-    </button>
-    <button
-      class="btn btn--squish"
-      class:btn--primary={activeFilter === 'active'}
-      class:btn--secondary={activeFilter !== 'active'}
-      onclick={() => (activeFilter = 'active')}
-    >
-      Aktif İller ({ACTIVE_CITIES.size})
-    </button>
-    <button
-      class="btn btn--squish"
-      class:btn--primary={activeFilter === 'pilot'}
-      class:btn--secondary={activeFilter !== 'pilot'}
-      onclick={() => (activeFilter = 'pilot')}
-    >
-      Pilot İller ({PILOT_CITIES.size})
-    </button>
-
-    <div class="u-ml-sm">
       <input type="text" class="input input--sm" placeholder="İl ara..." bind:value={searchQuery} />
-    </div>
+    </FilterBar>
   </div>
 
   <div class="coverage-legend">

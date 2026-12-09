@@ -89,6 +89,7 @@ impl AuthService {
         user_id: Uuid,
         nickname: &str,
         role: &UserRole,
+        token_version: i32,
         jwt_secret: &str,
     ) -> Result<String, AuthError> {
         let claims = Claims {
@@ -98,6 +99,7 @@ impl AuthService {
             exp: (Utc::now() + chrono::Duration::minutes(15)).timestamp() as usize,
             iss: "kepce".to_string(),
             aud: "kepce-web".to_string(),
+            token_version: Some(token_version),
         };
 
         encode(
@@ -233,8 +235,13 @@ impl AuthService {
         };
 
         let role = UserRole::User;
-        let access_token =
-            Self::generate_token(inserted_user.id, &inserted_user.nickname, &role, jwt_secret)?;
+        let access_token = Self::generate_token(
+            inserted_user.id,
+            &inserted_user.nickname,
+            &role,
+            inserted_user.token_version,
+            jwt_secret,
+        )?;
         let refresh_token =
             Self::generate_refresh_token(db, inserted_user.id, jwt_secret, false, subnet_hash)
                 .await?;
@@ -300,12 +307,14 @@ impl AuthService {
 
         let role = crate::services::user::UserService::map_role(&user.role);
         let user_id = user.id;
+        let token_version = user.token_version;
 
         let profile = crate::services::user::UserService::build_profile(db, user, true)
             .await
             .map_err(|_| AuthError::InvalidCredentials)?;
 
-        let access_token = Self::generate_token(user_id, &profile.nickname, &role, jwt_secret)?;
+        let access_token =
+            Self::generate_token(user_id, &profile.nickname, &role, token_version, jwt_secret)?;
         let refresh_token = Self::generate_refresh_token(
             db,
             user_id,
@@ -523,7 +532,13 @@ impl AuthService {
         }
 
         let role = crate::services::user::UserService::map_role(&user.role);
-        Self::generate_token(user.id, &user.nickname, &role, jwt_secret)
+        Self::generate_token(
+            user.id,
+            &user.nickname,
+            &role,
+            user.token_version,
+            jwt_secret,
+        )
     }
 
     /// Oturum Kapatma (Logout)

@@ -1,7 +1,7 @@
 use crate::dto::comment::{
     CommentResponseDto, CreateCommentDto, ReactionTypeDto, Sentiment as DtoSentiment,
 };
-use crate::services::moderation::{ModerationError, ModerationService};
+use crate::modules::identity::block_service::{BlockError, BlockService, BlockedRelations};
 use chrono::Utc;
 use sea_orm::*;
 use shared::entities::{comments, dish_votes, prelude::*, vote_reactions};
@@ -107,12 +107,12 @@ impl CommentService {
 
             // Engellenen (veya engelleyen) kişinin yorumuna yanıt verilemez
             if let Some(parent_author_id) = parent.user_id {
-                let blocked_user_ids = ModerationService::get_blocked_user_ids(db, user_id)
+                let blocked_user_ids = BlockService::get_blocked_user_ids(db, user_id)
                     .await
                     .map_err(|e| match e {
-                    ModerationError::DatabaseError(db_err) => CommentError::DatabaseError(db_err),
-                    _ => CommentError::DatabaseError(DbErr::Custom("Moderation error".to_string())),
-                })?;
+                        BlockError::DatabaseError(db_err) => CommentError::DatabaseError(db_err),
+                        _ => CommentError::DatabaseError(DbErr::Custom("Block error".to_string())),
+                    })?;
 
                 if blocked_user_ids.contains(&parent_author_id) {
                     return Err(CommentError::InvalidOperation);
@@ -442,7 +442,7 @@ impl CommentService {
             Option<shared::entities::users::Model>,
         )>,
         current_user_id: Option<Uuid>,
-        blocked_relations: &crate::services::moderation::BlockedRelations,
+        blocked_relations: &BlockedRelations,
     ) -> Result<Vec<(CommentResponseDto, Option<Uuid>)>, CommentError> {
         if results.is_empty() {
             return Ok(vec![]);
@@ -638,14 +638,14 @@ impl CommentService {
         offset: Option<u64>,
     ) -> Result<Vec<CommentResponseDto>, CommentError> {
         let blocked_relations = if let Some(uid) = current_user_id {
-            ModerationService::get_blocked_relations(db, uid)
+            BlockService::get_blocked_relations(db, uid)
                 .await
                 .map_err(|e| match e {
-                    ModerationError::DatabaseError(db_err) => CommentError::DatabaseError(db_err),
-                    _ => CommentError::DatabaseError(DbErr::Custom("Moderation error".to_string())),
+                    BlockError::DatabaseError(db_err) => CommentError::DatabaseError(db_err),
+                    _ => CommentError::DatabaseError(DbErr::Custom("Block error".to_string())),
                 })?
         } else {
-            crate::services::moderation::BlockedRelations::default()
+            BlockedRelations::default()
         };
 
         let query = Comments::find().filter(comments::Column::MenuId.eq(menu_id));
@@ -746,14 +746,14 @@ impl CommentService {
             .map_err(CommentError::DatabaseError)?;
 
         let blocked_relations = if let Some(uid) = current_user_id {
-            ModerationService::get_blocked_relations(db, uid)
+            BlockService::get_blocked_relations(db, uid)
                 .await
                 .map_err(|e| match e {
-                    ModerationError::DatabaseError(db_err) => CommentError::DatabaseError(db_err),
-                    _ => CommentError::DatabaseError(DbErr::Custom("Moderation error".to_string())),
+                    BlockError::DatabaseError(db_err) => CommentError::DatabaseError(db_err),
+                    _ => CommentError::DatabaseError(DbErr::Custom("Block error".to_string())),
                 })?
         } else {
-            crate::services::moderation::BlockedRelations::default()
+            BlockedRelations::default()
         };
 
         let enriched =
@@ -776,14 +776,14 @@ impl CommentService {
         limit: u64,
     ) -> Result<Vec<CommentResponseDto>, CommentError> {
         let blocked_relations = if let Some(uid) = current_user_id {
-            ModerationService::get_blocked_relations(db, uid)
+            BlockService::get_blocked_relations(db, uid)
                 .await
                 .map_err(|e| match e {
-                    ModerationError::DatabaseError(db_err) => CommentError::DatabaseError(db_err),
-                    _ => CommentError::DatabaseError(DbErr::Custom("Moderation error".to_string())),
+                    BlockError::DatabaseError(db_err) => CommentError::DatabaseError(db_err),
+                    _ => CommentError::DatabaseError(DbErr::Custom("Block error".to_string())),
                 })?
         } else {
-            crate::services::moderation::BlockedRelations::default()
+            BlockedRelations::default()
         };
 
         let query = Comments::find();
@@ -810,14 +810,14 @@ impl CommentService {
         timeframe: Option<String>,
     ) -> Result<Vec<CommentResponseDto>, CommentError> {
         let blocked_relations = if let Some(uid) = current_user_id {
-            ModerationService::get_blocked_relations(db, uid)
+            BlockService::get_blocked_relations(db, uid)
                 .await
                 .map_err(|e| match e {
-                    ModerationError::DatabaseError(db_err) => CommentError::DatabaseError(db_err),
-                    _ => CommentError::DatabaseError(DbErr::Custom("Moderation error".to_string())),
+                    BlockError::DatabaseError(db_err) => CommentError::DatabaseError(db_err),
+                    _ => CommentError::DatabaseError(DbErr::Custom("Block error".to_string())),
                 })?
         } else {
-            crate::services::moderation::BlockedRelations::default()
+            BlockedRelations::default()
         };
 
         let mut query = Comments::find();

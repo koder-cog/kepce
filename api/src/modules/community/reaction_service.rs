@@ -45,16 +45,16 @@ impl ReactionService {
         // Engellenen kullanıcı (veya bizi engelleyen kullanıcı) yorumuna oy verilemez
         if let Some(author_id) = comment.user_id {
             let blocked_user_ids =
-                crate::services::moderation::ModerationService::get_blocked_user_ids(db, user_id)
-                    .await
-                    .map_err(|e| match e {
-                        crate::services::moderation::ModerationError::DatabaseError(db_err) => {
-                            ReactionError::DatabaseError(db_err)
-                        }
-                        _ => ReactionError::DatabaseError(DbErr::Custom(
-                            "Moderation error".to_string(),
-                        )),
-                    })?;
+                crate::modules::identity::block_service::BlockService::get_blocked_user_ids(
+                    db, user_id,
+                )
+                .await
+                .map_err(|e| match e {
+                    crate::modules::identity::block_service::BlockError::DatabaseError(db_err) => {
+                        ReactionError::DatabaseError(db_err)
+                    }
+                    _ => ReactionError::DatabaseError(DbErr::Custom("Block error".to_string())),
+                })?;
 
             if blocked_user_ids.contains(&author_id) {
                 return Err(ReactionError::InvalidOperation);

@@ -11,7 +11,7 @@
   import { flip } from 'svelte/animate';
   import { getDuration } from '$lib/dom/motion.js';
   import { page } from '$app/stores';
-  import Dropdown from '$lib/components/ui/Dropdown.svelte';
+  import FilterBar from '$lib/components/ui/FilterBar.svelte';
 
   // Tab mapping:
   // "content": İçerik Şikayetleri (Comment, User)
@@ -26,7 +26,6 @@
   );
 
   let activeReportFilter = $state('pending'); // 'pending' | 'resolved' | 'dismissed'
-  let sourceFilter = $state('all'); // 'all' | 'kepce' | 'ara'
 
   let isLoading = $state(true);
   let allReports = $state([]);
@@ -50,11 +49,7 @@
         (r) => (r.type === 'menu' || r.type === 'bot') && r.status === activeReportFilter
       );
     } else if (complaintTab === 'contact') {
-      return contactMessages.filter((m) => {
-        const matchesStatus = m.status === activeReportFilter;
-        const matchesSource = sourceFilter === 'all' || (m.source || 'kepce') === sourceFilter;
-        return matchesStatus && matchesSource;
-      });
+      return contactMessages.filter((m) => m.status === activeReportFilter);
     }
     return [];
   });
@@ -137,7 +132,7 @@
         {
           label: 'Evet, Sil',
           variant: 'danger',
-          onClick: async (close) => {
+          onClick: async () => {
             try {
               if (isContact) {
                 await api.deleteContactMessage(id);
@@ -147,9 +142,9 @@
                 allReports = allReports.filter((r) => r.id !== id);
               }
               showToast('Kalıcı olarak silindi.', 'danger');
-              close();
             } catch (err) {
               showToast(err.message, 'error');
+              return false;
             }
           }
         }
@@ -200,22 +195,26 @@
         {
           label: 'Gönder ve Çözüldü İşaretle',
           variant: 'primary',
-          onClick: async (close) => {
+          onClick: async () => {
             const inputEl = document.getElementById('reply-text-input');
             const text = inputEl ? inputEl.value.trim() : '';
             if (!text) {
               showToast('Lütfen bir yanıt metni yazınız.', 'warning');
-              return;
+              return false;
             }
             try {
-              await api.replyToContactMessage(item.id, text);
-              showToast('E-posta yanıtı gönderildi ve durum güncellendi.', 'success');
+              const res = await api.replyToContactMessage(item.id, text);
+              if (res?.email_sent === false) {
+                showToast('Yanıt kaydedildi ancak e-posta gönderilemedi.', 'warning');
+              } else {
+                showToast('E-posta yanıtı gönderildi ve durum güncellendi.', 'success');
+              }
               contactMessages = contactMessages.map((m) =>
                 m.id === item.id ? { ...m, status: 'resolved' } : m
               );
-              close();
             } catch (err) {
               showToast(err.message || 'Yanıt gönderilemedi.', 'error');
+              return false;
             }
           }
         }
@@ -241,27 +240,15 @@
 </svelte:head>
 
 <div class="u-mb-lg u-flex u-flex-justify-between u-flex-align-center u-flex-wrap u-gap-md">
-  <div class="u-flex u-flex-align-center u-gap-sm u-flex-wrap">
-    <Dropdown
-      options={[
-        { label: 'Bekleyenler', value: 'pending' },
-        { label: 'Çözülenler', value: 'resolved' },
-        { label: 'Göz Ardı Edilenler', value: 'dismissed' }
-      ]}
-      bind:value={activeReportFilter}
-    />
-
-    {#if complaintTab === 'contact'}
-      <Dropdown
-        options={[
-          { label: 'Tüm Kaynaklar', value: 'all' },
-          { label: 'Kepçe (Ana Site)', value: 'kepce' },
-          { label: 'Kepçe Ara (ara.kepce.org)', value: 'ara' }
-        ]}
-        bind:value={sourceFilter}
-      />
-    {/if}
-  </div>
+  <FilterBar
+    items={[
+      { label: 'Bekleyenler', value: 'pending' },
+      { label: 'Çözülenler', value: 'resolved' },
+      { label: 'Göz Ardı Edilenler', value: 'dismissed' }
+    ]}
+    activeValue={activeReportFilter}
+    onSelect={(val) => (activeReportFilter = val)}
+  />
 
   {#if totalPages > 1}
     <Pagination
@@ -310,11 +297,7 @@
             <div class="comment-card__meta u-mt-xs u-flex u-flex-align-center u-gap-xs">
               <span class="u-text-sm u-color-muted">#{item.id.toString().substring(0, 8)}</span>
               {#if complaintTab === 'contact'}
-                {#if item.source === 'ara'}
-                  <span class="badge badge--warning">Kepçe Ara</span>
-                {:else}
-                  <span class="badge badge--neutral">Kepçe</span>
-                {/if}
+                <span class="badge badge--neutral">Kepçe</span>
               {/if}
             </div>
           </header>
@@ -327,11 +310,14 @@
               <div class="u-mb-xs">
                 <strong>Konu:</strong> <span class="u-color-text">{item.subject}</span>
               </div>
-              {#if item.page_url}
+              {#if item.page_url && (item.page_url.startsWith('https://') || item.page_url.startsWith('http://') || item.page_url.startsWith('/'))}
                 <div class="u-mb-xs u-text-xs">
                   <strong>Sayfa:</strong>
-                  <a href={item.page_url} target="_blank" class="u-link u-color-primary"
-                    >{item.page_url}</a
+                  <a
+                    href={item.page_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="u-link u-color-primary">{item.page_url}</a
                   >
                 </div>
               {/if}
@@ -368,7 +354,8 @@
               <div class="u-mb-xs">
                 <strong>Hedef:</strong>
                 {#if item.type === 'comment'}Yorum ID: {item.reported_comment_id}{:else if item.type === 'user'}Kullanıcı
-                  ID: {item.reported_user_id}{:else if item.type === 'menu'}Menü ID: {item.menu_id}{:else}Bilinmiyor{/if}
+                  ID: {item.reported_user_id}{:else if item.type === 'menu'}Menü ID: {item.menu_id}{:else if item.type === 'bot'}Bot
+                  Yorumu (Menü ID: {item.menu_id}){:else}Bilinmiyor{/if}
               </div>
               <div class="u-mb-xs">
                 <strong>Sebep:</strong> <span class="u-color-text">{item.reason}</span>
@@ -414,12 +401,11 @@
                 onclick={() => changeReportStatus(item.id, 'pending', complaintTab === 'contact')}
                 >Geri al (inceleniyor)</button
               >
-              {#if complaintTab !== 'contact'}
-                <button
-                  class="btn btn--danger btn--squish"
-                  onclick={() => deleteReportPrompt(item.id, false)}>Kalıcı sil</button
-                >
-              {/if}
+              <button
+                class="btn btn--danger btn--squish"
+                onclick={() => deleteReportPrompt(item.id, complaintTab === 'contact')}
+                >Kalıcı sil</button
+              >
             {/if}
           </footer>
         </article>

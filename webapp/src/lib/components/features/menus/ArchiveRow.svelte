@@ -1,6 +1,5 @@
 <script>
   import { icon } from '$lib/components/ui/icons.js';
-  import { sanitizeText } from '$lib/utils/sanitize.js';
 
   import { normalizeItems, groupItems } from '$lib/domain/menu/menu.js';
 
@@ -56,7 +55,7 @@
     items
       .map((item) => {
         const dishes = item.dishes && item.dishes.length > 0 ? item.dishes : [{ name: item.name }];
-        return dishes.map((d) => sanitizeText(d.name)).join(' / ');
+        return dishes.map((d) => d.name).join(' / ');
       })
       .join(', ')
   );

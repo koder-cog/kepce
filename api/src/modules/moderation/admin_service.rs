@@ -322,7 +322,10 @@ pub async fn split_dish(
 
     txn.commit().await?;
 
-    Ok(new_dishes.first().cloned().unwrap())
+    new_dishes
+        .into_iter()
+        .next()
+        .ok_or_else(|| anyhow::anyhow!("Bölünen yemek oluşturulamadı"))
 }
 
 #[derive(FromQueryResult)]
@@ -330,6 +333,7 @@ struct DishStatsResult {
     id: i32,
     name: String,
     category: Option<String>,
+    estimated_calories: Option<i32>,
     is_celiac: bool,
     is_vegan: bool,
     is_vegetarian: bool,
@@ -342,7 +346,7 @@ pub async fn get_dish_stats(
 ) -> Result<Vec<DishModerationStatsDto>, anyhow::Error> {
     let mut sql = r#"
         SELECT 
-            d.id, d.name, d.category, d.is_celiac, d.is_vegan, d.is_vegetarian,
+            d.id, d.name, d.category, d.estimated_calories, d.is_celiac, d.is_vegan, d.is_vegetarian,
             COUNT(md.id) as usage_count
         FROM dishes d
         LEFT JOIN dish_aliases da ON d.id = da.dish_id
@@ -390,6 +394,10 @@ pub async fn get_dish_stats(
             id: row.id,
             name: row.name,
             category: row.category,
+            estimated_calories: row.estimated_calories,
+            is_celiac: row.is_celiac,
+            is_vegan: row.is_vegan,
+            is_vegetarian: row.is_vegetarian,
             constraints,
             usage_count: row.usage_count,
             aliases: my_aliases,
