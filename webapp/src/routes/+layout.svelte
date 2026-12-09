@@ -48,9 +48,6 @@
   let viewTransitionActive = $state(false);
 
   function handleGlobalClick(e) {
-    // Arama motorunda dış bağlantı uyarısı gösterilmez, doğrudan hedefe gidilir
-    if (isSearchRoute) return;
-
     const a = e.target.closest('a');
     if (!a || !a.href) return;
 
@@ -127,9 +124,6 @@
     }
     if (pathname.startsWith('/durum')) {
       return { title: 'Sistem Durumu', isRoot: false, hideBottomNav: false };
-    }
-    if (pathname.startsWith('/gelistirici')) {
-      return { title: 'Geliştirici Panosu', isRoot: false, hideBottomNav: false };
     }
     if (pathname.startsWith('/istatistikler')) {
       return { title: 'İstatistikler', isRoot: false, hideBottomNav: false };
@@ -280,25 +274,20 @@
     // Remove disabled state on load
     document.documentElement.classList.remove('no-js');
 
-    // PWA: Üretimde Service Worker ve Web Push; geliştirme (dev) ortamında ise önbellek çakışmalarını önlemek için temizle
-    if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
-      if (dev) {
-        navigator.serviceWorker.getRegistrations().then((registrations) => {
-          for (const registration of registrations) {
-            registration.unregister();
+    if (typeof window !== 'undefined' && 'serviceWorker' in navigator && dev) {
+      navigator.serviceWorker.getRegistrations().then((registrations) => {
+        for (const registration of registrations) {
+          registration.unregister();
+        }
+      });
+      if ('caches' in window) {
+        caches.keys().then((keys) => {
+          for (const key of keys) {
+            if (key.startsWith('kepce-cache-')) {
+              caches.delete(key);
+            }
           }
         });
-        if ('caches' in window) {
-          caches.keys().then((keys) => {
-            for (const key of keys) {
-              if (key.startsWith('kepce-cache-')) {
-                caches.delete(key);
-              }
-            }
-          });
-        }
-      } else {
-        navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
       }
     }
 
@@ -337,9 +326,6 @@
 
     const showEmptyCards = localStorage.getItem('kepce_show_empty_cards') !== 'false';
     document.documentElement.classList.toggle('hide-empty-cards', !showEmptyCards);
-
-    const devMode = localStorage.getItem('kepce_dev_mode') === 'true';
-    globalState.devMode = devMode;
 
     if (typeof window !== 'undefined') {
       window.__sveltekit_goto = (url) => goto(url);
@@ -414,55 +400,42 @@
 
     await authActions.refreshUser();
   });
-
-  let isSearchRoute = $derived(
-    $page.url.pathname.startsWith('/ara') ||
-      $page.url.hostname.startsWith('ara.') ||
-      $page.url.hostname === 'ara.localhost'
-  );
 </script>
 
 <svelte:window onclick={handleGlobalClick} />
 
 <svelte:head>
-  {#if !isSearchRoute}
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-  {/if}
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 </svelte:head>
 
-{#if isSearchRoute}
-  {@render children()}
-{:else}
-  <div id="app" class:is-app={globalState.isApp}>
-    {#if !globalState.isApp}
-      <!-- #70: Klavye kullanıcıları navigasyonu atlayabilsin -->
-      <a href="#page-content" class="skip-link">Ana içeriğe geç</a>
-      <nav id="main-nav" class="nav-bar" bind:clientHeight={navHeight} aria-label="Ana Menü">
-        <div class="nav-bar__inner">
-          <Nav />
-        </div>
-        <OfflineBanner />
-        <VerificationBanner />
-      </nav>
-    {:else}
+<div id="app" class:is-app={globalState.isApp}>
+  {#if !globalState.isApp}
+    <a href="#page-content" class="skip-link">Ana içeriğe geç</a>
+    <nav id="main-nav" class="nav-bar" bind:clientHeight={navHeight} aria-label="Ana Menü">
+      <div class="nav-bar__inner">
+        <Nav />
+      </div>
       <OfflineBanner />
+      <VerificationBanner />
+    </nav>
+  {:else}
+    <OfflineBanner />
+  {/if}
+  <div
+    id="page-wrapper"
+    class="page-wrapper"
+    style="--nav-height: {globalState.isApp ? 0 : navHeight}px"
+  >
+    <main id="page-content" class="page-container">
+      {@render children()}
+    </main>
+    {#if !globalState.isApp}
+      <footer id="site-footer" class="site-footer">
+        <Footer />
+      </footer>
     {/if}
-    <div
-      id="page-wrapper"
-      class="page-wrapper"
-      style="--nav-height: {globalState.isApp ? 0 : navHeight}px"
-    >
-      <main id="page-content" class="page-container">
-        {@render children()}
-      </main>
-      {#if !globalState.isApp}
-        <footer id="site-footer" class="site-footer">
-          <Footer />
-        </footer>
-      {/if}
-    </div>
   </div>
-{/if}
+</div>
 
 {#if externalLinkModalOpen}
   <ExternalLinkWarningModal

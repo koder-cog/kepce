@@ -26,7 +26,7 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY . .
-RUN cargo build --release -p worker
+RUN cargo build --release -p worker --bin worker
 
 FROM debian:trixie-slim
 

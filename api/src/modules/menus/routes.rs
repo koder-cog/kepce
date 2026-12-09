@@ -1,6 +1,5 @@
 //! Şehir ve gün bazlı KYK menü sorgulama endpoint'leri.
 use crate::error::AppError;
-use crate::extractors::api_key::OptionalApiKey;
 use crate::extractors::auth::{AuthenticatedUser, OptionalUser};
 use crate::services::menu::{MenuError, MenuService};
 use crate::services::vote::{VoteError, VoteService};
@@ -44,9 +43,9 @@ impl From<VoteError> for AppError {
     fn from(err: VoteError) -> Self {
         match err {
             VoteError::MenuNotFound => AppError::NotFound("Menu not found".to_string()),
-            VoteError::UnverifiedUser => {
-                AppError::Forbidden("Oy vermek için e-postanızı onaylamalısınız.".to_string())
-            }
+            VoteError::UnverifiedUser => AppError::Forbidden(
+                "Oy vermek için hesabınızın kurtarma onayını tamamlamalısınız.".to_string(),
+            ),
             VoteError::DatabaseError(e) => {
                 tracing::error!("Database error in VoteService: {}", e);
                 AppError::Internal("Database error".to_string())
@@ -96,7 +95,6 @@ pub struct MenuFilterQueryDto {
 
 async fn get_menus(
     State(db): State<sea_orm::DatabaseConnection>,
-    _key: OptionalApiKey,
     OptionalUser(user): OptionalUser,
     headers: http::HeaderMap,
     Query(query): Query<MenuFilterQueryDto>,
@@ -132,7 +130,6 @@ async fn get_menus(
 
 async fn get_today_city(
     State(db): State<sea_orm::DatabaseConnection>,
-    _key: OptionalApiKey,
     OptionalUser(user): OptionalUser,
     headers: http::HeaderMap,
     Path(city): Path<String>,
@@ -219,7 +216,6 @@ pub fn validate_range_params(
 
 async fn get_menus_range(
     State(db): State<sea_orm::DatabaseConnection>,
-    _key: OptionalApiKey,
     OptionalUser(user): OptionalUser,
     headers: http::HeaderMap,
     Query(query): Query<RangeQueryDto>,
@@ -282,7 +278,6 @@ pub struct MenuDetailQueryDto {
 
 async fn get_menu(
     State(db): State<sea_orm::DatabaseConnection>,
-    _key: OptionalApiKey,
     OptionalUser(user): OptionalUser,
     headers: http::HeaderMap,
     Path(menu_id): Path<i32>,

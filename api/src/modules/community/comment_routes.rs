@@ -34,9 +34,9 @@ impl From<CommentError> for AppError {
                 AppError::NotFound("Menü bulunamadı ya da zaten hiç var olmamıştı.".to_string())
             }
             CommentError::UserNotFound => AppError::NotFound("Kullanıcı bulunamadı.".to_string()),
-            CommentError::UnverifiedUser => {
-                AppError::Forbidden("Yorum yapmak için e-postanızı onaylamalısınız.".to_string())
-            }
+            CommentError::UnverifiedUser => AppError::Forbidden(
+                "Yorum yapmak için hesabınızın kurtarma onayını tamamlamalısınız.".to_string(),
+            ),
             CommentError::DishNotFound => AppError::NotFound("Yemek bulunamadı".to_string()),
             CommentError::DishNotInMenu => {
                 AppError::BadRequest("Menüde bu yemek mevcut değil".to_string())
@@ -63,9 +63,9 @@ impl From<ReactionError> for AppError {
             ReactionError::Unauthorized => {
                 AppError::Unauthorized("Unauthorized to modify this comment".to_string())
             }
-            ReactionError::UnverifiedUser => {
-                AppError::Forbidden("Oy kullanmak için e-postanızı onaylamalısınız.".to_string())
-            }
+            ReactionError::UnverifiedUser => AppError::Forbidden(
+                "Oy kullanmak için hesabınızın kurtarma onayını tamamlamalısınız.".to_string(),
+            ),
             ReactionError::InvalidOperation => {
                 AppError::BadRequest("Bu içerik üzerinde işlem yapılamaz.".to_string())
             }

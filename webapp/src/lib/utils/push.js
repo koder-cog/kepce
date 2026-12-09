@@ -34,10 +34,11 @@ export function isPushSupported() {
 export async function registerServiceWorker() {
   if (!isPushSupported()) return null;
   try {
-    const reg = await navigator.serviceWorker.register('/sw.js', {
+    const existing = await navigator.serviceWorker.getRegistration();
+    if (existing) return existing;
+    return await navigator.serviceWorker.register('/service-worker.js', {
       scope: '/'
     });
-    return reg;
   } catch (err) {
     console.error('Service worker kayıt hatası:', err);
     return null;

@@ -9,8 +9,7 @@ members = [
     "api",
     "worker",
     "shared",
-    "tools/log-decrypt",
-    "tools/migrate-identity"
+    "tools/log-decrypt"
 ]
 resolver = "2"
 
