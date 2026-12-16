@@ -6,7 +6,7 @@ Kepçe'ye katkıda bulunmak istediğiniz için teşekkür ederiz! Açık kaynakl
 
 ### Gereksinimler
 - Rust: `1.80+` (Cargo, Clippy, Rustfmt)
-- Node.js: `20+` (npm)
+- Node.js: `22.17+` (önerilen 26 LTS, npm)
 - Veri tabanı: PostgreSQL `15+` (veya Docker / Podman)
 
 ### Hızlı Başlangıç

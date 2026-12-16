@@ -57,7 +57,7 @@ jobs:
           host: ${{ secrets.DEPLOY_HOST }}
           username: ${{ secrets.DEPLOY_USER }}
           key: ${{ secrets.DEPLOY_KEY }}
-          source: "Caddyfile,ops/compose/docker-compose.yml,ops/compose/docker-compose.prod.yml,ops/compose/docker-compose.analytics.yml,ops/compose/docker-compose.tunnel.yml,static/maintenance.html"
+          source: "Caddyfile,ops/compose/docker-compose.yml,ops/compose/docker-compose.prod.yml,ops/compose/docker-compose.analytics.yml,ops/compose/docker-compose.tunnel.yml,config/pricing/category_rules.json,static/maintenance.html"
           target: ~/kepce/
           overwrite: true
 

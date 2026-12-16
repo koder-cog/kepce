@@ -124,7 +124,7 @@ Kota sınırları, filtreleme parametreleri ve yetkilendirme detayları için [R
 
 ## Kurulum ve Çalıştırma
 
-Gereksinimler: Rust `1.80+` (cargo), Node.js `20+` ve Docker / Podman.  
+Gereksinimler: Rust `1.80+` (cargo), Node.js `22.17+` (önerilen 26 LTS) ve Docker / Podman.  
 *Windows ortamında betikleri çalıştırmak için WSL önerilir.*
 
 ### 1. Yerel Geliştirme
