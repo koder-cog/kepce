@@ -225,15 +225,11 @@
           <span class="status-card__notice-icon u-mt-xs">{@html icon('info', 20)}</span>
           <div class="status-card__notice-text u-flex u-flex-column u-flex-gap-md">
             <div class="u-mb-xs">
-              PDF ve pano fotoğrafı işleme sistemi düzgün çalışmadığı için düzeltilmek üzere görsel
-              ve PDF gönderimleri geçici olarak kapatıldı.Geçici olarak yalnızca Excel (.xlsx, .xls)
-              dosyaları kabul ediliyor
+              PDF ve pano fotoğrafı işleme mekanizması düzgün çalışmadığı için düzeltilmek üzere
+              geçici olarak kapatıldı. Şimdilik yalnızca Excel (.xlsx, .xls) dosyaları kabul
+              ediliyor.
             </div>
             <div class="u-text-xs u-flex u-flex-column u-flex-gap-xs">
-              <div>
-                PDF ve pano fotoğrafı işleme sistemi düzgün çalışmadığı için düzeltilmek üzere
-                görsel ve PDF gönderimleri geçici olarak kapatıldı.
-              </div>
               <div>
                 Elinde yalnızca fotoğraf veya PDF varsa
                 <a href="mailto:menugonder@kepce.org" class="text-link">e-posta adresinden</a>
