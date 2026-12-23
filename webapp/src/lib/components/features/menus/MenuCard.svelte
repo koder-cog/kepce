@@ -1,6 +1,7 @@
 <script>
   import { globalState, authActions } from '#lib/stores/appState.svelte.js';
 
+  import { icon } from '#lib/components/ui/icons.js';
   import { TURKISH_MONTHS } from '#lib/utils/turkish.js';
   import { sanitizeText } from '#lib/utils/sanitize.js';
   import { groupItems, normalizeItems } from '#lib/domain/menu/menu.js';
