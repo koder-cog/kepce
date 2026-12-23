@@ -77,6 +77,7 @@ describe('agentRepresentation - Çıktı Biçimlendirme ve Güvenlik', () => {
     expect(markdown.length).toBeGreaterThan(20);
     expect(markdown).toContain('# Kepçe - KYK günün yemek menüsü');
     expect(markdown).toContain('2026-10-08');
+    expect(markdown).not.toContain('/istatistikler/yemekler');
   });
 
   it('JSON çıktısında en üst düzeyde error alanı bulunmamalıdır (AgentGrade kuralı)', () => {
@@ -85,6 +86,7 @@ describe('agentRepresentation - Çıktı Biçimlendirme ve Güvenlik', () => {
     expect(json.name).toBe('Kepçe');
     expect(json.date).toBe('2026-10-08');
     expect(Array.isArray(json.menus)).toBe(true);
+    expect(json.links.stats).toBeUndefined();
   });
 
   it('404 JSON yanıtı doğru durum kodu ve hata yapısı sunmalıdır', async () => {

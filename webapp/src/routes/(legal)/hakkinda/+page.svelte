@@ -1,5 +1,4 @@
 <script>
-  import { icon } from '#lib/components/ui/icons.js';
   import ContentPage from '#lib/components/layout/ContentPage.svelte';
   import Seo from '#lib/components/ui/Seo.svelte';
 
@@ -19,7 +18,7 @@
         url: 'https://kepce.org/hakkinda',
         name: 'Hakkında | Kepçe',
         description:
-          'Kepçe, KYK yurtlarında çıkan yemekleri öğrencilerin kolayca takip edebilmesi için geliştirilmiş açık kaynaklı bir platformdur.',
+          'Kepçe, KYK yurtlarında çıkan günlük yemek menülerini reklamsız ve tek yerde gösteren, kaynak kodu AGPL v3 ile yayımlanan bir sitedir.',
         inLanguage: 'tr-TR'
       },
       {
@@ -35,16 +34,15 @@
 
 <Seo
   title="Hakkında | Kepçe"
-  description="Kepçe, KYK yurtlarında çıkan yemekleri öğrencilerin kolayca takip edebilmesi için geliştirilmiş açık kaynaklı bir platformdur."
+  description="Kepçe, KYK yurtlarında çıkan günlük yemek menülerini reklamsız ve tek yerde gösteren, kaynak kodu AGPL v3 ile yayımlanan bir sitedir."
   image="https://kepce.org/api/v1/public/og/page/hakkinda"
   schema={aboutSchema}
 />
 
 <ContentPage title="Hakkında" dateLabel="Yayımlanma tarihi: 5 Ağustos 2026">
   <p>
-    Kepçe, temel olarak API sağlayıcı görevini üstlenen açık kaynaklı ve kâr amacı gütmeyen özgür
-    bir yazılımdır. Kepçe'nin temel değerlerinde kullanıcıların öğün verilerine reklamsız, hızlı ve
-    doğrudan ulaşabilmesi vardır.
+    Kepçe, KYK yurtlarında çıkan günlük yemek menülerini reklamsız ve tek yerde gösteren bir
+    sitedir. Geliştiriciler için JSON API de sunar, kaynak kodu AGPL v3 lisansıyla GitHub'da durur.
   </p>
 
   <h2>Bu site kimin?</h2>
@@ -54,59 +52,52 @@
     kullanıcısıyım.
   </p>
   <p>
-    Eğer benimle site ile ilgili belirli bir konuda iletişime geçmek isterseniz <a href="/iletisim"
-      >iletişim</a
-    > sayfası üzerinden yazabilirsiniz.
+    Siteyle ilgili bir konuda bana yazmak isterseniz <a href="/iletisim">iletişim</a> sayfasından ulaşabilirsiniz.
   </p>
 
   <h2>Güvenilir mi?</h2>
   <p>
-    Evet. Şifreler ve oturumlar modern güvenlik pratikleriyle korunuyor, gereksiz hiçbir kişisel
-    veri de toplanmıyor. Üstüne bir de kaynak kodları AGPL v3 ile tamamen açık olduğu için arkada
-    gizli kapaklı bir iş dönmediğini kendiniz de görebilir, olası bir açıkta doğrudan müdahale
-    edebilirsiniz.
+    Evet. Şifreler ve oturumlar modern güvenlik pratikleriyle korunuyor, gereksiz kişisel veri
+    toplanmıyor. Kaynak kodu AGPL v3 ile açık olduğu için arkada ne döndüğünü kendiniz de
+    görebilirsiniz.
   </p>
 
   <h2>Bana ne faydası var?</h2>
   <p>Sizin kim olduğunuza göre değişir:</p>
   <ul>
     <li>
-      Düz kullanıcıysanız, yurdunuzun menüsüne reklamlara boğulmadan, saniyeler içinde bakıp
+      Düz kullanıcıysanız yurdunuzun menüsüne reklamlara boğulmadan, saniyeler içinde bakıp
       çıkabilirsiniz.
     </li>
     <li>
-      Geliştiriciyseniz ve kendi arayüzünüzü geliştirmek veya otomasyon kurmak istiyorsanız Kepçe
-      size diğer platformların sunmadığı ücretsiz bir API sağlar.
+      Geliştiriciyseniz ve kendi arayüzünüzü ya da botunuzu yapmak istiyorsanız API üzerinden
+      menüleri doğrudan çekebilirsiniz.
     </li>
   </ul>
 
   <h2>Masraflar kimin cebinden çıkıyor? Gelir modeliniz nedir?</h2>
   <p>
-    Alan adı ve sunucu gibi temel altyapı masrafları şu an tamamen benim cebimden çıkıyor. Sitede
-    reklam veya kâr amacı güden bir gelir modeli bulunmuyor.
+    Alan adı ve sunucu masraflarını şimdilik kendim ödüyorum. Sitede reklam yok, gelir beklentisiyle
+    çalışmıyor.
   </p>
 
   <h2>Projeye nasıl katkı sağlayabilirim?</h2>
   <ul>
     <li>
-      Eğer geliştirici iseniz <a
+      Geliştiriciyseniz <a
         href="https://github.com/koder-cog/kepce"
         target="_blank"
         rel="noopener noreferrer">GitHub</a
-      > deposu üzerinden kodları inceleyebilir, hata çözümlerinde bulunabilir veya yeni özellikler için
-      PR gönderebilirsiniz.
+      > deposunda kodları inceleyebilir, hata düzeltebilir veya yeni özellik için PR gönderebilirsiniz.
     </li>
     <li>
-      Eğer kullanıcı iseniz sitede gördüğünüz hataları bildirebilirsiniz veya diğer insanlara
-      göstererek daha fazla kişinin Kepçe'den haberdar olmasını sağlayabilirsiniz. En büyük katkı
-      uygulamanın kullanılmasıdır.
+      Kullanıcıysanız sitede gördüğünüz hataları bildirebilir veya diğer öğrencilere
+      önerebilirsiniz. En büyük katkı uygulamanın kullanılmasıdır.
     </li>
   </ul>
 
   <p>
-    Menülere yorum yazmak ve toplulukla etkileşime geçmek isterseniz <a href="/kayit"
-      >kayıt olabilir</a
-    >
-    veya halihazırda bir Kepçe kullanıcısıysanız doğrudan <a href="/giris">giriş yapabilirsiniz</a>.
+    Menülere yorum yazmak isterseniz <a href="/kayit">kayıt olabilir</a> veya hesabınız varsa
+    doğrudan <a href="/giris">giriş yapabilirsiniz</a>.
   </p>
 </ContentPage>

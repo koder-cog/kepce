@@ -65,9 +65,8 @@ export function formatRootMarkdown(date, menus) {
     lines.push('');
   }
 
-  lines.push('## Hızlı bağlantılar ve açık API');
+  lines.push('## Hızlı bağlantılar ve API');
   lines.push('- Şehirler dizini: https://kepce.org/sehirler');
-  lines.push('- Yemek istatistikleri: https://kepce.org/istatistikler/yemekler');
   lines.push('- Yemek saatleri: https://kepce.org/kyk-yemek-saatleri');
   lines.push('- Beslenme yardımı: https://kepce.org/kyk-beslenme-yardimi');
   lines.push('- Tam bilgi dokümanı: https://kepce.org/llms-full.txt');
@@ -89,14 +88,13 @@ export function formatRootMarkdown(date, menus) {
 export function formatRootJson(date, menus) {
   return {
     name: 'Kepçe',
-    description: 'KYK yurt yemek menüleri, kalori ve besin değerleri açık veri platformu',
+    description: 'KYK yurt yemek menüleri, kalori ve beslenme yardımı verileri',
     date,
     city: 'istanbul',
     menus: menus || [],
     links: {
       cities: '/sehirler',
       archive: '/arsiv',
-      stats: '/istatistikler/yemekler',
       meal_hours: '/kyk-yemek-saatleri',
       nutrition_aid: '/kyk-beslenme-yardimi',
       faq: '/sss',

@@ -1,7 +1,7 @@
 {
   "name": "Kepçe",
   "short_name": "Kepçe",
-  "description": "KYK yemekhane menülerini sunan açık kaynak kodlu ve bağımsız öğrenci platformu.",
+  "description": "KYK yurt yemekhane menüleri ve günlük tabldot takibi.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

@@ -43,8 +43,13 @@ export const LEGAL_VERSIONS = {
     {
       slug: '20261028',
       version: '2026.10.28',
-      current: true,
       note: 'Açık e-posta ve kimlik tutmayı tamamen bıraktım, hesapları anonimleştirdim. Kanunen tutulması gereken trafik kayıtlarını ise şifreleyerek yalnızca yetkili adli merciler için erişilebilir kıldım.'
+    },
+    {
+      slug: '20261223',
+      version: '2026.12.23',
+      current: true,
+      note: 'Yorum fotoğrafı gibi sitede olmayan özellikleri metinden çıkardım, sen ve siz karışıklığını giderdim.'
     }
   ],
   'kullanim-kosullari': [
@@ -81,8 +86,13 @@ export const LEGAL_VERSIONS = {
     {
       slug: '20261028',
       version: '2026.10.28',
-      current: true,
       note: 'Yemekhane bağımsızlığını, menülerdeki alerjen tahminlerinin bağlayıcı olmadığını ve mutfak teyidi sorumluluğunu en başa taşıdım.'
+    },
+    {
+      slug: '20261223',
+      version: '2026.12.23',
+      current: true,
+      note: 'API kullanım maddesini ticari olmayan projeleri serbest bırakıp ticari kullanımı izne bağlayacak şekilde düzelttim, sitede olmayan yorum fotoğrafı ifadelerini çıkardım.'
     }
   ]
 };
