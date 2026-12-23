@@ -134,7 +134,7 @@ pub async fn update_menu_items(
     }
 
     if !items_to_process.is_empty() {
-        let mut inserts = Vec::with_capacity(items_to_process.len().min(MAX_MENU_ITEMS));
+        let mut inserts = Vec::new();
         for item in items_to_process {
             let alias_id = resolve_dish_alias_id(&txn, item.dish_id).await?;
             let pkg = if item.package_name.trim().is_empty() {
