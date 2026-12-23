@@ -1,25 +1,24 @@
 # Kepçe - Önüne Hazır Konanı Yeme Sanatı
 
-Açık kaynaklı, şeffaf ve güvenilir KYK yemekhane veri ağı. Kepçe; dağınık yurt tabela listelerini, Excel tablolarını ve görsel menüleri otomatik toplayan, standartlaştıran ve temiz bir REST API ile öğrencilere sunan bir topluluk projesidir.
+Türkiye genelindeki KYK yurt yemek menülerini toplayıp web arayüzü ve REST API üzerinden sunan bir proje.
 
 ## Yasal Sorumluluk Reddi
 
-Kepçe, Gençlik ve Spor Bakanlığı veya Kredi ve Yurtlar Kurumu ile doğrudan veya dolaylı hiçbir kurumsal bağı bulunmayan, kâr amacı gütmeyen, bağımsız bir projedir. Menü, gramaj ve fiyat verileri; kamusal yurt panoları, resmi duyurular ve açık kaynaklardan öğrencileri bilgilendirme ve şeffaflık amacıyla derlenmektedir.
+Kepçe'nin Gençlik ve Spor Bakanlığı veya Kredi ve Yurtlar Kurumu ile hiçbir kurumsal bağı yoktur. Menü, gramaj ve fiyat bilgileri kamuya açık yurt duyurularından ve öğrenci katkılarından derlenir.
 
 ## Öne Çıkan Özellikler
 
-- Geliştiricilerin ve öğrencilerin kendi uygulamalarında kullanabileceği temiz, dokümante edilmiş JSON API desteği
-- Kullanıcı mahremiyetine saygılı, reklam veya üçüncü parti izleyici içermeyen minimalist web deneyimi
-- Türkiye genelindeki KYK yurtlarının günlük menülerini ve geçmişe dönük yemek arşivini görüntüleme
-- (Eğer mevcutsa) Glütensiz beslenen öğrenciler için ayrı menü
+- Anahtarsız okuma yapılabilen REST API
+- Reklamsız ve takip çerezsiz web arayüzü
+- Türkiye genelindeki KYK yurtlarının günlük menüleri, kalori ve fiyat bilgileri ile geçmiş arşivi
+- Sunulan illerde çölyak menü görünümü
 
-## Hızlı Başlangıç (REST API)
-
-Geliştiriciler ve bot/uygulama geliştirenler için doğrudan erişilebilir, açık ve ücretsiz JSON API:
+## REST API Hızlı Başlangıç
 
 ```bash
 # İstanbul için bugünün menüsünü getir
-curl -s "https://kepce.org/api/v1/menus?city=istanbul&date=today"
+curl -s -H "User-Agent: Uygulamam/1.0 (+https://ornek.com)" \
+  "https://kepce.org/api/v1/menus?city=istanbul&date=today"
 ```
 
 <details>
@@ -97,7 +96,7 @@ curl -s "https://kepce.org/api/v1/menus?city=istanbul&date=today"
 ```
 </details>
 
-Kota sınırları, filtreleme parametreleri ve yetkilendirme detayları için [REST API Referansı](docs/api/README.md) sayfasını inceleyebilirsiniz.
+Oran sınırları, atıf kuralları ve tüm uç noktalar için [kepce.org/api](https://kepce.org/api) sayfasına veya [REST API Referansı](docs/api/README.md) belgesine bakabilirsin.
 
 ## Ekran Görüntüleri
 
@@ -124,7 +123,7 @@ Kota sınırları, filtreleme parametreleri ve yetkilendirme detayları için [R
 
 ## Kurulum ve Çalıştırma
 
-Gereksinimler: Rust `1.80+` (cargo), Node.js `22.17+` (önerilen 26 LTS) ve Docker / Podman.  
+Gereksinimler: Rust `1.85+`, Node.js `22.17+` veya `26 LTS` ve Docker veya Podman.  
 *Windows ortamında betikleri çalıştırmak için WSL önerilir.*
 
 ### 1. Yerel Geliştirme
@@ -152,11 +151,17 @@ cp .env.example .env
 
 ### 2. Konteynerli Dağıtım
 ```bash
-# Konteynerleri derle ve arka planda çalıştır
-docker compose -p kepce --env-file .env -f ops/compose/docker-compose.yml -f ops/compose/docker-compose.prod.yml up -d --build
+# Konteynerleri kaynaktan derle ve arka planda çalıştır
+docker compose -p kepce --env-file .env \
+  -f ops/compose/docker-compose.yml \
+  -f ops/compose/docker-compose.build.yml \
+  -f ops/compose/docker-compose.prod.yml up -d --build
 
 # Konteyner loglarını takip et
-docker compose -p kepce --env-file .env -f ops/compose/docker-compose.yml -f ops/compose/docker-compose.prod.yml logs -f
+docker compose -p kepce --env-file .env \
+  -f ops/compose/docker-compose.yml \
+  -f ops/compose/docker-compose.build.yml \
+  -f ops/compose/docker-compose.prod.yml logs -f
 ```
 
 ## Katkıda Bulunma
@@ -168,4 +173,4 @@ Yeni özellikler eklemek, hata bildirmek veya dokümantasyonu geliştirmek ister
 Telif Hakkı (C) 2026 Kepçe Katkıda Bulunanları.
 
 - Kaynak kodlar **GNU Affero General Public License v3.0** altındadır. Şartlar için [LICENSE](LICENSE) dosyasına veya [gayriresmî Türkçe çevirisine](LICENSE_TR) bakabilirsiniz.
-- "Kepçe" adı, logosu ve alan adı kullanım şartları [TRADEMARK.md](TRADEMARK.md) (veya Türkçe [TRADEMARK_TR.md](TRADEMARK_TR.md)) dosyasında açıklanmıştır.
+- "Kepçe" adı, logosu ve alan adı kullanım şartları [TRADEMARK.md](TRADEMARK.md) ve Türkçe [TRADEMARK_TR.md](TRADEMARK_TR.md) dosyalarında yer alır.
