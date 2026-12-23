@@ -7,6 +7,8 @@
     monthsTR = [],
     selectedMenuIds = new Set(),
     isBulkProcessing = false,
+    focusedDate = '',
+    focusedMenuId = null,
     onToggleSelectMenu = () => {},
     onToggleSelectAllMonth = () => {},
     onBulkStatus = () => {},
@@ -20,6 +22,18 @@
   let rejectedCount = $derived(menus.filter((m) => m.status === 'rejected').length);
   let selectedInMonth = $derived(menus.filter((m) => selectedMenuIds.has(m.id)));
   let allSelectedInMonth = $derived(menus.length > 0 && selectedInMonth.length === menus.length);
+
+  function formatBotPreview(raw) {
+    if (!raw) return '';
+    try {
+      const trimmed = String(raw).trim();
+      if (trimmed.startsWith('{')) {
+        const parsed = JSON.parse(trimmed);
+        if (typeof parsed.yorum === 'string') return parsed.yorum;
+      }
+    } catch {}
+    return String(raw);
+  }
 </script>
 
 <div class="u-mb-lg">
@@ -110,7 +124,11 @@
       <tbody>
         {#each menus as menu (menu.id)}
           {@const [, m, d] = menu.date.split('-')}
-          <tr data-id={menu.id}>
+          {@const botText = formatBotPreview(menu.bot_commentary)}
+          {@const isHighlighted =
+            (focusedMenuId && menu.id === focusedMenuId) ||
+            (focusedDate && menu.date === focusedDate)}
+          <tr data-id={menu.id} class:admin-table-row--highlight={isHighlighted}>
             <td>
               <div class="u-flex u-items-center u-gap-xs">
                 <input
@@ -144,11 +162,10 @@
               </span>
             </td>
             <td>
-              <div class="admin-table-cell--meta u-text-sm" title={menu.bot_commentary || ''}>
+              <div class="admin-table-cell--meta u-text-sm" title={botText}>
                 <span class="u-hidden-desktop u-text-xs u-color-muted u-mr-xs">Bot yorumu:</span>
-                {#if menu.bot_commentary}
-                  {menu.bot_commentary.substring(0, 30) +
-                    (menu.bot_commentary.length > 30 ? '...' : '')}
+                {#if botText}
+                  {botText.substring(0, 30) + (botText.length > 30 ? '...' : '')}
                 {:else}
                   <span class="u-color-muted">Yok</span>
                 {/if}

@@ -1,6 +1,13 @@
 import { request, buildQuery } from './client.js';
 
 export const moderationApi = {
+  getMenus: (status = '', city = '', month = '') =>
+    request(`/moderation/menus${buildQuery({ status, city_slug: city, month })}`),
+  createMenu: (payload) =>
+    request('/moderation/menus', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    }),
   getMenuDishIds: (menuId) => request(`/moderation/${menuId}/items`),
   approveMenu: (menuId, notes = '') =>
     request(`/moderation/${menuId}/approve`, {
@@ -28,7 +35,8 @@ export const moderationApi = {
   rejectVote: (voteId) => request(`/moderation/votes/${voteId}/reject`, { method: 'POST' }),
   purgeVote: (voteId) => request(`/moderation/votes/${voteId}/purge`, { method: 'DELETE' }),
 
-  getUsers: (search = '') => request(`/moderation/users${buildQuery({ search })}`),
+  getUsers: (search = '', page = 1, limit = 20) =>
+    request(`/moderation/users${buildQuery({ search, page, limit })}`),
   updateUser: (userId, data) =>
     request(`/moderation/users/${userId}`, {
       method: 'PUT',

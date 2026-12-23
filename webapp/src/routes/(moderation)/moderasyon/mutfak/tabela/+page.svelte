@@ -38,6 +38,21 @@
   let isCreateMenuModalOpen = $state(false);
   let isBulkProcessing = $state(false);
   let selectedMenuIds = $state(new Set());
+  let focusedDate = $state('');
+  let focusedMenuId = $state(null);
+  let pendingFocusMode = $state('');
+
+  function extractBotCommentText(raw) {
+    if (!raw) return '';
+    try {
+      const trimmed = String(raw).trim();
+      if (trimmed.startsWith('{')) {
+        const parsed = JSON.parse(trimmed);
+        if (typeof parsed.yorum === 'string') return parsed.yorum;
+      }
+    } catch {}
+    return String(raw);
+  }
 
   const currentYear = new Date().getFullYear();
   const yearOptions = [
@@ -69,12 +84,17 @@
 
     const pCity = page.url.searchParams.get('sehir');
     const pGun = page.url.searchParams.get('gun') || page.url.searchParams.get('tarih');
+    const pMenuId = parseInt(page.url.searchParams.get('menu_id') || '', 10);
+    const pOdak = page.url.searchParams.get('odak') || '';
     if (pCity) menuCityFilter = pCity;
     if (pGun && /^\d{4}-\d{2}/.test(pGun)) {
       const parts = pGun.split('-');
       menuYearFilter = parts[0];
       menuMonthFilter = parts[1];
+      if (/^\d{4}-\d{2}-\d{2}$/.test(pGun)) focusedDate = pGun;
     }
+    if (!Number.isNaN(pMenuId) && pMenuId > 0) focusedMenuId = pMenuId;
+    if (pOdak === 'bot' || pOdak === 'items') pendingFocusMode = pOdak;
 
     fetchMenus();
   });
@@ -96,7 +116,21 @@
       const menus = await api.getMenus(menuStatusFilter, menuCityFilter, monthFilterStr);
       if (token !== currentLoadToken) return;
       displayLimit = 10;
-      if (menus.length > 0) groupedMenus = groupMenusByCityMonth(menus);
+      if (menus.length > 0) {
+        groupedMenus = groupMenusByCityMonth(menus);
+        if (focusedMenuId && pendingFocusMode) {
+          const target = menus.find((m) => m.id === focusedMenuId);
+          if (target) {
+            if (pendingFocusMode === 'bot') {
+              editBotTarget = target;
+              editBotCommentText = extractBotCommentText(target.bot_commentary);
+            } else if (pendingFocusMode === 'items') {
+              editMenuTarget = target;
+            }
+          }
+          pendingFocusMode = '';
+        }
+      }
     } catch (err) {
       if (token !== currentLoadToken) return;
       errorMsg = err.message || 'Menüler yüklenirken bir hata oluştu.';
@@ -259,13 +293,15 @@
             monthsTR={MONTHS_TR}
             {selectedMenuIds}
             {isBulkProcessing}
+            {focusedDate}
+            {focusedMenuId}
             onToggleSelectMenu={toggleSelectMenu}
             onToggleSelectAllMonth={toggleSelectAllMonth}
             onBulkStatus={runBulkStatus}
             onEditItems={(menu) => (editMenuTarget = menu)}
             onEditBot={(menu) => {
               editBotTarget = menu;
-              editBotCommentText = menu.bot_commentary || '';
+              editBotCommentText = extractBotCommentText(menu.bot_commentary);
             }}
             onSingleStatus={changeSingleStatus}
           />

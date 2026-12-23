@@ -78,6 +78,8 @@ import soup from '#assets/icons/food/soup.svg?raw';
 import takeaway from '#assets/icons/food/takeaway.svg?raw';
 import tea from '#assets/icons/food/tea.svg?raw';
 import utensils from '#assets/icons/food/utensils.svg?raw';
+import vegan from '#assets/icons/food/vegan.svg?raw';
+import vegetarian from '#assets/icons/food/vegetarian.svg?raw';
 import wheat from '#assets/icons/food/wheat.svg?raw';
 
 // Feedback
@@ -217,6 +219,8 @@ export const icons = {
   cards,
   check,
   wheat,
+  vegan,
+  vegetarian,
   utensils,
   keyboard,
   ghost,

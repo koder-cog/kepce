@@ -3,8 +3,8 @@
   import { api } from '#lib/api/index.js';
   import EmptyState from '#lib/components/ui/EmptyState.svelte';
   import Loader from '#lib/components/ui/Loader.svelte';
+  import Modal from '#lib/components/ui/Modal.svelte';
   import { icon } from '#lib/components/ui/icons.js';
-  import { sanitizeText } from '#lib/utils/sanitize.js';
   import { showToast } from '#lib/components/ui/toast.js';
   import { createModal } from '#lib/components/ui/modal.js';
   import { slide, fade } from 'svelte/transition';
@@ -169,52 +169,71 @@
     }
   }
 
+  const REPLY_TEMPLATES = [
+    {
+      label: 'Menü Güncellendi',
+      text: 'Merhaba, bildirdiğiniz menü bilgisi incelenmiş ve sistemde güncellenmiştir. Geri bildiriminiz için teşekkür ederiz.'
+    },
+    {
+      label: 'Hata Giderildi',
+      text: 'Merhaba, karşılaştığınız teknik aksaklık giderilmiştir. Deneyiminiz için teşekkür ederiz.'
+    },
+    {
+      label: 'Öneri Alındı',
+      text: 'Merhaba, geri bildiriminiz ve öneriniz için teşekkür ederiz. İncelemeye alınmıştır.'
+    }
+  ];
+
+  let replyTarget = $state(null);
+  let replyText = $state('');
+  let isSendingReply = $state(false);
+
   function openReplyModal(item) {
-    createModal({
-      title: `${item.email} Yanıtla`,
-      iconHtml: icon('send', 20),
-      contentHtml: `
-        <div class="u-mb-md">
-          <p class="u-text-xs u-color-muted u-mb-sm">Konu: <strong>${sanitizeText(item.subject)}</strong></p>
-          <div class="u-mb-sm u-flex u-gap-xs u-flex-wrap">
-            <button type="button" class="btn btn--secondary btn--sm btn--squish" onclick="document.getElementById('reply-text-input').value = 'Merhaba, bildirdiğiniz menü bilgisi incelenmiş ve sistemde güncellenmiştir. Geri bildiriminiz için teşekkür ederiz.';">Menü Güncellendi</button>
-            <button type="button" class="btn btn--secondary btn--sm btn--squish" onclick="document.getElementById('reply-text-input').value = 'Merhaba, karşılaştığınız teknik aksaklık giderilmiştir. Deneyiminiz için teşekkür ederiz.';">Hata Giderildi</button>
-            <button type="button" class="btn btn--secondary btn--sm btn--squish" onclick="document.getElementById('reply-text-input').value = 'Merhaba, geri bildiriminiz ve öneriniz için teşekkür ederiz. İncelemeye alınmıştır.';">Öneri Alındı</button>
-          </div>
-          <label class="label u-text-xs">E-posta Yanıtı</label>
-          <textarea id="reply-text-input" class="input u-width-full" rows="5" placeholder="Kullanıcıya iletilecek e-posta metnini yazınız..."></textarea>
-        </div>
-      `,
-      buttons: [
-        { label: 'Vazgeç', variant: 'secondary' },
-        {
-          label: 'Gönder ve Çözüldü İşaretle',
-          variant: 'primary',
-          onClick: async () => {
-            const inputEl = document.getElementById('reply-text-input');
-            const text = inputEl ? inputEl.value.trim() : '';
-            if (!text) {
-              showToast('Lütfen bir yanıt metni yazınız.', 'warning');
-              return false;
-            }
-            try {
-              const res = await api.replyToContactMessage(item.id, text);
-              if (res?.email_sent === false) {
-                showToast('Yanıt kaydedildi ancak e-posta gönderilemedi.', 'warning');
-              } else {
-                showToast('E-posta yanıtı gönderildi ve durum güncellendi.', 'success');
-              }
-              contactMessages = contactMessages.map((m) =>
-                m.id === item.id ? { ...m, status: 'resolved' } : m
-              );
-            } catch (err) {
-              showToast(err.message || 'Yanıt gönderilemedi.', 'error');
-              return false;
-            }
-          }
-        }
-      ]
-    });
+    replyTarget = item;
+    replyText = '';
+  }
+
+  async function submitContactReply() {
+    if (!replyTarget) return;
+    const text = replyText.trim();
+    if (!text) {
+      showToast('Lütfen bir yanıt metni yazınız.', 'warning');
+      return;
+    }
+    isSendingReply = true;
+    try {
+      const res = await api.replyToContactMessage(replyTarget.id, text);
+      if (res?.email_sent === false) {
+        showToast('Yanıt kaydedildi ancak e-posta gönderilemedi.', 'warning');
+      } else {
+        showToast('E-posta yanıtı gönderildi ve durum güncellendi.', 'success');
+      }
+      contactMessages = contactMessages.map((m) =>
+        m.id === replyTarget.id ? { ...m, status: 'resolved' } : m
+      );
+      replyTarget = null;
+      replyText = '';
+    } catch (err) {
+      showToast(err.message || 'Yanıt gönderilemedi.', 'error');
+    } finally {
+      isSendingReply = false;
+    }
+  }
+
+  function mealTypeLabel(mealType) {
+    if (mealType === 'breakfast') return 'Kahvaltı';
+    if (mealType === 'lunch') return 'Öğle';
+    if (mealType === 'dinner') return 'Akşam';
+    return mealType || '';
+  }
+
+  function buildTabelaUrl(item, focusMode) {
+    const params = new URLSearchParams();
+    if (item.target_menu?.city_slug) params.set('sehir', item.target_menu.city_slug);
+    if (item.target_menu?.serve_date) params.set('gun', item.target_menu.serve_date);
+    if (item.menu_id) params.set('menu_id', String(item.menu_id));
+    if (focusMode) params.set('odak', focusMode);
+    return `/moderasyon/mutfak/tabela?${params.toString()}`;
   }
 
   function formatDate(isoString) {
@@ -281,9 +300,20 @@
         >
           <header class="comment-card__header-group u-mb-md">
             <div class="comment-card__meta">
-              <strong class="u-text-base u-color-text">
-                {complaintTab === 'contact' ? item.email : item.reporter_id || 'Anonim'}
-              </strong>
+              {#if complaintTab === 'contact'}
+                <strong class="u-text-base u-color-text">{item.email}</strong>
+              {:else if item.reporter_username}
+                <a
+                  href="/biri/{encodeURIComponent(item.reporter_username)}"
+                  class="u-text-base u-color-text u-font-bold u-link"
+                >
+                  {item.reporter_username}
+                </a>
+              {:else}
+                <strong class="u-text-base u-color-text">
+                  {item.reporter_id || 'Anonim'}
+                </strong>
+              {/if}
               <span class="u-color-muted u-text-sm">&middot;</span>
               <span class="comment-card__date u-text-sm u-color-muted"
                 >{formatDate(item.created_at)}</span
@@ -348,9 +378,86 @@
               </div>
               <div class="u-mb-xs">
                 <strong>Hedef:</strong>
-                {#if item.type === 'comment'}Yorum ID: {item.reported_comment_id}{:else if item.type === 'user'}Kullanıcı
-                  ID: {item.reported_user_id}{:else if item.type === 'menu'}Menü ID: {item.menu_id}{:else if item.type === 'bot'}Bot
-                  Yorumu (Menü ID: {item.menu_id}){:else}Bilinmiyor{/if}
+                {#if item.type === 'comment'}
+                  {#if item.target_comment?.menu_id}
+                    <a
+                      href="/menu/{item.target_comment.menu_id}/{item.reported_comment_id}"
+                      class="u-link u-color-primary"
+                    >
+                      Yorumu gör ({item.target_comment.author_username || 'Anonim'})
+                    </a>
+                    <span class="u-color-muted u-mx-xs">&middot;</span>
+                  {/if}
+                  <a
+                    href="/moderasyon/yorumlar?ara={encodeURIComponent(
+                      item.reported_comment_id || ''
+                    )}"
+                    class="u-link u-color-primary"
+                  >
+                    Yorumlar panelinde aç
+                  </a>
+                  {#if item.target_comment?.content}
+                    <p class="u-mt-xs u-text-sm u-color-muted">"{item.target_comment.content}"</p>
+                  {/if}
+                {:else if item.type === 'user'}
+                  {#if item.target_user?.username}
+                    <a
+                      href="/biri/{encodeURIComponent(item.target_user.username)}"
+                      class="u-link u-color-primary"
+                    >
+                      {item.target_user.username}
+                    </a>
+                    <span class="u-color-muted u-mx-xs">&middot;</span>
+                    <a
+                      href="/moderasyon/denetim/kullanicilar?ara={encodeURIComponent(
+                        item.target_user.username
+                      )}"
+                      class="u-link u-color-primary"
+                    >
+                      Kullanıcı panelinde aç
+                    </a>
+                  {:else}
+                    Kullanıcı ID: {item.reported_user_id}
+                  {/if}
+                {:else if item.type === 'menu'}
+                  {#if item.menu_id}
+                    <a href={buildTabelaUrl(item, 'items')} class="u-link u-color-primary">
+                      {#if item.target_menu?.city_name}
+                        {item.target_menu.city_name} - {item.target_menu.serve_date} ({mealTypeLabel(
+                          item.target_menu.meal_type
+                        )}) düzenle
+                      {:else}
+                        Menü #{item.menu_id} düzenle
+                      {/if}
+                    </a>
+                    <span class="u-color-muted u-mx-xs">&middot;</span>
+                    <a href="/menu/{item.menu_id}" target="_blank" class="u-link u-color-muted">
+                      Canlı menü
+                    </a>
+                  {:else}
+                    Bilinmiyor
+                  {/if}
+                {:else if item.type === 'bot'}
+                  {#if item.menu_id}
+                    <a href={buildTabelaUrl(item, 'bot')} class="u-link u-color-primary">
+                      {#if item.target_menu?.city_name}
+                        {item.target_menu.city_name} - {item.target_menu.serve_date} ({mealTypeLabel(
+                          item.target_menu.meal_type
+                        )}) bot yorumunu düzenle
+                      {:else}
+                        Bot yorumu (Menü #{item.menu_id}) düzenle
+                      {/if}
+                    </a>
+                    <span class="u-color-muted u-mx-xs">&middot;</span>
+                    <a href="/menu/{item.menu_id}" target="_blank" class="u-link u-color-muted">
+                      Canlı menü
+                    </a>
+                  {:else}
+                    Bilinmiyor
+                  {/if}
+                {:else}
+                  Bilinmiyor
+                {/if}
               </div>
               <div class="u-mb-xs">
                 <strong>Sebep:</strong> <span class="u-color-text">{item.reason}</span>
@@ -412,3 +519,54 @@
     {/if}
   {/if}
 </div>
+
+{#if replyTarget}
+  <Modal
+    options={{ title: `${replyTarget.email} Yanıtla`, iconHtml: icon('send', 20) }}
+    onClose={() => (replyTarget = null)}
+  >
+    {#snippet children()}
+      <div class="u-mb-md">
+        <p class="u-text-xs u-color-muted u-mb-sm">
+          Konu: <strong>{replyTarget.subject}</strong>
+        </p>
+        <div class="u-mb-sm u-flex u-gap-xs u-flex-wrap">
+          {#each REPLY_TEMPLATES as tpl}
+            <button
+              type="button"
+              class="btn btn--secondary btn--sm btn--squish"
+              onclick={() => (replyText = tpl.text)}
+            >
+              {tpl.label}
+            </button>
+          {/each}
+        </div>
+        <label for="reply-text-input" class="label u-text-xs">E-posta Yanıtı</label>
+        <textarea
+          id="reply-text-input"
+          class="input u-width-full"
+          rows="5"
+          placeholder="Kullanıcıya iletilecek e-posta metnini yazınız..."
+          bind:value={replyText}></textarea>
+      </div>
+    {/snippet}
+    {#snippet footer()}
+      <button
+        type="button"
+        class="btn btn--secondary"
+        disabled={isSendingReply}
+        onclick={() => (replyTarget = null)}
+      >
+        Vazgeç
+      </button>
+      <button
+        type="button"
+        class="btn btn--primary"
+        disabled={isSendingReply}
+        onclick={submitContactReply}
+      >
+        {isSendingReply ? 'Gönderiliyor...' : 'Gönder ve Çözüldü İşaretle'}
+      </button>
+    {/snippet}
+  </Modal>
+{/if}

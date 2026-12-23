@@ -142,11 +142,11 @@
                     {/if}
                     {#if dish.is_vegan}
                       <div class="meal-card__diet-icon" data-tooltip="Vegan">
-                        {@html icon('check', 18)}
+                        {@html icon('vegan', 18)}
                       </div>
                     {:else if dish.is_vegetarian}
                       <div class="meal-card__diet-icon" data-tooltip="Vejetaryen">
-                        {@html icon('check', 18)}
+                        {@html icon('vegetarian', 18)}
                       </div>
                     {/if}
                     {#if typeof dish.id === 'number'}

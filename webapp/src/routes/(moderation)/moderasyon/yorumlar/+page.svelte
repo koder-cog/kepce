@@ -1,5 +1,6 @@
 <script>
   import { onMount } from 'svelte';
+  import { page } from '$app/state';
   import { api } from '#lib/api/index.js';
   import EmptyState from '#lib/components/ui/EmptyState.svelte';
   import Loader from '#lib/components/ui/Loader.svelte';
@@ -49,7 +50,9 @@
   }
 
   onMount(() => {
-    fetchComments();
+    const initialSearch = (page.url.searchParams.get('ara') || '').trim();
+    if (initialSearch) searchQuery = initialSearch;
+    fetchComments(initialSearch);
   });
 
   $effect(() => {
@@ -119,6 +122,7 @@
     const map = {
       positive: 'olumlu',
       negative: 'olumsuz',
+      neutral: 'nötr',
       warning: 'uyarı'
     };
     return map[sentiment] || sentiment;
@@ -164,7 +168,16 @@
         <article class="comment-card" data-id={comment.id}>
           <header class="comment-card__header-group">
             <div class="comment-card__meta">
-              <strong class="u-text-base u-color-text">{comment.user?.username || 'Anonim'}</strong>
+              {#if comment.user?.username}
+                <a
+                  href="/biri/{encodeURIComponent(comment.user.username)}"
+                  class="u-text-base u-color-text u-font-bold u-link"
+                >
+                  {comment.user.username}
+                </a>
+              {:else}
+                <strong class="u-text-base u-color-text">Anonim</strong>
+              {/if}
               <span class="u-color-muted u-text-sm">·</span>
               <span class="comment-card__date u-text-sm u-color-muted"
                 >{new Date(comment.created_at).toLocaleString('tr-TR')}</span
@@ -174,9 +187,19 @@
               >
             </div>
             <div class="comment-card__meta">
-              <span class="comment-card__id c-link--subtle u-text-sm"
-                >#{comment.id.toString().substring(0, 8)}</span
-              >
+              {#if comment.menu_id}
+                <a
+                  href="/menu/{comment.menu_id}/{comment.id}"
+                  class="comment-card__id c-link--subtle u-text-sm u-link"
+                  title="Yorumu menü sayfasında gör"
+                >
+                  #{comment.id.toString().substring(0, 8)}
+                </a>
+              {:else}
+                <span class="comment-card__id c-link--subtle u-text-sm"
+                  >#{comment.id.toString().substring(0, 8)}</span
+                >
+              {/if}
               <span class="u-color-muted u-text-sm">·</span>
               <span class="u-text-sm u-color-muted"
                 >{translateStatus(comment.status, comment.is_deleted)}</span
@@ -193,11 +216,7 @@
           </div>
 
           <footer class="comment-card__actions">
-            {#if comment.is_deleted}
-              <button class="btn btn--sm btn--secondary" onclick={() => approveComment(comment.id)}
-                >Yayına koy</button
-              >
-            {:else}
+            {#if !comment.is_deleted}
               <button class="btn btn--sm btn--secondary" onclick={() => rejectComment(comment.id)}
                 >Yayından kaldır</button
               >

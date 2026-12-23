@@ -1,18 +1,22 @@
 use axum::{
     Json, Router,
-    extract::{Path, State},
+    extract::{Path, Query, State},
     routing::{get, post},
 };
+use std::collections::{HashMap, HashSet};
 use uuid::Uuid;
 
 use crate::{
     core::error::AppError,
     core::extractors::auth::{AdminUser, OptionalUser},
     core::extractors::validated::ValidatedJson,
+    modules::moderation::menu_ops::meal_type_str,
 };
 use sea_orm::{ActiveModelTrait, ColumnTrait, EntityTrait, QueryFilter, QueryOrder, Set};
 use serde::Deserialize;
-use shared::entities::{prelude::*, reports, sea_orm_active_enums::ReportStatusEnum};
+use shared::entities::{
+    cities, comments, menus, prelude::*, reports, sea_orm_active_enums::ReportStatusEnum, users,
+};
 use validator::Validate;
 
 pub fn router() -> Router<crate::core::config::AppState> {
@@ -134,23 +138,147 @@ async fn submit_report(
     ))
 }
 
+#[derive(Deserialize)]
+pub struct GetReportsQuery {
+    pub status: Option<String>,
+}
+
 async fn get_reports(
     State(state): State<crate::core::config::AppState>,
     _admin: AdminUser,
+    Query(query): Query<GetReportsQuery>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let reports_list = Reports::find()
+    let mut select = Reports::find().order_by_desc(reports::Column::CreatedAt);
+    if let Some(status) = query.status.as_deref().map(str::trim)
+        && !status.is_empty()
+    {
+        let status_enum = match status {
+            "pending" => ReportStatusEnum::Pending,
+            "resolved" => ReportStatusEnum::Resolved,
+            "dismissed" => ReportStatusEnum::Dismissed,
+            _ => return Err(AppError::BadRequest("Geçersiz durum değeri.".into())),
+        };
+        select = select.filter(reports::Column::Status.eq(status_enum));
+    }
+
+    let reports_list = select
         .all(&state.db)
         .await
         .map_err(|e| AppError::Internal(e.to_string()))?;
 
-    let mut result = Vec::new();
+    let comment_ids: Vec<Uuid> = reports_list
+        .iter()
+        .filter_map(|r| r.reported_comment_id)
+        .collect::<HashSet<_>>()
+        .into_iter()
+        .collect();
+    let comment_map: HashMap<Uuid, comments::Model> = if comment_ids.is_empty() {
+        HashMap::new()
+    } else {
+        Comments::find()
+            .filter(comments::Column::Id.is_in(comment_ids))
+            .all(&state.db)
+            .await
+            .map_err(|e| AppError::Internal(e.to_string()))?
+            .into_iter()
+            .map(|c| (c.id, c))
+            .collect()
+    };
+
+    let mut menu_ids_set: HashSet<i32> = reports_list.iter().filter_map(|r| r.menu_id).collect();
+    for c in comment_map.values() {
+        menu_ids_set.insert(c.menu_id);
+    }
+    let menu_ids: Vec<i32> = menu_ids_set.into_iter().collect();
+    let menu_map: HashMap<i32, (menus::Model, Option<cities::Model>)> = if menu_ids.is_empty() {
+        HashMap::new()
+    } else {
+        Menus::find()
+            .filter(menus::Column::Id.is_in(menu_ids))
+            .find_also_related(cities::Entity)
+            .all(&state.db)
+            .await
+            .map_err(|e| AppError::Internal(e.to_string()))?
+            .into_iter()
+            .map(|(m, c)| (m.id, (m, c)))
+            .collect()
+    };
+
+    let mut user_ids_set: HashSet<Uuid> = HashSet::new();
+    for r in &reports_list {
+        if let Some(uid) = r.reporter_id {
+            user_ids_set.insert(uid);
+        }
+        if let Some(uid) = r.reported_user_id {
+            user_ids_set.insert(uid);
+        }
+    }
+    for c in comment_map.values() {
+        if let Some(uid) = c.user_id {
+            user_ids_set.insert(uid);
+        }
+    }
+    let user_ids: Vec<Uuid> = user_ids_set.into_iter().collect();
+    let user_map: HashMap<Uuid, String> = if user_ids.is_empty() {
+        HashMap::new()
+    } else {
+        Users::find()
+            .filter(users::Column::Id.is_in(user_ids))
+            .all(&state.db)
+            .await
+            .map_err(|e| AppError::Internal(e.to_string()))?
+            .into_iter()
+            .map(|u| (u.id, u.nickname))
+            .collect()
+    };
+
+    let mut result = Vec::with_capacity(reports_list.len());
     for r in reports_list {
+        let reporter_username = r.reporter_id.and_then(|uid| user_map.get(&uid).cloned());
+        let target_user = r.reported_user_id.map(|uid| {
+            serde_json::json!({
+                "id": uid,
+                "username": user_map.get(&uid).cloned()
+            })
+        });
+        let target_comment = r.reported_comment_id.and_then(|cid| {
+            comment_map.get(&cid).map(|c| {
+                serde_json::json!({
+                    "id": c.id,
+                    "menu_id": c.menu_id,
+                    "content": c.content,
+                    "is_deleted": c.is_deleted,
+                    "author_username": c.user_id.and_then(|uid| user_map.get(&uid).cloned())
+                })
+            })
+        });
+        let resolved_menu_id = r.menu_id.or_else(|| {
+            r.reported_comment_id
+                .and_then(|cid| comment_map.get(&cid).map(|c| c.menu_id))
+        });
+        let target_menu = resolved_menu_id.and_then(|mid| {
+            menu_map.get(&mid).map(|(m, city_opt)| {
+                serde_json::json!({
+                    "id": m.id,
+                    "city_slug": city_opt.as_ref().map(|c| c.slug.clone()),
+                    "city_name": city_opt.as_ref().map(|c| c.name.clone()),
+                    "serve_date": m.serve_date.to_string(),
+                    "meal_type": meal_type_str(&m.meal_type),
+                    "bot_commentary": m.bot_commentary
+                })
+            })
+        });
+
         result.push(serde_json::json!({
             "id": r.id,
             "reporter_id": r.reporter_id,
+            "reporter_username": reporter_username,
             "reported_comment_id": r.reported_comment_id,
             "reported_user_id": r.reported_user_id,
             "menu_id": r.menu_id,
+            "target_menu": target_menu,
+            "target_comment": target_comment,
+            "target_user": target_user,
             "type": r.r#type,
             "reason": r.reason,
             "description": r.description,
@@ -185,7 +313,16 @@ async fn update_report_status(
         "dismissed" => ReportStatusEnum::Dismissed,
         _ => return Err(AppError::BadRequest("Invalid status".to_string())),
     };
+    let is_closed = matches!(
+        new_status,
+        ReportStatusEnum::Resolved | ReportStatusEnum::Dismissed
+    );
     report.status = Set(new_status);
+    report.resolved_at = Set(if is_closed {
+        Some(chrono::Utc::now().into())
+    } else {
+        None
+    });
     report
         .update(&state.db)
         .await

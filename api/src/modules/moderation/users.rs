@@ -6,8 +6,9 @@ use crate::core::extractors::auth::AdminUser;
 use crate::core::extractors::validated::ValidatedJson;
 use crate::modules::community::notification_service::NotificationService;
 use crate::modules::moderation::dto::moderation::{
-    UpdateUserDto, UpdateUserStatusDto, UserModerationResponseDto, WarnUserDto,
+    UpdateUserDto, UserModerationResponseDto, WarnUserDto,
 };
+use crate::modules::platform::dto::pagination::PaginatedResponse;
 use axum::{
     Json, Router,
     extract::{Path, Query, State},
@@ -25,7 +26,6 @@ pub fn router() -> Router<crate::core::config::AppState> {
     Router::new()
         .route("/users", get(get_users))
         .route("/users/:user_id", put(update_user))
-        .route("/users/:user_id/status", put(update_user_status))
         .route("/users/:user_id/ban", post(ban_user))
         .route("/users/:user_id/warn", post(warn_user))
 }
@@ -41,8 +41,8 @@ async fn get_users(
     State(db): State<DatabaseConnection>,
     _admin: AdminUser,
     Query(query): Query<GetUsersQuery>,
-) -> Result<Json<Vec<UserModerationResponseDto>>, AppError> {
-    let limit = query.limit.unwrap_or(100).clamp(1, 500);
+) -> Result<Json<PaginatedResponse<UserModerationResponseDto>>, AppError> {
+    let limit = query.limit.unwrap_or(20).clamp(1, 200);
     let page = query.page.unwrap_or(1).max(1);
     let offset = (page - 1) * limit;
 
@@ -60,6 +60,12 @@ async fn get_users(
         }
     }
 
+    let total_items = select
+        .clone()
+        .count(&db)
+        .await
+        .map_err(ModerationError::DatabaseError)?;
+
     let users_list = select
         .limit(limit)
         .offset(offset)
@@ -67,7 +73,7 @@ async fn get_users(
         .await
         .map_err(ModerationError::DatabaseError)?;
 
-    let result = users_list
+    let items = users_list
         .into_iter()
         .map(|u| {
             let is_admin = u.role == UserRoleEnum::Admin;
@@ -98,17 +104,14 @@ async fn get_users(
         })
         .collect();
 
-    Ok(Json(result))
-}
+    let total_pages = ((total_items as f64) / (limit as f64)).ceil().max(1.0) as u64;
 
-async fn update_user_status(
-    State(db): State<DatabaseConnection>,
-    _admin: AdminUser,
-    Path(user_id): Path<Uuid>,
-    ValidatedJson(payload): ValidatedJson<UpdateUserStatusDto>,
-) -> Result<Json<()>, AppError> {
-    update_user_status_op(&db, user_id, &payload.status).await?;
-    Ok(Json(()))
+    Ok(Json(PaginatedResponse {
+        items,
+        total_items,
+        total_pages,
+        current_page: page,
+    }))
 }
 
 async fn update_user(

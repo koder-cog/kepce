@@ -318,3 +318,7 @@
     }
   }
 }
+
+.admin-table-row--highlight {
+  background-color: color-mix(in srgb, var(--color-accent-primary) 12%, transparent);
+}

@@ -53,6 +53,14 @@
     }
   }
 
+  function isImageFile(name) {
+    return /\.(jpe?g|png|webp|gif)$/i.test(String(name || ''));
+  }
+
+  function submissionFileUrl(subId, fileName) {
+    return `/api/v1/moderation/submissions/${subId}/file?name=${encodeURIComponent(fileName)}`;
+  }
+
   async function handleBanUser(userId, username) {
     if (!confirm(`${username} adlı kullanıcıyı yasaklamak istediğinizden emin misiniz?`)) {
       return;
@@ -128,19 +136,30 @@
               {#if sub.files && sub.files.length > 0}
                 <div class="u-flex u-flex-wrap u-gap-2xs u-mb-2xs">
                   {#each sub.files as file}
-                    <button
-                      type="button"
-                      class="btn btn--2xs btn--secondary btn--squish"
-                      onclick={() =>
-                        (lightboxState = {
-                          isOpen: true,
-                          src: `/api/v1/moderation/submissions/${sub.id}/file?name=${encodeURIComponent(file)}`,
-                          title: `${sub.city_slug} (${sub.month}/${sub.year})`,
-                          subtitle: file
-                        })}
-                    >
-                      {file}
-                    </button>
+                    {#if isImageFile(file)}
+                      <button
+                        type="button"
+                        class="btn btn--2xs btn--secondary btn--squish"
+                        onclick={() =>
+                          (lightboxState = {
+                            isOpen: true,
+                            src: submissionFileUrl(sub.id, file),
+                            title: `${sub.city_slug} (${sub.month}/${sub.year})`,
+                            subtitle: file
+                          })}
+                      >
+                        {file}
+                      </button>
+                    {:else}
+                      <a
+                        href={submissionFileUrl(sub.id, file)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="btn btn--2xs btn--secondary btn--squish"
+                      >
+                        {file}
+                      </a>
+                    {/if}
                   {/each}
                 </div>
               {/if}

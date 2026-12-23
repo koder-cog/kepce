@@ -249,6 +249,7 @@ pub async fn build_kitchen_coverage(
             (SELECT COUNT(*) FROM menu_dishes md WHERE md.menu_id = m.id)::int AS dish_count
         FROM cities c
         LEFT JOIN menus m ON m.city_id = c.id
+            AND m.status != 'rejected'
             AND EXTRACT(YEAR FROM m.serve_date) = $1
             AND EXTRACT(MONTH FROM m.serve_date) = $2
         ORDER BY c.id ASC, m.serve_date ASC;

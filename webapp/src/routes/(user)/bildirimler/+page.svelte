@@ -289,7 +289,7 @@
       {
         id: 'unread',
         label: 'Okunmayanlar',
-        icon: icon('eyeSlash', 18),
+        icon: icon('mailUnread', 18),
         badge: unreadCount > 0 ? (unreadCount > 99 ? '99+' : unreadCount) : undefined
       },
       {

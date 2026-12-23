@@ -34,7 +34,7 @@
     }
     return {
       css: 'archive-row__votes--disclaimer',
-      icon: 'votedNone',
+      icon: 'votedEqual',
       text: 'İnsanlar ikiye bölündü'
     };
   });

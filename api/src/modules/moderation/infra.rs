@@ -32,6 +32,8 @@ async fn get_tags(
     _admin: AdminUser,
 ) -> Result<Json<Vec<TagResponseDto>>, AppError> {
     let tags_list = Tags::find()
+        .order_by_asc(tags::Column::SortOrder)
+        .order_by_asc(tags::Column::Id)
         .all(&db)
         .await
         .map_err(ModerationError::DatabaseError)?;
@@ -43,6 +45,7 @@ async fn get_tags(
                 id: t.id,
                 name: t.name,
                 category: t.category,
+                sort_order: t.sort_order,
             })
             .collect(),
     ))
@@ -165,6 +168,8 @@ async fn update_incident(
     incident.status = Set(payload.status.clone());
     if payload.status == "resolved" {
         incident.resolved_at = Set(Some(chrono::Utc::now().into()));
+    } else {
+        incident.resolved_at = Set(None);
     }
 
     incident

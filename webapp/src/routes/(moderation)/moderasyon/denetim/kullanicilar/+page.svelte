@@ -23,6 +23,8 @@
   let limit = 20;
   let urlPage = $derived(parseInt(page.url.searchParams.get('sayfa') || '1', 10) || 1);
   let currentPage = $state(1);
+  let totalItems = $state(0);
+  let totalPages = $state(1);
 
   let sortedUsers = $derived(
     [...users].sort((a, b) => {
@@ -44,33 +46,32 @@
     })
   );
 
-  let totalItems = $derived(sortedUsers.length);
-  let totalPages = $derived(Math.ceil(totalItems / limit) || 1);
-
-  $effect(() => {
-    currentPage = Math.max(1, Math.min(urlPage, totalPages));
-  });
-
-  let paginatedUsers = $derived.by(() => {
-    const start = (currentPage - 1) * limit;
-    return sortedUsers.slice(start, start + limit);
-  });
-
   function handlePageChange(newPage) {
     navigateToPage(newPage, (p) => {
       currentPage = p;
+      fetchUsers(searchQuery.trim(), p);
     });
   }
 
-  async function fetchUsers(query = '') {
+  async function fetchUsers(query = '', pageNum = currentPage) {
     isLoading = true;
     errorMsg = null;
     users = [];
     const token = ++currentLoadToken;
     try {
-      const data = await api.getUsers(query);
+      const data = await api.getUsers(query, pageNum, limit);
       if (token !== currentLoadToken) return;
-      users = data;
+      if (Array.isArray(data)) {
+        users = data;
+        totalItems = data.length;
+        totalPages = 1;
+        currentPage = 1;
+      } else {
+        users = data?.items || [];
+        totalItems = data?.total_items ?? users.length;
+        totalPages = data?.total_pages ?? 1;
+        currentPage = data?.current_page ?? pageNum;
+      }
     } catch (err) {
       if (token !== currentLoadToken) return;
       errorMsg = err.message || 'Kullanıcılar yüklenirken bir hata oluştu.';
@@ -82,7 +83,10 @@
   }
 
   onMount(() => {
-    fetchUsers();
+    const initialSearch = (page.url.searchParams.get('ara') || '').trim();
+    if (initialSearch) searchQuery = initialSearch;
+    currentPage = Math.max(1, urlPage);
+    fetchUsers(initialSearch, currentPage);
   });
 
   $effect(() => {
@@ -95,7 +99,8 @@
     searchQuery = e.target.value;
     clearTimeout(searchTimeout);
     searchTimeout = setTimeout(() => {
-      fetchUsers(searchQuery.trim());
+      currentPage = 1;
+      fetchUsers(searchQuery.trim(), 1);
     }, 300);
   }
 
@@ -215,7 +220,7 @@
     <EmptyState statusCode={500} desc={errorMsg} />
   {:else if users.length === 0}
     <EmptyState
-      iconName={'human'}
+      iconName={'user'}
       title={'Kullanıcı Bulunamadı'}
       desc={'Arama kriterlerine uygun kimse yok.'}
     />
@@ -253,7 +258,7 @@
           </tr>
         </thead>
         <tbody>
-          {#each paginatedUsers as user (user.id)}
+          {#each sortedUsers as user (user.id)}
             <tr class={user.is_banned ? 'u-opacity-50' : ''}>
               <td>
                 <div class="u-flex u-items-center u-gap-sm">
@@ -264,10 +269,15 @@
                     ></div>
                   {:else}
                     <div class="user-avatar-mini">
-                      {@html icon('human', 14)}
+                      {@html icon('user', 14)}
                     </div>
                   {/if}
-                  <strong>{user.username}</strong>
+                  <a
+                    href="/biri/{encodeURIComponent(user.username)}"
+                    class="u-font-bold u-color-text u-link"
+                  >
+                    {user.username}
+                  </a>
                 </div>
               </td>
               <td>
@@ -302,7 +312,7 @@
                     title={user.is_admin ? 'Adminliği Al' : 'Admin Yap'}
                     onclick={() => toggleAdmin(user)}
                   >
-                    {@html icon('user', 14)}
+                    {@html icon('shield', 14)}
                   </button>
                   <button
                     class="btn-icon ban-user"

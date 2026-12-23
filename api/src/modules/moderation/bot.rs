@@ -6,11 +6,10 @@ use crate::core::config::Config;
 use crate::core::error::AppError;
 use crate::core::extractors::auth::AdminUser;
 use crate::core::extractors::validated::ValidatedJson;
-use crate::modules::ingestion::bot_service::{BotError, BotService};
+use crate::modules::ingestion::bot_service::BotService;
 use crate::modules::moderation::dto::moderation::{
-    BotExportMonthlyQuery, BotExportMonthlyResponseDto, BotGenerateRequestDto,
-    BotGenerateResponseDto, InjectBotCommentEntryDto, InjectBotCommentsDto,
-    InjectBotCommentsResponseDto,
+    BotExportMonthlyQuery, BotExportMonthlyResponseDto, InjectBotCommentEntryDto,
+    InjectBotCommentsDto, InjectBotCommentsResponseDto,
 };
 use axum::{
     Json, Router,
@@ -28,53 +27,8 @@ use std::sync::Arc;
 
 pub fn router() -> Router<crate::core::config::AppState> {
     Router::new()
-        .route("/bot/generate", post(generate_bot_comment))
         .route("/bot/export-monthly", get(export_monthly_menu_for_bot))
         .route("/bot/inject", post(inject_bot_comments))
-}
-
-impl From<BotError> for AppError {
-    fn from(err: BotError) -> Self {
-        match err {
-            BotError::NetworkError(e) => {
-                tracing::error!("Bot ağ hatası: {}", e);
-                AppError::Internal("AI yorum üretilemedi".to_string())
-            }
-            BotError::ApiError(e) => {
-                tracing::error!("Bot API hatası: {}", e);
-                AppError::Internal("AI yorum üretilemedi".to_string())
-            }
-        }
-    }
-}
-
-async fn generate_bot_comment(
-    State(config): State<Arc<Config>>,
-    _admin: AdminUser,
-    ValidatedJson(payload): ValidatedJson<BotGenerateRequestDto>,
-) -> Result<Json<BotGenerateResponseDto>, AppError> {
-    let api_key = config
-        .gemini_api_key
-        .as_deref()
-        .ok_or_else(|| AppError::Internal("AI servisi yapılandırılmamış".to_string()))?;
-
-    let client = reqwest::Client::new();
-    let context = format!(
-        "Yemek: {}\nSentiment: {}",
-        payload.dish_name, payload.sentiment
-    );
-    let generated = BotService::generate_ai_comment(
-        &client,
-        api_key,
-        &config.gemini_model,
-        &config.bot_directive,
-        &context,
-    )
-    .await?;
-
-    Ok(Json(BotGenerateResponseDto {
-        generated_comment: generated,
-    }))
 }
 
 async fn export_monthly_menu_for_bot(

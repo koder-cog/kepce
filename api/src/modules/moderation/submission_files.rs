@@ -22,7 +22,7 @@ fn validate_segment(seg: &str) -> Result<(), ModerationError> {
     Ok(())
 }
 
-/// Gönderime ait mevcut dosyaların bulunduğu dizini (karantina veya reddedilen) çözer.
+/// Gönderime ait mevcut dosyaların bulunduğu dizini (karantina, reddedilen veya onaylanan) çözer.
 pub fn resolve_submission_source_dir(
     sub: &menu_submissions::Model,
     quarantine_base: &str,
@@ -52,6 +52,30 @@ pub fn resolve_submission_source_dir(
     }
 
     Ok(None)
+}
+
+fn approved_submission_dir(
+    sub: &menu_submissions::Model,
+    ingest_base: &str,
+) -> Result<Option<PathBuf>, ModerationError> {
+    if sub.status != "approved" {
+        return Ok(None);
+    }
+    validate_segment(&sub.city_slug)?;
+    let folder = if sub.user_id.is_some() {
+        "kullanici"
+    } else {
+        "anonim"
+    };
+    let dir = PathBuf::from(ingest_base)
+        .join(folder)
+        .join("bekleyen")
+        .join(&sub.city_slug);
+    if dir.exists() {
+        Ok(Some(dir))
+    } else {
+        Ok(None)
+    }
 }
 
 /// Gönderim kaydı için diskte veya not metninde bulunan dosya adlarını toplar.
@@ -96,8 +120,12 @@ pub fn resolve_preview_file(
     quarantine_base: &str,
     ingest_base: &str,
 ) -> Result<(PathBuf, &'static str), ModerationError> {
-    let dir = resolve_submission_source_dir(sub, quarantine_base, ingest_base)?
-        .ok_or(ModerationError::SubmissionNotFound)?;
+    let dir = match resolve_submission_source_dir(sub, quarantine_base, ingest_base)? {
+        Some(d) => d,
+        None => {
+            approved_submission_dir(sub, ingest_base)?.ok_or(ModerationError::SubmissionNotFound)?
+        }
+    };
     let canon_dir = dir
         .canonicalize()
         .map_err(|_| ModerationError::SubmissionNotFound)?;

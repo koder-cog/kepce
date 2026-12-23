@@ -143,7 +143,7 @@
                           onclick={() => handleTagModal(tag)}>Düzenle</button
                         >
                         <button
-                          class="btn btn--xs btn--primary delete-tag"
+                          class="btn btn--xs btn--danger delete-tag"
                           onclick={() => handleDeleteTag(tag.id)}>Sil</button
                         >
                       </div>

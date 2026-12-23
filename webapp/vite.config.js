@@ -15,7 +15,9 @@ function kepceIconChecker() {
         const inlineSvgRegex = /([a-zA-Z0-9_-]+)\s*:\s*['"`]<svg/g;
         let match;
         while ((match = inlineSvgRegex.exec(content)) !== null) {
-          console.warn(`\n[Kepçe Uyarı] Gömülü (inline) SVG bulundu: "${match[1]}". Lütfen bu ikonu gerçek bir .svg dosyasına ayırın!`);
+          console.warn(
+            `\n[Kepçe Uyarı] Gömülü (inline) SVG bulundu: "${match[1]}". Lütfen bu ikonu gerçek bir .svg dosyasına ayırın!`
+          );
         }
       }
     }
@@ -44,20 +46,9 @@ export default defineConfig({
           'object-src': ['none'],
           'font-src': ['self', 'data:'],
           'img-src': ['self', 'data:', 'blob:', 'https:'],
-          'script-src': [
-            'self',
-            'strict-dynamic',
-            'https://static.cloudflareinsights.com',
-            'https://analitik.kepce.org'
-          ],
+          'script-src': ['self', 'strict-dynamic', 'https://analitik.kepce.org'],
           'style-src': ['self', 'unsafe-inline'],
-          'connect-src': [
-            'self',
-            'ws:',
-            'wss:',
-            'https://cloudflareinsights.com',
-            'https://analitik.kepce.org'
-          ],
+          'connect-src': ['self', 'ws:', 'wss:', 'https://analitik.kepce.org'],
           'frame-ancestors': ['none']
         }
       },
@@ -72,26 +63,26 @@ export default defineConfig({
     proxy: {
       '/api/v1': {
         target: 'http://localhost:8000',
-        changeOrigin: true,
+        changeOrigin: true
       },
       '/static': {
         target: 'http://localhost:8000',
-        changeOrigin: true,
-      },
-    },
+        changeOrigin: true
+      }
+    }
   },
-  
+
   preview: {
     port: 4173,
     proxy: {
       '/api/v1': {
         target: 'http://localhost:8000',
-        changeOrigin: true,
+        changeOrigin: true
       },
       '/static': {
         target: 'http://localhost:8000',
-        changeOrigin: true,
-      },
-    },
-  },
+        changeOrigin: true
+      }
+    }
+  }
 });

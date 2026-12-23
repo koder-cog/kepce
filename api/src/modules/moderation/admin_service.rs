@@ -121,17 +121,25 @@ pub async fn update_dish(
     id: i32,
     dto: UpdateDishDto,
 ) -> Result<dishes::Model, anyhow::Error> {
-    let mut dish: dishes::ActiveModel = dishes::Entity::find_by_id(id)
-        .one(db)
+    let txn = db.begin().await?;
+    let existing = dishes::Entity::find_by_id(id)
+        .one(&txn)
         .await?
-        .ok_or_else(|| anyhow::anyhow!("Yemek bulunamadı"))?
-        .into();
+        .ok_or_else(|| anyhow::anyhow!("Yemek bulunamadı"))?;
+    let old_name = existing.name.clone();
+    let mut dish: dishes::ActiveModel = existing.into();
 
+    let mut renamed = false;
     if let Some(name) = dto.name {
-        dish.name = Set(name);
+        let trimmed = name.trim().to_string();
+        if !trimmed.is_empty() && trimmed != old_name {
+            dish.name = Set(trimmed);
+            renamed = true;
+        }
     }
     if let Some(category) = dto.category {
-        dish.category = Set(Some(category));
+        let trimmed = category.trim();
+        dish.category = Set((!trimmed.is_empty()).then(|| trimmed.to_string()));
     }
     if let Some(is_celiac) = dto.is_celiac {
         dish.is_celiac = Set(is_celiac);
@@ -142,11 +150,30 @@ pub async fn update_dish(
     if let Some(is_vegetarian) = dto.is_vegetarian {
         dish.is_vegetarian = Set(is_vegetarian);
     }
-    if let Some(cal) = dto.estimated_calories {
-        dish.estimated_calories = Set(Some(cal));
+    if let Some(cal_opt) = dto.estimated_calories {
+        dish.estimated_calories = Set(cal_opt);
     }
 
-    Ok(dish.update(db).await?)
+    let updated = dish.update(&txn).await?;
+
+    if renamed {
+        let alias_exists = dish_aliases::Entity::find()
+            .filter(dish_aliases::Column::Name.eq(&old_name))
+            .one(&txn)
+            .await?
+            .is_some();
+        if !alias_exists {
+            let new_alias = dish_aliases::ActiveModel {
+                name: Set(old_name),
+                dish_id: Set(Some(updated.id)),
+                ..Default::default()
+            };
+            let _ = new_alias.insert(&txn).await;
+        }
+    }
+
+    txn.commit().await?;
+    Ok(updated)
 }
 
 pub async fn delete_dish(db: &DatabaseConnection, id: i32) -> Result<(), anyhow::Error> {
@@ -182,14 +209,33 @@ pub async fn merge_dishes(
 }
 
 pub async fn detach_dish(db: &DatabaseConnection, dto: DetachDishDto) -> Result<(), anyhow::Error> {
-    let mut alias: dish_aliases::ActiveModel = dish_aliases::Entity::find_by_id(dto.alias_id)
-        .one(db)
+    let txn = db.begin().await?;
+    let existing_alias = dish_aliases::Entity::find_by_id(dto.alias_id)
+        .one(&txn)
         .await?
-        .ok_or_else(|| anyhow::anyhow!("Alias bulunamadı"))?
-        .into();
+        .ok_or_else(|| anyhow::anyhow!("Alias bulunamadı"))?;
 
-    alias.dish_id = Set(None);
-    alias.update(db).await?;
+    let target_dish_id = match dishes::Entity::find()
+        .filter(dishes::Column::Name.eq(&existing_alias.name))
+        .one(&txn)
+        .await?
+    {
+        Some(d) => d.id,
+        None => {
+            let new_dish = dishes::ActiveModel {
+                name: Set(existing_alias.name.clone()),
+                ..Default::default()
+            }
+            .insert(&txn)
+            .await?;
+            new_dish.id
+        }
+    };
+
+    let mut alias: dish_aliases::ActiveModel = existing_alias.into();
+    alias.dish_id = Set(Some(target_dish_id));
+    alias.update(&txn).await?;
+    txn.commit().await?;
     Ok(())
 }
 

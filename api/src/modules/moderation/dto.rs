@@ -1,6 +1,14 @@
 pub mod admin {
-    use serde::{Deserialize, Serialize};
+    use serde::{Deserialize, Deserializer, Serialize};
     use validator::Validate;
+
+    fn deserialize_double_option<'de, T, D>(deserializer: D) -> Result<Option<Option<T>>, D::Error>
+    where
+        T: Deserialize<'de>,
+        D: Deserializer<'de>,
+    {
+        Deserialize::deserialize(deserializer).map(Some)
+    }
 
     #[derive(Deserialize, Validate)]
     pub struct UpdateDishDto {
@@ -10,7 +18,8 @@ pub mod admin {
         pub is_celiac: Option<bool>,
         pub is_vegan: Option<bool>,
         pub is_vegetarian: Option<bool>,
-        pub estimated_calories: Option<i32>,
+        #[serde(default, deserialize_with = "deserialize_double_option")]
+        pub estimated_calories: Option<Option<i32>>,
     }
 
     #[derive(Deserialize, Validate)]
@@ -92,42 +101,13 @@ pub mod moderation {
     }
 
     #[derive(Debug, Deserialize, Validate)]
-    pub struct ReportCommentRequestDto {
-        #[validate(length(
-            min = 1,
-            max = 500,
-            message = "Şikayet nedeni 1 ile 500 karakter arasında olmalıdır"
-        ))]
-        pub reason: String,
-    }
-
-    #[derive(Debug, Deserialize, Validate)]
     pub struct BlockUserDto {
         pub blocked_user_id: Uuid,
     }
 
-    /// Moderasyon panelinden tetiklenen AI yorum üretme isteği
-    #[derive(Debug, Deserialize, Validate)]
-    pub struct BotGenerateRequestDto {
-        #[validate(length(
-            min = 1,
-            max = 200,
-            message = "Yemek adı 1 ile 200 karakter arasında olmalıdır"
-        ))]
-        pub dish_name: String,
-        #[validate(length(min = 1, max = 20, message = "Sentiment geçersiz"))]
-        pub sentiment: String,
-    }
-
-    /// Bot yanıtı
-    #[derive(Serialize)]
-    pub struct BotGenerateResponseDto {
-        pub generated_comment: String,
-    }
-
     #[derive(Debug, Deserialize, Validate)]
     pub struct UpdateMenuCommentaryDto {
-        #[validate(length(min = 1, max = 1000))]
+        #[validate(length(max = 2000))]
         pub content: String,
     }
 
@@ -174,23 +154,12 @@ pub mod moderation {
     }
 
     #[derive(Debug, Deserialize, Validate)]
-    pub struct UpdateUserStatusDto {
-        pub status: String,
-    }
-
-    #[derive(Debug, Deserialize, Validate)]
     pub struct CreateTagDto {
         #[validate(length(min = 1, max = 100))]
         pub name: String,
         #[validate(length(min = 1, max = 50))]
         pub category: String,
         pub sort_order: i32,
-    }
-
-    #[derive(Debug, Deserialize, Validate)]
-    pub struct ResolveReportDto {
-        #[validate(length(min = 1, max = 255))]
-        pub action_taken: String,
     }
 
     #[derive(Debug, Serialize)]
@@ -224,6 +193,7 @@ pub mod moderation {
     #[derive(Debug, Serialize)]
     pub struct VoteModerationResponseDto {
         pub id: Uuid,
+        pub menu_id: i32,
         pub comment: String,
         pub is_deleted: bool,
         pub user: Option<VoteModerationUserDto>,
@@ -231,20 +201,6 @@ pub mod moderation {
         pub reaction_summary: VoteModerationReactionSummaryDto,
         pub status: String,
         pub sentiment: String,
-    }
-
-    #[derive(Debug, Serialize)]
-    pub struct ReportModerationResponseDto {
-        pub id: String,
-        pub reason: Option<String>,
-        pub reported_comment_id: Option<Uuid>,
-        pub status: String,
-        pub comment: Option<String>,
-        pub author_id: Option<String>,
-        pub user_id: Option<String>,
-        pub created_at: Option<String>,
-        pub tags: Option<String>,
-        pub report_count: Option<i32>,
     }
 
     #[derive(Debug, Serialize)]
@@ -265,6 +221,7 @@ pub mod moderation {
         pub id: i32,
         pub name: String,
         pub category: String,
+        pub sort_order: i32,
     }
 
     #[derive(Debug, Deserialize, Validate)]

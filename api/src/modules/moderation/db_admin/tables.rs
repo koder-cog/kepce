@@ -294,6 +294,21 @@ pub async fn update_row(
     let clean_update_col = sanitize_ident(&payload.update_column)?;
     let pk_val_str = pk_value_to_string(&payload.pk_value)?;
 
+    let col_type_sql = "SELECT udt_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = $1 AND column_name = $2;";
+    let col_type_stmt = Statement::from_sql_and_values(
+        state.db.get_database_backend(),
+        col_type_sql,
+        vec![clean_table.clone().into(), clean_update_col.clone().into()],
+    );
+    let udt_name: String = state
+        .db
+        .query_one(col_type_stmt)
+        .await
+        .map_err(|e| AppError::Internal(e.to_string()))?
+        .and_then(|r| r.try_get::<String>("", "udt_name").ok())
+        .ok_or_else(|| AppError::NotFound("Sütun bulunamadı.".into()))?;
+    let clean_udt = sanitize_ident(&udt_name)?;
+
     let (update_sql, values) = if payload.new_value.is_null() {
         (
             format!(
@@ -310,7 +325,7 @@ pub async fn update_row(
         };
         (
             format!(
-                "UPDATE \"{clean_table}\" SET \"{clean_update_col}\" = $1 WHERE \"{clean_pk_col}\"::text = $2;"
+                "UPDATE \"{clean_table}\" SET \"{clean_update_col}\" = $1::\"{clean_udt}\" WHERE \"{clean_pk_col}\"::text = $2;"
             ),
             vec![val_str.into(), pk_val_str.into()],
         )

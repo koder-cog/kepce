@@ -1,12 +1,11 @@
-//! Yorum ve şikayet moderasyonu uç noktaları.
+//! Yorum moderasyonu uç noktaları.
 
 use super::error::ModerationError;
 use crate::core::error::AppError;
 use crate::core::extractors::auth::AdminUser;
 use crate::modules::community::reaction_service::ReactionService;
 use crate::modules::moderation::dto::moderation::{
-    ReportModerationResponseDto, VoteModerationReactionSummaryDto, VoteModerationResponseDto,
-    VoteModerationUserDto,
+    VoteModerationReactionSummaryDto, VoteModerationResponseDto, VoteModerationUserDto,
 };
 use crate::modules::platform::dto::pagination::{PaginatedResponse, PaginationQuery};
 use axum::{
@@ -28,18 +27,29 @@ use uuid::Uuid;
 pub fn router() -> Router<crate::core::config::AppState> {
     Router::new()
         .route("/votes/all", get(get_all_votes))
-        .route("/votes/complaints", get(get_complaints))
         .route("/votes/:vote_id/approve", post(approve_vote))
         .route("/votes/:vote_id/reject", post(reject_vote))
-        .route("/votes/:vote_id/reset", post(reset_vote))
         .route("/votes/:vote_id/purge", delete(purge_vote))
 }
 
+/// Axum `Query` (`serde_urlencoded`) `#[serde(flatten)]` altındaki sayısal alanları
+/// çözümleyemediği için sayfalama alanları burada düz tutulur.
 #[derive(Debug, serde::Deserialize)]
 pub struct VotesQuery {
-    #[serde(flatten)]
-    pub pagination: PaginationQuery,
+    pub page: Option<u64>,
+    pub limit: Option<u64>,
+    pub offset: Option<u64>,
     pub search: Option<String>,
+}
+
+impl VotesQuery {
+    fn pagination(&self) -> PaginationQuery {
+        PaginationQuery {
+            page: self.page,
+            limit: self.limit,
+            offset: self.offset,
+        }
+    }
 }
 
 async fn get_all_votes(
@@ -47,20 +57,42 @@ async fn get_all_votes(
     _admin: AdminUser,
     Query(query): Query<VotesQuery>,
 ) -> Result<Json<PaginatedResponse<VoteModerationResponseDto>>, AppError> {
-    let limit = query.pagination.limit_num();
-    let offset = query.pagination.offset();
+    let pagination = query.pagination();
+    let limit = pagination.limit_num();
+    let offset = pagination.offset();
 
     let mut base = Comments::find();
     if let Some(search) = &query.search {
         let term = search.trim().to_lowercase();
         if !term.is_empty() {
             let pattern = format!("%{term}%");
-            base = base.filter(
+            let matching_user_ids: Vec<Uuid> = Users::find()
+                .filter(
+                    sea_orm::sea_query::Expr::expr(sea_orm::sea_query::Func::lower(
+                        sea_orm::sea_query::Expr::col(users::Column::Nickname),
+                    ))
+                    .like(pattern.clone()),
+                )
+                .all(&db)
+                .await
+                .map_err(ModerationError::DatabaseError)?
+                .into_iter()
+                .map(|u| u.id)
+                .collect();
+
+            let mut cond = Condition::any().add(
                 sea_orm::sea_query::Expr::expr(sea_orm::sea_query::Func::lower(
                     sea_orm::sea_query::Expr::col(comments::Column::Content),
                 ))
                 .like(pattern),
             );
+            if !matching_user_ids.is_empty() {
+                cond = cond.add(comments::Column::UserId.is_in(matching_user_ids));
+            }
+            if let Ok(comment_uuid) = Uuid::parse_str(search.trim()) {
+                cond = cond.add(comments::Column::Id.eq(comment_uuid));
+            }
+            base = base.filter(cond);
         }
     }
 
@@ -123,6 +155,7 @@ async fn get_all_votes(
 
             VoteModerationResponseDto {
                 id: c.id,
+                menu_id: c.menu_id,
                 comment: c.content.unwrap_or_default(),
                 is_deleted: c.is_deleted,
                 user: user_dto,
@@ -143,96 +176,6 @@ async fn get_all_votes(
         total_pages,
         current_page,
     }))
-}
-
-async fn get_complaints(
-    State(db): State<DatabaseConnection>,
-    _admin: AdminUser,
-) -> Result<Json<Vec<ReportModerationResponseDto>>, AppError> {
-    let pending_reports = Reports::find()
-        .filter(reports::Column::Status.eq(ReportStatusEnum::Pending))
-        .filter(reports::Column::ReportedCommentId.is_not_null())
-        .order_by_desc(reports::Column::CreatedAt)
-        .all(&db)
-        .await
-        .map_err(ModerationError::DatabaseError)?;
-
-    let comment_ids: Vec<Uuid> = pending_reports
-        .iter()
-        .filter_map(|r| r.reported_comment_id)
-        .collect();
-    let comment_map: HashMap<Uuid, comments::Model> = if comment_ids.is_empty() {
-        HashMap::new()
-    } else {
-        Comments::find()
-            .filter(comments::Column::Id.is_in(comment_ids.clone()))
-            .all(&db)
-            .await
-            .map_err(ModerationError::DatabaseError)?
-            .into_iter()
-            .map(|c| (c.id, c))
-            .collect()
-    };
-
-    let mut report_counts: HashMap<Uuid, i32> = HashMap::new();
-    for cid in &comment_ids {
-        *report_counts.entry(*cid).or_insert(0) += 1;
-    }
-
-    let mut user_ids: Vec<Uuid> = pending_reports
-        .iter()
-        .filter_map(|r| r.reporter_id)
-        .collect();
-    user_ids.extend(comment_map.values().filter_map(|c| c.user_id));
-
-    let user_map: HashMap<Uuid, String> = if user_ids.is_empty() {
-        HashMap::new()
-    } else {
-        Users::find()
-            .filter(users::Column::Id.is_in(user_ids))
-            .all(&db)
-            .await
-            .map_err(ModerationError::DatabaseError)?
-            .into_iter()
-            .map(|u| (u.id, u.nickname))
-            .collect()
-    };
-
-    let result = pending_reports
-        .into_iter()
-        .filter_map(|r| {
-            let comment_id = r.reported_comment_id?;
-            let comment_opt = comment_map.get(&comment_id);
-            let comment_content = comment_opt.and_then(|c| c.content.clone());
-            let author_id = comment_opt.and_then(|c| c.user_id).map(|uid| {
-                user_map
-                    .get(&uid)
-                    .cloned()
-                    .unwrap_or_else(|| uid.to_string())
-            });
-            let reporter_id = r.reporter_id.map(|rid| {
-                user_map
-                    .get(&rid)
-                    .cloned()
-                    .unwrap_or_else(|| rid.to_string())
-            });
-
-            Some(ReportModerationResponseDto {
-                id: r.id.to_string(),
-                reason: r.reason.clone(),
-                reported_comment_id: Some(comment_id),
-                status: "pending".to_string(),
-                comment: comment_content,
-                author_id: author_id.or_else(|| Some("Anonim".to_string())),
-                user_id: reporter_id.or_else(|| Some("Kullanıcı".to_string())),
-                created_at: r.created_at.map(|dt| dt.to_rfc3339()),
-                tags: r.reason,
-                report_count: Some(*report_counts.get(&comment_id).unwrap_or(&1)),
-            })
-        })
-        .collect();
-
-    Ok(Json(result))
 }
 
 async fn update_comment_reports_status(
@@ -304,16 +247,6 @@ async fn reject_vote(
     Ok(Json(()))
 }
 
-async fn reset_vote(
-    State(db): State<DatabaseConnection>,
-    _admin: AdminUser,
-    Path(vote_id): Path<Uuid>,
-) -> Result<Json<()>, AppError> {
-    restore_comment(&db, vote_id).await?;
-    update_comment_reports_status(&db, vote_id, false, ReportStatusEnum::Pending, false).await?;
-    Ok(Json(()))
-}
-
 async fn purge_vote(
     State(db): State<DatabaseConnection>,
     _admin: AdminUser,
@@ -337,4 +270,22 @@ async fn purge_vote(
         .map_err(ModerationError::DatabaseError)?;
 
     Ok(Json(()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::VotesQuery;
+    use axum::extract::Query;
+    use axum::http::Uri;
+
+    #[test]
+    fn test_votes_query_deserializes_limit_offset_and_search() {
+        let uri: Uri = "/votes/all?limit=20&offset=0&search=pilav".parse().unwrap();
+        let Query(q) = Query::<VotesQuery>::try_from_uri(&uri).unwrap();
+        assert_eq!(q.limit, Some(20));
+        assert_eq!(q.offset, Some(0));
+        assert_eq!(q.search.as_deref(), Some("pilav"));
+        assert_eq!(q.pagination().limit_num(), 20);
+        assert_eq!(q.pagination().offset(), 0);
+    }
 }

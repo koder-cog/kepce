@@ -29,7 +29,6 @@ use std::collections::HashMap;
 
 pub fn router() -> Router<crate::core::config::AppState> {
     Router::new()
-        .route("/pending", get(get_pending_menus))
         .route("/menus", get(get_menus).post(create_menu))
         .route("/menus/bulk-status", post(bulk_update_menu_status))
         .route("/:menu_id/approve", post(approve_menu))
@@ -88,25 +87,6 @@ async fn notify_submitter(
         )
         .await;
     }
-}
-
-async fn get_pending_menus(
-    State(db): State<DatabaseConnection>,
-    _admin: AdminUser,
-) -> Result<Json<Vec<MenuModerationResponseDto>>, AppError> {
-    let menus_with_cities = Menus::find()
-        .filter(menus::Column::Status.eq(MenuStatusEnum::Pending))
-        .find_also_related(cities::Entity)
-        .all(&db)
-        .await
-        .map_err(ModerationError::DatabaseError)?;
-
-    Ok(Json(
-        menus_with_cities
-            .into_iter()
-            .map(|(m, c)| to_response_dto(m, c))
-            .collect(),
-    ))
 }
 
 async fn get_menus(
@@ -338,9 +318,13 @@ async fn update_menu_commentary(
         .ok_or(ModerationError::MenuNotFound)?
         .into();
 
-    let sanitized =
-        shared::domain::quality::content_guard::ContentGuard::sanitize_html(&payload.content);
-    menu.bot_commentary = Set(Some(sanitized));
+    let trimmed = payload.content.trim();
+    if trimmed.is_empty() {
+        menu.bot_commentary = Set(None);
+    } else {
+        let commentary_json = serde_json::json!({ "yorum": trimmed }).to_string();
+        menu.bot_commentary = Set(Some(commentary_json));
+    }
     menu.update(&db)
         .await
         .map_err(ModerationError::DatabaseError)?;

@@ -499,11 +499,11 @@
                     {/if}
                     {#if dish.is_vegan}
                       <span class="meal-card__diet-icon" data-tooltip="Vegan">
-                        {@html icon('check', 13)}
+                        {@html icon('vegan', 13)}
                       </span>
                     {:else if dish.is_vegetarian}
                       <span class="meal-card__diet-icon" data-tooltip="Vejetaryen">
-                        {@html icon('check', 13)}
+                        {@html icon('vegetarian', 13)}
                       </span>
                     {/if}
 

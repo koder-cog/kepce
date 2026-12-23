@@ -49,7 +49,7 @@
       {
         code: 403,
         title: 'Yasak',
-        icon: 'login',
+        icon: 'lock',
         desc: 'Kim olduğunuzu biliyoruz ama bu içeriğe erişim izniniz bulunmuyor.'
       },
       {

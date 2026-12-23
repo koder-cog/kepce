@@ -107,7 +107,7 @@
           text: 'Geri Al',
           callback: async () => {
             try {
-              await api.updateIncident(incident.id, { status: 'pending', resolved_at: null });
+              await api.updateIncident(incident.id, { status: 'investigating', resolved_at: null });
               showToast('İşlem geri alındı, olay yeniden açıldı.', 'success');
               loadIncidents();
             } catch (err) {
@@ -124,7 +124,7 @@
 
   async function handleReopenIncident(incident) {
     try {
-      await api.updateIncident(incident.id, { status: 'pending', resolved_at: null });
+      await api.updateIncident(incident.id, { status: 'investigating', resolved_at: null });
       showToast('Olay yeniden açıldı.', 'success');
       loadIncidents();
     } catch (err) {
