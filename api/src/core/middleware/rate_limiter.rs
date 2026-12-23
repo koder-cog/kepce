@@ -176,11 +176,11 @@ fn is_internal_ssr_request(headers: &HeaderMap, extensions: &Extensions) -> bool
 
 fn is_public_read_path(path: &str) -> bool {
     path.starts_with("/api/v1/menus")
+        || path.starts_with("/api/v1/comments")
         || path.starts_with("/api/v1/public/")
         || path.starts_with("/api/v1/cities")
-        || path.starts_with("/api/v1/pricing")
         || path.starts_with("/api/v1/statistics")
-        || path.starts_with("/api/v1/status")
+        || path.starts_with("/api/v1/system/")
 }
 
 fn extract_host(url_str: &str) -> Option<&str> {
@@ -299,6 +299,13 @@ pub async fn rate_limit_middleware(
 
     let client_key = if let Some(user_id) = jwt_user_id {
         RateLimitKey::User(user_id)
+    } else if matches!(
+        category,
+        RateLimitCategory::PublicApi | RateLimitCategory::AnonymousBot
+    ) {
+        // Kimliksiz botlar ve harici API istemcileri rastgele X-Client-Id döndürerek
+        // saatlik kotayı aşamasın ve bellek içi tabloyu şişiremesin diye IP bazlı sınır uygulanır.
+        RateLimitKey::Ip(ip)
     } else if let Some(client_id_header) = headers.get("x-client-id").and_then(|h| h.to_str().ok())
     {
         let client_id: String = client_id_header.chars().take(64).collect();

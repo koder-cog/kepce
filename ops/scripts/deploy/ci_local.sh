@@ -111,17 +111,19 @@ else
 fi
 
 VITEST_OUT=$(npm test 2>&1)
+VITEST_RC=$?
 # ANSI renk kodlarini temizle; "Tests N passed" satirindan test sayisini al
 # (ilk eslesme "Test Files N passed" olabilir, o yuzden Tests satiri hedeflenir)
 VT_PASS=$(echo "$VITEST_OUT" | sed 's/\x1b\[[0-9;]*m//g' | grep -E "Tests +[0-9]+ passed" | grep -oE "[0-9]+ passed" | head -1 | tr -dc '0-9')
-if echo "$VITEST_OUT" | grep -q "failed"; then
-    report "vitest" false "$(echo "$VITEST_OUT" | grep 'failed' | head -2 | tr '\n' ' ')"
+if [ "$VITEST_RC" -ne 0 ] || echo "$VITEST_OUT" | grep -q "failed"; then
+    report "vitest" false "$(echo "$VITEST_OUT" | grep -E 'failed|ERR_|error|not found' | head -2 | tr '\n' ' ')"
 else
     report "vitest" true "${VT_PASS:-0} test geçti"
 fi
 
 BUILD_OUT=$(npm run build 2>&1)
-if [ -f build/index.js ]; then
+BUILD_RC=$?
+if [ "$BUILD_RC" -eq 0 ] && [ -f build/index.js ]; then
     report "webapp build" true "build/index.js üretildi"
 else
     report "webapp build" false "$(echo "$BUILD_OUT" | tail -5 | tr '\n' ' ')"

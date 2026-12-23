@@ -59,6 +59,14 @@ async fn setup_app() -> (axum::Router, Config) {
             "/api/v1/menus",
             axum::routing::get(|| async { StatusCode::OK }),
         )
+        .route(
+            "/api/v1/system/status",
+            axum::routing::get(|| async { StatusCode::OK }),
+        )
+        .route(
+            "/api/v1/comments/recent",
+            axum::routing::get(|| async { StatusCode::OK }),
+        )
         .layer(axum::middleware::from_fn_with_state(
             state,
             api::core::middleware::rate_limiter::rate_limit_middleware,
@@ -279,6 +287,133 @@ async fn test_admin_jwt_bypasses_rate_limiter() {
             .header("cookie", format!("kepce_token={token}"))
             .body(Body::empty())
             .unwrap();
+        assert_eq!(
+            app.clone().oneshot(req).await.unwrap().status(),
+            StatusCode::OK
+        );
+    }
+}
+
+#[tokio::test]
+async fn test_anonymous_bot_cannot_bypass_limit_with_rotating_client_id() {
+    let (app, _) = setup_app().await;
+    let peer = ConnectInfo(SocketAddr::new(
+        IpAddr::V4(Ipv4Addr::new(198, 51, 100, 10)),
+        5001,
+    ));
+
+    for i in 0..6 {
+        let mut req = Request::builder()
+            .method(http::Method::GET)
+            .uri("/api/v1/menus")
+            .header("user-agent", "curl/8.5.0")
+            .header("x-client-id", format!("anon-{i}"))
+            .body(Body::empty())
+            .unwrap();
+        req.extensions_mut().insert(peer);
+        assert_eq!(
+            app.clone().oneshot(req).await.unwrap().status(),
+            StatusCode::OK
+        );
+    }
+
+    let mut blocked = Request::builder()
+        .method(http::Method::GET)
+        .uri("/api/v1/menus")
+        .header("user-agent", "curl/8.5.0")
+        .header("x-client-id", "anon-6")
+        .body(Body::empty())
+        .unwrap();
+    blocked.extensions_mut().insert(peer);
+    assert_eq!(
+        app.clone().oneshot(blocked).await.unwrap().status(),
+        StatusCode::TOO_MANY_REQUESTS
+    );
+}
+
+#[tokio::test]
+async fn test_system_status_uses_public_read_limit() {
+    let (app, _) = setup_app().await;
+    let peer = ConnectInfo(SocketAddr::new(
+        IpAddr::V4(Ipv4Addr::new(198, 51, 100, 11)),
+        5002,
+    ));
+
+    for _ in 0..6 {
+        let mut req = Request::builder()
+            .method(http::Method::GET)
+            .uri("/api/v1/system/status")
+            .header("user-agent", "curl/8.5.0")
+            .body(Body::empty())
+            .unwrap();
+        req.extensions_mut().insert(peer);
+        assert_eq!(
+            app.clone().oneshot(req).await.unwrap().status(),
+            StatusCode::OK
+        );
+    }
+
+    let mut blocked = Request::builder()
+        .method(http::Method::GET)
+        .uri("/api/v1/system/status")
+        .header("user-agent", "curl/8.5.0")
+        .body(Body::empty())
+        .unwrap();
+    blocked.extensions_mut().insert(peer);
+    assert_eq!(
+        app.clone().oneshot(blocked).await.unwrap().status(),
+        StatusCode::TOO_MANY_REQUESTS
+    );
+}
+
+#[tokio::test]
+async fn test_comments_read_uses_public_read_limit_for_anonymous_bots() {
+    let (app, _) = setup_app().await;
+    let bot_peer = ConnectInfo(SocketAddr::new(
+        IpAddr::V4(Ipv4Addr::new(198, 51, 100, 12)),
+        5003,
+    ));
+
+    for _ in 0..6 {
+        let mut req = Request::builder()
+            .method(http::Method::GET)
+            .uri("/api/v1/comments/recent")
+            .header("user-agent", "curl/8.5.0")
+            .body(Body::empty())
+            .unwrap();
+        req.extensions_mut().insert(bot_peer);
+        assert_eq!(
+            app.clone().oneshot(req).await.unwrap().status(),
+            StatusCode::OK
+        );
+    }
+
+    let mut blocked = Request::builder()
+        .method(http::Method::GET)
+        .uri("/api/v1/comments/recent")
+        .header("user-agent", "curl/8.5.0")
+        .body(Body::empty())
+        .unwrap();
+    blocked.extensions_mut().insert(bot_peer);
+    assert_eq!(
+        app.clone().oneshot(blocked).await.unwrap().status(),
+        StatusCode::TOO_MANY_REQUESTS
+    );
+
+    // Same-origin tarayıcı isteği General kotasında kalır
+    let browser_peer = ConnectInfo(SocketAddr::new(
+        IpAddr::V4(Ipv4Addr::new(198, 51, 100, 13)),
+        5004,
+    ));
+    for _ in 0..8 {
+        let mut req = Request::builder()
+            .method(http::Method::GET)
+            .uri("/api/v1/comments/recent")
+            .header("origin", "https://kepce.org")
+            .header("user-agent", "Mozilla/5.0")
+            .body(Body::empty())
+            .unwrap();
+        req.extensions_mut().insert(browser_peer);
         assert_eq!(
             app.clone().oneshot(req).await.unwrap().status(),
             StatusCode::OK

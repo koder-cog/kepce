@@ -5,6 +5,21 @@ const CACHE = `kepce-cache-${version}`;
 const ASSETS = [...immutable, ...assets].map(({ path }) =>
   path.startsWith('/') ? path : `/${path}`
 );
+const PRIVATE_PATH_PREFIXES = [
+  '/ben',
+  '/ayarlar',
+  '/bildirimler',
+  '/moderasyon',
+  '/giris',
+  '/kayit',
+  '/sifre-yenile'
+];
+
+function isPrivatePath(pathname) {
+  return PRIVATE_PATH_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+  );
+}
 
 self.addEventListener('install', (event) => {
   async function addFilesToCache() {
@@ -56,11 +71,20 @@ self.addEventListener('fetch', (event) => {
 
   // 2. HTML ve Sayfa İstekleri (Gezinmeler) için: Network-First (Her zaman en taze menü/HTML)
   if (event.request.mode === 'navigate' || event.request.destination === 'document') {
+    if (isPrivatePath(url.pathname)) {
+      return;
+    }
+
     async function networkFirst() {
       const cache = await caches.open(CACHE);
       try {
         const response = await fetch(event.request);
-        if (response.status === 200) {
+        const cacheControl = (response.headers.get('cache-control') || '').toLowerCase();
+        const isCacheable =
+          response.status === 200 &&
+          !cacheControl.includes('no-store') &&
+          !cacheControl.includes('private');
+        if (isCacheable) {
           cache.put(event.request, response.clone()).catch(() => {});
         }
         return response;
