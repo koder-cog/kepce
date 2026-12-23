@@ -8,6 +8,9 @@ on:
     - cron: '0 6 * * 1' # Her Pazartesi 06:00 UTC (09:00 TR)
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   npm-audit:
     name: webapp npm audit (high+)

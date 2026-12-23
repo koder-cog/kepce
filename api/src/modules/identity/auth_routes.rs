@@ -634,7 +634,7 @@ async fn upload_avatar(
         .await
         .map_err(|e| AppError::Internal(format!("Dizin oluşturulamadı: {}", e)))?;
 
-    let file_path = format!("static/avatars/{}.webp", user.id);
+    let file_path = avatar_file_path(user.id, "webp")?;
     tokio::fs::write(&file_path, &processed_bytes)
         .await
         .map_err(|e| AppError::Internal(format!("Avatar kaydedilemedi: {}", e)))?;
@@ -660,14 +660,37 @@ async fn upload_avatar(
     })))
 }
 
+fn avatar_file_path(user_id: uuid::Uuid, ext: &str) -> Result<std::path::PathBuf, AppError> {
+    if !matches!(ext, "jpg" | "png" | "webp") {
+        return Err(AppError::BadRequest("Geçersiz avatar uzantısı".to_string()));
+    }
+    let filename = format!("{}.{}", user_id.hyphenated(), ext);
+    if !filename
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '.')
+        || filename.contains("..")
+    {
+        return Err(AppError::BadRequest(
+            "Geçersiz avatar dosya adı".to_string(),
+        ));
+    }
+    let base = std::path::Path::new("static/avatars");
+    let path = base.join(&filename);
+    if path.parent() != Some(base) {
+        return Err(AppError::BadRequest("Geçersiz avatar yolu".to_string()));
+    }
+    Ok(path)
+}
+
 async fn delete_avatar(
     State(db): State<sea_orm::DatabaseConnection>,
     user: AuthenticatedUser,
 ) -> Result<Json<serde_json::Value>, AppError> {
     let extensions = ["jpg", "png", "webp"];
     for ext in &extensions {
-        let path = format!("static/avatars/{}.{}", user.id, ext);
-        let _ = tokio::fs::remove_file(path).await;
+        if let Ok(path) = avatar_file_path(user.id, ext) {
+            let _ = tokio::fs::remove_file(path).await;
+        }
     }
 
     let mut user_model: users::ActiveModel = users::Entity::find_by_id(user.id)

@@ -5,7 +5,9 @@ use clap::{Parser, Subcommand};
 use rand::Rng;
 use sea_orm::{ActiveModelTrait, ColumnTrait, Database, EntityTrait, QueryFilter, Set};
 use shared::entities::users;
-use std::io::{self, Read};
+use std::fs::OpenOptions;
+use std::io::{self, Read, Write};
+use std::path::{Path, PathBuf};
 
 /// Kepçe Kullanıcı Kimlik ve Şifre Yönetim Aracı
 #[derive(Parser)]
@@ -39,7 +41,44 @@ enum Commands {
         /// Şifreyi standart girdiden (stdin / pipe) okumak için
         #[arg(long, conflicts_with = "prompt")]
         stdin: bool,
+
+        /// Üretilen şifre veya kurtarma anahtarının 0600 izniyle yazılacağı yeni dosya yolu
+        #[arg(short, long)]
+        output: Option<PathBuf>,
     },
+}
+
+/// Üretilen gizli bilgileri standart çıktıya yazmadan yalnızca sahibi tarafından okunabilen (0600) yeni dosyaya kaydeder
+fn write_secret_file(
+    path: &Path,
+    nickname: &str,
+    generated_password: Option<&str>,
+    generated_recovery_key: Option<&str>,
+) -> Result<()> {
+    let mut options = OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+
+    let mut file = options.open(path).with_context(|| {
+        format!(
+            "Çıktı dosyası oluşturulamadı (mevcut dosyanın üzerine yazılmaz): {}",
+            path.display()
+        )
+    })?;
+
+    writeln!(file, "Kullanıcı Adı    : {}", nickname)?;
+    if let Some(pw) = generated_password {
+        writeln!(file, "Üretilen Şifre   : {}", pw)?;
+    }
+    if let Some(rk) = generated_recovery_key {
+        writeln!(file, "Kurtarma Anahtarı: {}", rk)?;
+    }
+    file.flush()?;
+    Ok(())
 }
 
 /// Tahmin edilebilir önek içermeyen, CSPRNG tabanlı, 24 karakterlik yüksek entropili parola üretir (~144 bit)
@@ -113,6 +152,7 @@ async fn main() -> Result<()> {
             nickname,
             prompt,
             stdin,
+            output,
         } => {
             let lower_target = nickname.to_lowercase();
 
@@ -135,6 +175,22 @@ async fn main() -> Result<()> {
                     );
                 }
             };
+
+            let will_generate_password = !prompt && !stdin;
+            let will_generate_recovery_key = user.recovery_key_hash.is_none();
+            if (will_generate_password || will_generate_recovery_key) && output.is_none() {
+                bail!(
+                    "Üretilen şifre veya kurtarma anahtarı güvenlik gereği standart çıktıya yazdırılmaz. --output <DOSYA> ile yeni bir çıktı dosyası belirtin."
+                );
+            }
+            if let Some(ref path) = output
+                && path.exists()
+            {
+                bail!(
+                    "Çıktı dosyası zaten mevcut, üzerine yazılmaz: {}",
+                    path.display()
+                );
+            }
 
             // Şifre alımı: ps aux veya shell geçmişine sızmayı önleyen güvenli akış
             let (raw_password, is_generated) = if prompt {
@@ -169,7 +225,7 @@ async fn main() -> Result<()> {
             let mut generated_recovery_key = None;
 
             // Eğer kullanıcının Crockford kurtarma anahtarı yoksa (Google SSO geçişi) otomatik üret
-            if user.recovery_key_hash.is_none() {
+            if will_generate_recovery_key {
                 let recovery_key = api::core::crypto::generate_secure_recovery_key();
                 let full_hash = api::core::crypto::hash_recovery_key(&recovery_key);
                 active.recovery_key_hash = Set(Some(full_hash));
@@ -177,23 +233,82 @@ async fn main() -> Result<()> {
                 generated_recovery_key = Some(recovery_key);
             }
 
-            active.update(&db).await?;
+            let wrote_secret_path = if is_generated || generated_recovery_key.is_some() {
+                let output_path = output
+                    .as_deref()
+                    .context("Üretilen gizli bilgiler için çıktı dosyası gerekli")?;
+                write_secret_file(
+                    output_path,
+                    &user.nickname,
+                    is_generated.then_some(raw_password.as_str()),
+                    generated_recovery_key.as_deref(),
+                )?;
+                Some(output_path)
+            } else {
+                None
+            };
+
+            if let Err(err) = active.update(&db).await {
+                if let Some(path) = wrote_secret_path {
+                    let _ = std::fs::remove_file(path);
+                }
+                return Err(err.into());
+            }
 
             println!("\n✔ Kullanıcı Hesabı Başarıyla Güncellendi");
             println!("========================================================");
             println!("Kullanıcı ID    : {}", user.id);
             println!("Kullanıcı Adı   : {}", user.nickname);
             if is_generated {
-                println!("Üretilen Şifre  : {}", raw_password);
+                println!("Şifre Durumu    : Otomatik üretildi (çıktı dosyasına yazıldı)");
             } else {
                 println!("Şifre Durumu    : Güvenli şekilde atandı (maskelendi)");
             }
-            if let Some(ref rk) = generated_recovery_key {
-                println!("Kurtarma Anahtarı: {}", rk);
+            if let Some(ref path) = output
+                && (is_generated || generated_recovery_key.is_some())
+            {
+                println!(
+                    "Gizli Çıktı     : {} (0600, işiniz bitince silin)",
+                    path.display()
+                );
             }
             println!("========================================================\n");
         }
     }
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::write_secret_file;
+    use std::fs;
+
+    #[test]
+    fn write_secret_file_creates_0600_and_refuses_overwrite() {
+        let dir = std::env::temp_dir();
+        let path = dir.join(format!("kepce_test_secret_{}.txt", uuid::Uuid::new_v4()));
+
+        write_secret_file(&path, "deneme", Some("pass-1234"), Some("ABCD-EFGH"))
+            .expect("secret file should be created");
+
+        let content = fs::read_to_string(&path).expect("secret file should be readable");
+        assert!(content.contains("deneme"));
+        assert!(content.contains("pass-1234"));
+        assert!(content.contains("ABCD-EFGH"));
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = fs::metadata(&path).unwrap().permissions().mode() & 0o777;
+            assert_eq!(mode, 0o600);
+        }
+
+        assert!(
+            write_secret_file(&path, "deneme", Some("other"), None).is_err(),
+            "existing file must not be overwritten"
+        );
+
+        let _ = fs::remove_file(&path);
+    }
 }

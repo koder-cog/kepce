@@ -11,6 +11,34 @@
  */
 import DOMPurify from 'dompurify';
 
+const HTML_ESCAPE_MAP = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;'
+};
+
+function escapeHtml(str) {
+  return str.replace(/[&<>"']/g, (ch) => HTML_ESCAPE_MAP[ch]);
+}
+
+function stripHtmlTags(str) {
+  let out = '';
+  let inTag = false;
+  for (let i = 0; i < str.length; i++) {
+    const ch = str[i];
+    if (ch === '<') {
+      inTag = true;
+    } else if (ch === '>') {
+      inTag = false;
+    } else if (!inTag) {
+      out += ch;
+    }
+  }
+  return out;
+}
+
 /**
  * Sanitize a string of potentially dangerous HTML.
  * Strips all script tags, event handlers, and dangerous attributes.
@@ -29,10 +57,7 @@ export function sanitize(dirty, config = {}) {
       ...config
     });
   }
-  // SSR Fallback: Tehlikeli script ve handler'ları temizle
-  return str
-    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
-    .replace(/\bon\w+\s*=\s*(?:'[^']*'|"[^"]*"|[^\s>]+)/gi, '');
+  return escapeHtml(str);
 }
 
 /**
@@ -48,6 +73,5 @@ export function sanitizeText(dirty) {
   if (typeof DOMPurify !== 'undefined' && typeof DOMPurify.sanitize === 'function') {
     return DOMPurify.sanitize(str, { ALLOWED_TAGS: [], ALLOWED_ATTR: [] });
   }
-  // SSR Fallback: Tüm HTML etiketlerini temizle
-  return str.replace(/<[^>]*>?/gm, '');
+  return stripHtmlTags(str);
 }

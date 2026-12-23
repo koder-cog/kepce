@@ -12,28 +12,24 @@ export function htmlToMarkdown(source, pageTitle = '') {
 
   let raw = typeof source === 'string' ? source : source.innerHTML || '';
 
-  // Sayfa başlığını ContentPage title attribute'undan al (varsa)
   let title = pageTitle;
   if (!title) {
     const titleMatch = raw.match(/<ContentPage\s+title="([^"]+)"/);
     if (titleMatch) title = titleMatch[1];
   }
 
-  // ContentPage etiketinin gövdesini ayıkla
   const bodyMatch = raw.match(/<ContentPage[^>]*>([\s\S]*?)<\/ContentPage\s*>/i);
   let html = bodyMatch ? bodyMatch[1] : raw;
 
-  // Svelte şablon ve sayfa sarmalayıcılarını temizle
+  html = removeElementBlocks(html, 'script');
+  html = removeElementBlocks(html, 'style');
+  html = removeElementBlocks(html, 'button');
+  html = removeElementBlocks(html, 'nav');
+  html = removeComments(html);
   html = html
-    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gis, '')
-    .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gis, '')
     .replace(/<Seo\b[^>]*\/>/gis, '')
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/<button\b[^<]*(?:(?!<\/button>)<[^<]*)*<\/button>/gis, '')
-    .replace(/<nav\b[^<]*(?:(?!<\/nav>)<[^<]*)*<\/nav>/gis, '')
     .replace(/<div\b[^>]*class="[^"]*content-page__actions[^"]*"[^>]*>[\s\S]*?<\/div>/gis, '');
 
-  // 1. Kod bloklarını koru ve yer tutucuya al
   const codeBlocks = [];
   html = html.replace(
     /<pre\b([^>]*)>\s*<code\b([^>]*)>([\s\S]*?)<\/code\s*>\s*<\/pre\s*>/gi,
@@ -49,7 +45,6 @@ export function htmlToMarkdown(source, pageTitle = '') {
     }
   );
 
-  // 2. Tabloları GFM (GitHub Flavored Markdown) formatına çevir
   html = html.replace(
     /<div\b[^>]*class="[^"]*table-wrapper[^"]*"[^>]*>([\s\S]*?)<\/div\s*>/gi,
     '$1'
@@ -72,8 +67,9 @@ export function htmlToMarkdown(source, pageTitle = '') {
           )
           .replace(/<(?:strong|b)\b[^>]*>([\s\S]*?)<\/(?:strong|b)\s*>/gi, '**$1**')
           .replace(/<(?:em|i)\b[^>]*>([\s\S]*?)<\/(?:em|i)\s*>/gi, '*$1*')
-          .replace(/<br\b[^>]*\/?>/gi, ' ')
-          .replace(/<[^>]+>/g, '')
+          .replace(/<br\b[^>]*\/?>/gi, ' ');
+        cellText = stripTags(cellText)
+          .replace(/\\/g, '\\\\')
           .replace(/\|/g, '\\|')
           .replace(/\s+/g, ' ')
           .trim();
@@ -95,7 +91,6 @@ export function htmlToMarkdown(source, pageTitle = '') {
     return md + '\n';
   });
 
-  // 3. Başlıklar
   html = html
     .replace(/<h1\b[^>]*>([\s\S]*?)<\/h1\s*>/gi, (m, c) => '\n\n# ' + cleanInline(c) + '\n\n')
     .replace(/<h2\b[^>]*>([\s\S]*?)<\/h2\s*>/gi, (m, c) => '\n\n## ' + cleanInline(c) + '\n\n')
@@ -110,7 +105,6 @@ export function htmlToMarkdown(source, pageTitle = '') {
     })
     .replace(/<hr\b[^>]*\/?>/gi, '\n\n---\n\n');
 
-  // 4. Listeler
   html = html.replace(/<ul\b[^>]*>([\s\S]*?)<\/ul\s*>/gi, (m, inner) => {
     let listMd = '\n\n';
     for (const li of inner.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li\s*>/gi)) {
@@ -129,18 +123,14 @@ export function htmlToMarkdown(source, pageTitle = '') {
     return listMd + '\n';
   });
 
-  // 5. Paragraflar
   html = html.replace(/<p\b[^>]*>([\s\S]*?)<\/p\s*>/gi, (m, c) => '\n\n' + cleanInline(c) + '\n\n');
 
-  // Kalan HTML etiketlerini temizle
-  html = html.replace(/<[^>]+>/g, '');
+  html = stripTags(html);
 
-  // 6. Kod bloklarını geri yerleştir
   for (let i = 0; i < codeBlocks.length; i++) {
     html = html.replace(`%%%CODE_BLOCK_${i}%%%`, codeBlocks[i]);
   }
 
-  // Başlık ve gövdeyi birleştir, fazla boşlukları düzenle
   let result = title ? `# ${title.trim()}\n\n${html}` : html;
   result =
     result
@@ -151,40 +141,107 @@ export function htmlToMarkdown(source, pageTitle = '') {
   return result;
 }
 
+function removeElementBlocks(html, tagName) {
+  const openToken = `<${tagName.toLowerCase()}`;
+  const closeToken = `</${tagName.toLowerCase()}`;
+  let out = '';
+  let pos = 0;
+  const lower = html.toLowerCase();
+
+  while (pos < html.length) {
+    const start = lower.indexOf(openToken, pos);
+    if (start === -1) {
+      out += html.slice(pos);
+      break;
+    }
+    const nextChar = lower[start + openToken.length];
+    if (nextChar && nextChar !== '>' && !/\s/.test(nextChar) && nextChar !== '/') {
+      out += html.slice(pos, start + openToken.length);
+      pos = start + openToken.length;
+      continue;
+    }
+    out += html.slice(pos, start);
+    const closeStart = lower.indexOf(closeToken, start + openToken.length);
+    if (closeStart === -1) {
+      break;
+    }
+    const closeEnd = html.indexOf('>', closeStart + closeToken.length);
+    if (closeEnd === -1) {
+      break;
+    }
+    pos = closeEnd + 1;
+  }
+  return out;
+}
+
+function removeComments(html) {
+  let out = '';
+  let pos = 0;
+  while (pos < html.length) {
+    const start = html.indexOf('<!--', pos);
+    if (start === -1) {
+      out += html.slice(pos);
+      break;
+    }
+    out += html.slice(pos, start);
+    const end = html.indexOf('-->', start + 4);
+    if (end === -1) {
+      break;
+    }
+    pos = end + 3;
+  }
+  return out;
+}
+
 function cleanInline(text) {
   if (!text) return '';
-  return decodeHtmlEntities(
-    text
-      .replace(
-        /<code\b[^>]*>([\s\S]*?)<\/code\s*>/gi,
-        (m, c) => '`' + decodeHtmlEntities(c).trim() + '`'
-      )
-      .replace(
-        /<a\b[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a\s*>/gi,
-        (m, h, l) => '[' + stripTags(l).trim() + '](' + h + ')'
-      )
-      .replace(/<(?:strong|b)\b[^>]*>([\s\S]*?)<\/(?:strong|b)\s*>/gi, '**$1**')
-      .replace(/<(?:em|i)\b[^>]*>([\s\S]*?)<\/(?:em|i)\s*>/gi, '*$1*')
-      .replace(/<br\b[^>]*\/?>/gi, '\n')
-      .replace(/<[^>]+>/g, '')
-  )
-    .replace(/\s+/g, ' ')
-    .trim();
+  const processed = text
+    .replace(
+      /<code\b[^>]*>([\s\S]*?)<\/code\s*>/gi,
+      (m, c) => '`' + decodeHtmlEntities(c).trim() + '`'
+    )
+    .replace(
+      /<a\b[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a\s*>/gi,
+      (m, h, l) => '[' + stripTags(l).trim() + '](' + h + ')'
+    )
+    .replace(/<(?:strong|b)\b[^>]*>([\s\S]*?)<\/(?:strong|b)\s*>/gi, '**$1**')
+    .replace(/<(?:em|i)\b[^>]*>([\s\S]*?)<\/(?:em|i)\s*>/gi, '*$1*')
+    .replace(/<br\b[^>]*\/?>/gi, '\n');
+
+  return decodeHtmlEntities(stripTags(processed)).replace(/\s+/g, ' ').trim();
 }
 
 function stripTags(html) {
-  return html.replace(/<[^>]+>/g, '');
+  let out = '';
+  let inTag = false;
+  for (let i = 0; i < html.length; i++) {
+    const ch = html[i];
+    if (ch === '<') {
+      inTag = true;
+    } else if (ch === '>') {
+      inTag = false;
+    } else if (!inTag) {
+      out += ch;
+    }
+  }
+  return out;
 }
 
+const ENTITY_MAP = {
+  '&#123;': '{',
+  '&#125;': '}',
+  '&quot;': '"',
+  '&apos;': "'",
+  '&#39;': "'",
+  '&lt;': '<',
+  '&gt;': '>',
+  '&nbsp;': ' ',
+  '&amp;': '&'
+};
+
 function decodeHtmlEntities(str) {
-  return str
-    .replace(/&#123;/g, '{')
-    .replace(/&#125;/g, '}')
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'")
-    .replace(/&#39;/g, "'")
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&nbsp;/g, ' ');
+  return str.replace(
+    /&#123;|&#125;|&quot;|&apos;|&#39;|&lt;|&gt;|&nbsp;|&amp;/g,
+    (match) => ENTITY_MAP[match]
+  );
 }

@@ -126,8 +126,15 @@ pub async fn update_menu_items(
         .await
         .map_err(ModerationError::DatabaseError)?;
 
+    const MAX_MENU_ITEMS: usize = 200;
+    if items_to_process.len() > MAX_MENU_ITEMS {
+        return Err(ModerationError::DatabaseError(DbErr::Custom(
+            "Bir menüde en fazla 200 öğe bulunabilir.".to_string(),
+        )));
+    }
+
     if !items_to_process.is_empty() {
-        let mut inserts = Vec::with_capacity(items_to_process.len());
+        let mut inserts = Vec::with_capacity(items_to_process.len().min(MAX_MENU_ITEMS));
         for item in items_to_process {
             let alias_id = resolve_dish_alias_id(&txn, item.dish_id).await?;
             let pkg = if item.package_name.trim().is_empty() {
