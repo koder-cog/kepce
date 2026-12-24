@@ -33,20 +33,22 @@
         {
           href: '/moderasyon/denetim/sikayetler?tip=icerik',
           label: 'İçerik şikayetleri',
-          isActive: (path, url) =>
-            path.includes('/denetim/sikayetler') && url.searchParams.get('tip') === 'icerik'
+          isActive: (path, url) => {
+            const tip = url?.searchParams.get('tip');
+            return path.includes('/denetim/sikayetler') && (!tip || tip === 'icerik');
+          }
         },
         {
           href: '/moderasyon/denetim/sikayetler?tip=hata',
           label: 'Hata bildirimleri',
           isActive: (path, url) =>
-            path.includes('/denetim/sikayetler') && url.searchParams.get('tip') === 'hata'
+            path.includes('/denetim/sikayetler') && url?.searchParams.get('tip') === 'hata'
         },
         {
           href: '/moderasyon/denetim/sikayetler?tip=iletisim',
           label: 'İletişim mesajları',
           isActive: (path, url) =>
-            path.includes('/denetim/sikayetler') && url.searchParams.get('tip') === 'iletisim'
+            path.includes('/denetim/sikayetler') && url?.searchParams.get('tip') === 'iletisim'
         },
         { href: '/moderasyon/denetim/kullanicilar', label: 'Kullanıcılar' }
       ]

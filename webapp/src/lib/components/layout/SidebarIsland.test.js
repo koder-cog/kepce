@@ -101,4 +101,37 @@ describe('SidebarIsland Component', () => {
     await fireEvent.keyDown(window, { key: '[' });
     expect(aside.classList.contains('sidebar-island--collapsed')).toBe(false);
   });
+
+  it('url parametresi kullanan isActive fonksiyonunu mobil Dropdown içinde hata vermeden çalıştırır', () => {
+    const navWithQueryCheck = [
+      {
+        id: 'denetim',
+        title: 'Denetim',
+        links: [
+          {
+            href: '/moderasyon/denetim/sikayetler?tip=icerik',
+            label: 'İçerik şikayetleri',
+            isActive: (path, url) =>
+              path.includes('/denetim/sikayetler') &&
+              (!url.searchParams.get('tip') || url.searchParams.get('tip') === 'icerik')
+          },
+          {
+            href: '/moderasyon/denetim/sikayetler?tip=hata',
+            label: 'Hata bildirimleri',
+            isActive: (path, url) =>
+              path.includes('/denetim/sikayetler') && url.searchParams.get('tip') === 'hata'
+          }
+        ]
+      }
+    ];
+
+    const { container } = render(SidebarIsland, {
+      navConfig: navWithQueryCheck,
+      title: 'Yönetim Paneli',
+      currentPath: '/moderasyon/denetim/sikayetler'
+    });
+
+    const dropdownLabel = container.querySelector('.sidebar-mobile-nav .dropdown__label');
+    expect(dropdownLabel?.textContent?.trim()).toBe('İçerik şikayetleri');
+  });
 });

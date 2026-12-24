@@ -30,6 +30,18 @@
     navState[id] = !navState[id];
   }
 
+  let dropdownGroups = $derived.by(() => {
+    const currentUrl = page.url;
+    return navConfig.map((group) => ({
+      ...group,
+      links: (group.links || []).map((link) =>
+        typeof link.isActive === 'function'
+          ? { ...link, isActive: (path) => link.isActive(path, currentUrl) }
+          : link
+      )
+    }));
+  });
+
   function isActive(link) {
     if (link.isActive && typeof link.isActive === 'function') {
       return link.isActive(currentPath, page.url);
@@ -87,7 +99,12 @@
 
 <!-- Mobil Seçim Açılır Menüsü -->
 <div class="sidebar-mobile-nav">
-  <Dropdown groups={navConfig} value={currentPath} onChange={(url) => goto(url)} {placeholder} />
+  <Dropdown
+    groups={dropdownGroups}
+    value={currentPath}
+    onChange={(url) => goto(url)}
+    {placeholder}
+  />
 </div>
 
 <!-- Masaüstü Morphing Ada Menüsü -->
