@@ -29,7 +29,7 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-sm);
-    max-height: 280px;
+    max-height: 56dvh;
     overflow-y: auto;
     padding-right: var(--space-2xs);
   }
@@ -51,7 +51,22 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: var(--space-xs);
     margin-bottom: var(--space-xs);
+  }
+
+  .admin-slot-controls {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    min-width: 0;
+  }
+
+  .admin-slot-select {
+    width: auto;
+    min-width: 118px;
+    padding: 3px var(--space-xs);
+    font-size: var(--text-xs);
   }
 
   .admin-slot-title {
@@ -102,8 +117,96 @@
   .admin-slot-actions {
     display: flex;
     align-items: center;
-    gap: var(--space-xs);
+    flex-wrap: wrap;
+    gap: var(--space-2xs);
     margin-top: var(--space-xs);
+  }
+
+  .menu-editor-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: var(--space-lg);
+    align-items: start;
+  }
+
+  .menu-editor-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+    position: sticky;
+    top: 0;
+  }
+
+  .submission-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2xs);
+  }
+
+  .submission-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border-radius: var(--radius-md);
+  }
+
+  .submission-reject-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, max-content));
+    gap: var(--space-2xs);
+  }
+
+  .draft-preview-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+    max-height: 60dvh;
+    overflow-y: auto;
+    padding-right: var(--space-2xs);
+  }
+
+  .draft-preview-card {
+    background: var(--color-surface-sunken);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: var(--space-sm) var(--space-md);
+  }
+
+  .draft-preview-card__title {
+    margin: 0 0 var(--space-2xs);
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text);
+  }
+
+  .draft-preview-meta {
+    font-size: var(--text-xs);
+    color: var(--color-muted);
+    margin: 0 0 var(--space-xs);
+  }
+
+  .draft-preview-items {
+    margin: 0;
+    padding-left: var(--space-md);
+    font-size: var(--text-sm);
+    color: var(--color-text);
+  }
+
+  @media (max-width: 900px) {
+    .menu-editor-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .menu-editor-sidebar {
+      position: static;
+    }
+
+    .admin-slots-container {
+      max-height: 40dvh;
+    }
   }
 
   .admin-divider {

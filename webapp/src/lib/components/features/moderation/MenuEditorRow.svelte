@@ -1,4 +1,6 @@
 <script>
+  import { icon } from '#lib/components/ui/icons.js';
+
   let {
     slot,
     index,
@@ -17,9 +19,9 @@
 <div class="admin-slot-card {isActiveSlot ? 'admin-slot-card--active' : ''}">
   <div class="admin-slot-header">
     <span class="admin-slot-title">Sıra {index + 1}</span>
-    <div class="u-flex u-items-center u-gap-xs">
+    <div class="admin-slot-controls">
       <select
-        class="c-modal__input u-text-xs u-py-2xs u-px-xs"
+        class="c-modal__input admin-slot-select"
         value={slot.package_name || 'NORMAL'}
         onchange={(e) => onPackageChange(e.currentTarget.value)}
         title="Paket"
@@ -30,11 +32,12 @@
       {#if totalSlots > 1}
         <button
           type="button"
-          class="u-bg-transparent u-border-none u-color-muted u-cursor-pointer u-text-xs"
+          class="btn btn--2xs btn--ghost btn--squish submission-icon-btn"
           onclick={onRemoveSlot}
           title="Bu sırayı kaldır"
+          aria-label="Sıra {index + 1} kaldır"
         >
-          Sırayı Sil
+          {@html icon('trash', 14)}
         </button>
       {/if}
     </div>
@@ -52,11 +55,12 @@
         </div>
         <button
           type="button"
-          class="u-bg-transparent u-border-none u-color-muted u-cursor-pointer u-font-bold"
+          class="btn btn--2xs btn--ghost btn--squish submission-icon-btn"
           onclick={onRemovePrimary}
           title="Yemeği kaldır"
+          aria-label="Yemeği kaldır"
         >
-          ×
+          {@html icon('close', 14)}
         </button>
       </div>
     {:else}
@@ -76,18 +80,19 @@
       <div class="admin-slot-dish-row">
         <div class="admin-slot-dish-info">
           <span>{alt.name}</span>
-          <span class="admin-slot-dish-tag admin-slot-dish-tag--alt">Alternatif</span>
+          <span class="admin-slot-dish-tag admin-slot-dish-tag--alt">Alt</span>
           {#if alt.category}
             <span class="admin-slot-dish-tag">{alt.category}</span>
           {/if}
         </div>
         <button
           type="button"
-          class="u-bg-transparent u-border-none u-color-muted u-cursor-pointer u-font-bold"
+          class="btn btn--2xs btn--ghost btn--squish submission-icon-btn"
           onclick={() => onRemoveAlternative(alt.id)}
           title="Alternatifi kaldır"
+          aria-label="Alternatifi kaldır"
         >
-          ×
+          {@html icon('close', 14)}
         </button>
       </div>
     {/each}
@@ -99,7 +104,7 @@
       class="btn btn--2xs btn--ghost btn--squish"
       onclick={() => onSetTarget(true)}
     >
-      {isActiveSlot && activeTarget.isAlternative ? 'Alternatif Aranıyor...' : '+ Alternatif Ekle'}
+      {isActiveSlot && activeTarget.isAlternative ? 'Seçiliyor...' : '+ Alternatif'}
     </button>
     {#if slot.primary}
       <button
@@ -107,7 +112,7 @@
         class="btn btn--2xs btn--ghost btn--squish"
         onclick={() => onSetTarget(false)}
       >
-        {isActiveSlot && !activeTarget.isAlternative ? 'Asıl Değiştiriliyor...' : 'Asıl Değiştir'}
+        {isActiveSlot && !activeTarget.isAlternative ? 'Değiştiriliyor...' : 'Asıl Değiştir'}
       </button>
     {/if}
   </div>

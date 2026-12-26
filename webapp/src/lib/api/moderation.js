@@ -92,6 +92,7 @@ export const moderationApi = {
       method: 'DELETE'
     }),
   getSubmissions: (status = '') => request(`/moderation/submissions${buildQuery({ status })}`),
+  getSubmissionDraft: (submissionId) => request(`/moderation/submissions/${submissionId}/draft`),
   updateSubmissionStatus: (submissionId, status, rejectKind = null) =>
     request(`/moderation/submissions/${submissionId}/status`, {
       method: 'POST',

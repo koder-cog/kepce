@@ -182,7 +182,7 @@
 
     <!-- 5. Active headers in table format -->
     <h2 class="u-text-sm u-font-bold u-color-muted u-mb-sm u-mt-lg">Aktif Başlıklar (Heads)</h2>
-    <div class="admin-table-wrapper admin-table-wrapper--no-scroll">
+    <div class="table-wrapper table-wrapper--no-scroll">
       <table class="admin-table admin-table--hybrid">
         <thead>
           <tr>
@@ -232,7 +232,7 @@
     {#if isIncidentsLoading}
       <div class="stats-placeholder u-p-md"><Loader size={32} /></div>
     {:else}
-      <div class="admin-table-wrapper admin-table-wrapper--no-scroll">
+      <div class="table-wrapper table-wrapper--no-scroll">
         <table class="admin-table admin-table--hybrid">
           <thead>
             <tr>

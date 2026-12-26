@@ -1,12 +1,4 @@
 @layer pages {
-  .admin-table-wrapper {
-    overflow-x: auto;
-    background: var(--color-card);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
-    margin-bottom: var(--space-xl);
-  }
-
   .admin-table {
     width: 100%;
     border-collapse: collapse;
@@ -192,13 +184,6 @@
   }
 
   @media (max-width: 900px) {
-    .admin-table-wrapper:has(.admin-table--hybrid) {
-      background: transparent !important;
-      border: none !important;
-      box-shadow: none !important;
-      overflow: visible !important;
-    }
-
     .admin-table--hybrid thead {
       display: none;
     }

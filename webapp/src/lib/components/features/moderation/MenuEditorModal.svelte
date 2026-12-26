@@ -158,132 +158,141 @@
 
 {#if menu}
   <Modal
-    options={{ title: 'Menü Yemeklerini & Ayarlarını Düzenle', iconHtml: icon('list', 24) }}
+    options={{
+      title: 'Menü Yemeklerini & Ayarlarını Düzenle',
+      iconHtml: icon('list', 24),
+      variant: 'wide'
+    }}
     {onClose}
   >
     {#snippet children()}
-      <div class="c-modal__form-group">
-        <div class="u-flex u-items-center u-justify-between u-mb-xs">
-          <span class="c-modal__label u-mb-0">Yemek Sıraları - Slotlar ve Alternatifler</span>
-          <div class="u-flex u-items-center u-gap-xs">
-            {#if menu?.meal_type === 'breakfast' || !slots.some((s) => s.primary)}
-              <button
-                type="button"
-                class="btn btn--xs btn--ghost btn--squish"
-                disabled={isApplyingTemplate}
-                onclick={applyBreakfastTemplate}
-                title="Standart KYK kahvaltı ögelerini (Yumurta, Peynir, Zeytin, Reçel, Ekmek) otomatik doldurur"
-              >
-                {isApplyingTemplate ? 'Yükleniyor...' : 'Kahvaltı Şablonu'}
-              </button>
-            {/if}
-            <button
-              type="button"
-              class="btn btn--xs btn--secondary btn--squish"
-              onclick={addNewSlot}
-            >
-              + Yeni Sıra Ekle
-            </button>
-          </div>
-        </div>
-        <div class="admin-slots-container">
-          {#each slots as slot, sIdx}
-            <MenuEditorRow
-              {slot}
-              index={sIdx}
-              totalSlots={slots.length}
-              {activeTarget}
-              onPackageChange={(val) => {
-                if (slots[sIdx]) slots[sIdx].package_name = val;
-              }}
-              onRemoveSlot={() => removeSlot(sIdx)}
-              onRemovePrimary={() => {
-                if (slots[sIdx]) slots[sIdx].primary = null;
-              }}
-              onRemoveAlternative={(altId) => {
-                if (slots[sIdx]) {
-                  slots[sIdx].alternatives = slots[sIdx].alternatives.filter((a) => a.id !== altId);
-                }
-              }}
-              onSetTarget={(isAlt) => setTargetForSlot(sIdx, isAlt)}
-            />
-          {/each}
-        </div>
-      </div>
-
-      <div class="c-modal__form-group">
-        <div class="u-flex u-items-center u-justify-between u-mb-xs">
-          <label for="dish-search" class="c-modal__label u-mb-0">
-            Yemek Ekle:
-            <span class="u-color-primary u-font-bold">
-              Sıra {activeTarget.slotIndex + 1} ({activeTarget.isAlternative
-                ? 'Alternatif'
-                : 'Asıl Yemek'})
-            </span>
-          </label>
-        </div>
-        <div class="admin-search-wrapper">
-          <input
-            id="dish-search"
-            type="text"
-            class="c-modal__input"
-            placeholder="Yemek ismi yaz..."
-            value={searchQuery}
-            oninput={handleSearchInput}
-          />
-        </div>
-        {#if searchResults.length > 0}
-          <div class="admin-modal-search-results u-mt-xs">
-            {#each searchResults as d}
-              <div class="dish-item-select">
-                <div>
-                  <div class="u-text-sm u-font-bold">{d.name}</div>
-                  <div class="u-text-xs u-color-muted">
-                    ID: {d.id} | {d.category || 'Kategorisiz'}
-                  </div>
-                </div>
+      <div class="menu-editor-grid">
+        <div class="c-modal__form-group">
+          <div class="u-flex u-items-center u-justify-between u-gap-xs u-mb-xs">
+            <span class="c-modal__label u-mb-0">Yemek Sıraları</span>
+            <div class="u-flex u-items-center u-gap-2xs">
+              {#if menu?.meal_type === 'breakfast' || !slots.some((s) => s.primary)}
                 <button
                   type="button"
-                  class="btn btn--xs btn--primary btn--squish add-dish-btn"
-                  onclick={() => addDishToSlot(d)}
+                  class="btn btn--2xs btn--ghost btn--squish"
+                  disabled={isApplyingTemplate}
+                  onclick={applyBreakfastTemplate}
+                  title="Standart KYK kahvaltı ögelerini otomatik doldurur"
                 >
-                  Hedefe Ekle
+                  {isApplyingTemplate ? 'Yükleniyor...' : 'Kahvaltı Şablonu'}
                 </button>
-              </div>
+              {/if}
+              <button
+                type="button"
+                class="btn btn--2xs btn--secondary btn--squish"
+                onclick={addNewSlot}
+                title="Yeni yemek sırası ekle"
+              >
+                + Sıra
+              </button>
+            </div>
+          </div>
+          <div class="admin-slots-container">
+            {#each slots as slot, sIdx}
+              <MenuEditorRow
+                {slot}
+                index={sIdx}
+                totalSlots={slots.length}
+                {activeTarget}
+                onPackageChange={(val) => {
+                  if (slots[sIdx]) slots[sIdx].package_name = val;
+                }}
+                onRemoveSlot={() => removeSlot(sIdx)}
+                onRemovePrimary={() => {
+                  if (slots[sIdx]) slots[sIdx].primary = null;
+                }}
+                onRemoveAlternative={(altId) => {
+                  if (slots[sIdx]) {
+                    slots[sIdx].alternatives = slots[sIdx].alternatives.filter(
+                      (a) => a.id !== altId
+                    );
+                  }
+                }}
+                onSetTarget={(isAlt) => setTargetForSlot(sIdx, isAlt)}
+              />
             {/each}
           </div>
-        {/if}
-      </div>
+        </div>
 
-      <div class="c-modal__form-group">
-        <label for="menu-notice" class="c-modal__label">Günün Özel Uyarısı</label>
-        <input
-          id="menu-notice"
-          type="text"
-          class="c-modal__input"
-          placeholder="Örn: Bu menü il müdürlüğü onaylı olmayıp yurt yemekhanesi numune tepsisinden derlenmiştir."
-          bind:value={notice}
-        />
-        <span class="u-text-xs u-color-muted u-mt-2xs">
-          Doluysa timeline gün kutusunda sarı uyarı kartı basılır.
-        </span>
-      </div>
+        <div class="menu-editor-sidebar">
+          <div class="c-modal__form-group">
+            <label for="dish-search" class="c-modal__label u-mb-xs">
+              Yemek Ekle:
+              <span class="u-color-primary u-font-bold">
+                Sıra {activeTarget.slotIndex + 1} ({activeTarget.isAlternative
+                  ? 'Alternatif'
+                  : 'Asıl Yemek'})
+              </span>
+            </label>
+            <div class="admin-search-wrapper">
+              <input
+                id="dish-search"
+                type="text"
+                class="c-modal__input"
+                placeholder="Yemek ismi yaz..."
+                value={searchQuery}
+                oninput={handleSearchInput}
+              />
+            </div>
+            {#if searchResults.length > 0}
+              <div class="admin-modal-search-results u-mt-xs">
+                {#each searchResults as d}
+                  <div class="dish-item-select">
+                    <div>
+                      <div class="u-text-sm u-font-bold">{d.name}</div>
+                      <div class="u-text-xs u-color-muted">
+                        ID: {d.id} | {d.category || 'Kategorisiz'}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      class="btn btn--2xs btn--primary btn--squish add-dish-btn"
+                      onclick={() => addDishToSlot(d)}
+                    >
+                      Ekle
+                    </button>
+                  </div>
+                {/each}
+              </div>
+            {/if}
+          </div>
 
-      <div class="c-modal__form-group">
-        <label for="menu-source-type" class="c-modal__label">Kaynak Türü</label>
-        <input
-          id="menu-source-type"
-          type="text"
-          class="c-modal__input"
-          placeholder="kepce-admin, kepce-kullanici, yurtmenu.net..."
-          bind:value={sourceType}
-        />
+          <div class="c-modal__form-group">
+            <label for="menu-notice" class="c-modal__label">Günün Özel Uyarısı</label>
+            <input
+              id="menu-notice"
+              type="text"
+              class="c-modal__input"
+              placeholder="Örn: Numune tepsisinden derlenmiştir."
+              bind:value={notice}
+            />
+            <span class="u-text-xs u-color-muted u-mt-2xs">
+              Doluysa gün kutusunda sarı uyarı kartı gösterilir.
+            </span>
+          </div>
+
+          <div class="c-modal__form-group">
+            <label for="menu-source-type" class="c-modal__label">Kaynak Türü</label>
+            <input
+              id="menu-source-type"
+              type="text"
+              class="c-modal__input"
+              placeholder="kepce-admin, kepce-kullanici, kepce-anonim..."
+              bind:value={sourceType}
+            />
+          </div>
+        </div>
       </div>
     {/snippet}
     {#snippet footer()}
       <button type="button" class="btn btn--secondary btn--squish" onclick={onClose}>İptal</button>
       <button type="button" class="btn btn--primary btn--squish" onclick={saveMenuDishes}>
-        Değişiklikleri Kaydet
+        Kaydet
       </button>
     {/snippet}
   </Modal>

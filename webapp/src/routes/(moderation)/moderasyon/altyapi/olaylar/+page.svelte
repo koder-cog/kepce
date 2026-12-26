@@ -192,7 +192,7 @@
     {#if activeIncidents.length === 0}
       <div class="u-color-muted u-mb-lg u-text-sm">Şu an aktif bir olay yok.</div>
     {:else}
-      <div class="admin-table-wrapper admin-table-wrapper--no-scroll u-mb-lg">
+      <div class="table-wrapper table-wrapper--no-scroll u-mb-lg">
         <table class="admin-table admin-table--hybrid">
           <thead>
             <tr>
@@ -272,7 +272,7 @@
     {#if pastIncidents.length === 0}
       <div class="u-color-muted u-text-sm">Geçmişte yaşanmış bir olay yok.</div>
     {:else}
-      <div class="admin-table-wrapper admin-table-wrapper--no-scroll">
+      <div class="table-wrapper table-wrapper--no-scroll">
         <table class="admin-table admin-table--hybrid">
           <thead>
             <tr>

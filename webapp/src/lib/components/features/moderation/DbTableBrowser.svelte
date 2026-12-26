@@ -178,11 +178,7 @@
         </button>
       </div>
 
-      <div
-        class="admin-table-wrapper"
-        role="region"
-        aria-label="{tableData.table_name} Veri Tablosu"
-      >
+      <div class="table-wrapper" role="region" aria-label="{tableData.table_name} Veri Tablosu">
         <table class="admin-table">
           <thead>
             <tr>

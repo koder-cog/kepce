@@ -13,7 +13,7 @@
   } = $props();
 </script>
 
-<div class="admin-table-wrapper admin-table-wrapper--no-scroll">
+<div class="table-wrapper table-wrapper--no-scroll">
   <table class="admin-table admin-table--hybrid" id="dish-table">
     <thead>
       <tr>

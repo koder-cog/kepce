@@ -326,6 +326,8 @@ pub mod moderation {
         pub notes: Option<String>,
         pub files: Vec<String>,
         pub status: String,
+        pub doc_type: String,
+        pub has_draft: bool,
         pub diagnostics: Option<String>,
         pub reject_kind: Option<String>,
         pub file_sha256: Option<String>,

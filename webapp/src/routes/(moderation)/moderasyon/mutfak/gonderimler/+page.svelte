@@ -4,7 +4,9 @@
   import Loader from '#lib/components/ui/Loader.svelte';
   import EmptyState from '#lib/components/ui/EmptyState.svelte';
   import FilterBar from '#lib/components/ui/FilterBar.svelte';
+  import Modal from '#lib/components/ui/Modal.svelte';
   import ImageLightbox from '#lib/components/ui/ImageLightbox.svelte';
+  import { icon } from '#lib/components/ui/icons.js';
   import { showToast } from '#lib/components/ui/toast.js';
 
   let submissions = $state([]);
@@ -12,6 +14,7 @@
   let statusFilter = $state('pending');
   let isUpdating = $state(null);
   let rejectMenuId = $state(null);
+  let draftState = $state({ isOpen: false, loading: false, item: null });
   let lightboxState = $state({ isOpen: false, src: '', title: '', subtitle: '' });
 
   const STATUS_LABELS = {
@@ -93,6 +96,60 @@
     return `/api/v1/moderation/submissions/${subId}/file?name=${encodeURIComponent(fileName)}`;
   }
 
+  async function openDraftPreview(subId) {
+    draftState = { isOpen: true, loading: true, item: null };
+    try {
+      const data = await api.getSubmissionDraft(subId);
+      draftState = { isOpen: true, loading: false, item: data };
+    } catch (err) {
+      draftState = { isOpen: false, loading: false, item: null };
+      showToast(err.message || 'Taslak yüklenemedi.', 'error');
+    }
+  }
+
+  function extractMenuEntries(payload) {
+    if (!payload) return [];
+    const menuMap =
+      payload.type === 'DailyMenu'
+        ? payload.data
+        : payload.type === 'Compound'
+          ? payload.data?.menu
+          : null;
+    if (!menuMap || typeof menuMap !== 'object') return [];
+    return Object.keys(menuMap)
+      .sort()
+      .map((date) => {
+        const normal = menuMap[date]?.normal || {};
+        const formatMeal = (items) =>
+          (items || [])
+            .map((item) => {
+              if (item.takeaway_id) return `Al-Götür: ${item.takeaway_id}`;
+              return (item.alternatives || []).map((a) => a.name).join(' / ');
+            })
+            .filter(Boolean);
+        return {
+          date,
+          breakfast: formatMeal(normal.breakfast),
+          lunch: formatMeal(normal.lunch),
+          dinner: formatMeal(normal.dinner)
+        };
+      });
+  }
+
+  function extractPricingItems(payload) {
+    if (!payload) return [];
+    if (payload.type === 'OfficialPricing') return payload.data?.items || [];
+    if (payload.type === 'Compound') return payload.data?.pricing?.items || [];
+    return [];
+  }
+
+  function extractTakeawayData(payload) {
+    if (!payload) return null;
+    if (payload.type === 'Takeaway') return payload.data || null;
+    if (payload.type === 'Compound') return payload.data?.takeaway || null;
+    return null;
+  }
+
   async function handleBanUser(userId, username) {
     if (!confirm(`${username} adlı kullanıcıyı yasaklamak istediğinizden emin misiniz?`)) {
       return;
@@ -124,7 +181,7 @@
     desc="Seçilen filtreye uygun menü gönderimi bulunmuyor."
   />
 {:else}
-  <div class="admin-table-wrapper">
+  <div class="table-wrapper">
     <table class="admin-table admin-table--hybrid">
       <thead>
         <tr>
@@ -223,67 +280,86 @@
               {/if}
             </td>
             <td class="col-actions">
-              <div class="u-flex u-items-center u-gap-xs">
+              <div class="submission-actions">
+                {#if sub.has_draft}
+                  <button
+                    type="button"
+                    class="btn btn--2xs btn--secondary btn--squish submission-icon-btn"
+                    title="Taslağı Gör"
+                    aria-label="Taslağı Gör"
+                    onclick={() => openDraftPreview(sub.id)}
+                  >
+                    {@html icon('eye', 15)}
+                  </button>
+                {/if}
                 {#if sub.status === 'rejected'}
                   <button
                     type="button"
-                    class="btn btn--2xs btn--primary btn--squish"
+                    class="btn btn--2xs btn--primary btn--squish submission-icon-btn"
                     disabled={isUpdating === sub.id}
+                    title="Engeli Kaldır"
+                    aria-label="Engeli Kaldır"
                     onclick={() => handleUnblock(sub.id)}
                   >
-                    Engeli Kaldır
+                    {@html icon('rotate-ccw', 15)}
                   </button>
                 {:else if rejectMenuId === sub.id}
-                  <button
-                    type="button"
-                    class="btn btn--2xs btn--secondary btn--squish"
-                    disabled={isUpdating === sub.id}
-                    onclick={() => updateStatus(sub.id, 'rejected', 'operator_invalid')}
-                  >
-                    Geçersiz
-                  </button>
-                  <button
-                    type="button"
-                    class="btn btn--2xs btn--secondary btn--squish"
-                    disabled={isUpdating === sub.id}
-                    onclick={() => updateStatus(sub.id, 'rejected', 'system_error')}
-                  >
-                    Sistem Hatası
-                  </button>
-                  <button
-                    type="button"
-                    class="btn btn--2xs btn--secondary btn--squish"
-                    disabled={isUpdating === sub.id}
-                    onclick={() => updateStatus(sub.id, 'rejected', 'operator_spam')}
-                  >
-                    Spam
-                  </button>
-                  <button
-                    type="button"
-                    class="btn btn--2xs btn--ghost btn--squish"
-                    disabled={isUpdating === sub.id}
-                    onclick={() => (rejectMenuId = null)}
-                  >
-                    Vazgeç
-                  </button>
+                  <div class="submission-reject-grid">
+                    <button
+                      type="button"
+                      class="btn btn--2xs btn--secondary btn--squish"
+                      disabled={isUpdating === sub.id}
+                      onclick={() => updateStatus(sub.id, 'rejected', 'operator_invalid')}
+                    >
+                      Geçersiz
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn--2xs btn--secondary btn--squish"
+                      disabled={isUpdating === sub.id}
+                      onclick={() => updateStatus(sub.id, 'rejected', 'system_error')}
+                    >
+                      Sistem Hatası
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn--2xs btn--secondary btn--squish"
+                      disabled={isUpdating === sub.id}
+                      onclick={() => updateStatus(sub.id, 'rejected', 'operator_spam')}
+                    >
+                      Spam
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn--2xs btn--ghost btn--squish"
+                      disabled={isUpdating === sub.id}
+                      onclick={() => (rejectMenuId = null)}
+                    >
+                      Vazgeç
+                    </button>
+                  </div>
                 {:else}
                   {#if sub.status !== 'approved'}
                     <button
                       type="button"
-                      class="btn btn--2xs btn--primary btn--squish"
+                      class="btn btn--2xs btn--primary btn--squish submission-icon-btn"
                       disabled={isUpdating === sub.id}
+                      title="Onayla ve Yayına Al"
+                      aria-label="Onayla ve Yayına Al"
                       onclick={() => updateStatus(sub.id, 'approved')}
                     >
-                      Onayla
+                      {@html icon('checkCircle', 15)}
                     </button>
                   {/if}
                   <button
                     type="button"
-                    class="btn btn--2xs btn--secondary btn--squish"
+                    class="btn btn--2xs btn--secondary btn--squish submission-icon-btn"
                     disabled={isUpdating === sub.id}
+                    title="Reddet"
+                    aria-label="Reddet"
                     onclick={() => (rejectMenuId = sub.id)}
                   >
-                    Reddet
+                    {@html icon('close', 15)}
                   </button>
                 {/if}
               </div>
@@ -293,6 +369,128 @@
       </tbody>
     </table>
   </div>
+{/if}
+
+{#if draftState.isOpen}
+  {@const draft = draftState.item}
+  {@const menuEntries = extractMenuEntries(draft?.draft_payload)}
+  {@const pricingItems = extractPricingItems(draft?.draft_payload)}
+  {@const takeawayData = extractTakeawayData(draft?.draft_payload)}
+  <Modal
+    options={{
+      title: draft ? `Taslak Önizleme (#${draft.id} - ${draft.city_slug})` : 'Taslak Önizleme',
+      iconHtml: icon('eye', 22),
+      variant: 'wide'
+    }}
+    onClose={() => (draftState = { isOpen: false, loading: false, item: null })}
+  >
+    {#snippet children()}
+      {#if draftState.loading}
+        <div class="stats-placeholder">
+          <Loader size={36} />
+        </div>
+      {:else if !draft?.draft_payload}
+        <p class="draft-preview-meta">Bu gönderim için kayıtlı bir taslak bulunmuyor.</p>
+      {:else}
+        {#if draft.diagnostics}
+          <p class="draft-preview-meta">{draft.diagnostics}</p>
+        {/if}
+        <div class="draft-preview-list">
+          {#if menuEntries.length > 0}
+            <div class="draft-preview-card">
+              <h3 class="draft-preview-card__title">Günlük Menü ({menuEntries.length} gün)</h3>
+              {#each menuEntries as entry (entry.date)}
+                <div class="u-mb-xs">
+                  <div class="u-text-xs u-font-bold">{entry.date}</div>
+                  {#if entry.breakfast.length > 0}
+                    <div class="u-text-xs u-color-muted">
+                      Kahvaltı: {entry.breakfast.join(', ')}
+                    </div>
+                  {/if}
+                  {#if entry.lunch.length > 0}
+                    <div class="u-text-xs u-color-muted">
+                      Öğle: {entry.lunch.join(', ')}
+                    </div>
+                  {/if}
+                  {#if entry.dinner.length > 0}
+                    <div class="u-text-xs u-color-muted">
+                      Akşam: {entry.dinner.join(', ')}
+                    </div>
+                  {/if}
+                </div>
+              {/each}
+            </div>
+          {/if}
+
+          {#if pricingItems.length > 0}
+            <div class="draft-preview-card">
+              <h3 class="draft-preview-card__title">Fiyat Listesi ({pricingItems.length} kalem)</h3>
+              <ul class="draft-preview-items">
+                {#each pricingItems as item}
+                  <li>
+                    {item.category_name} ({item.meal_type}){item.portion_amount
+                      ? ` - ${item.portion_amount}`
+                      : ''}: {item.price} TL
+                  </li>
+                {/each}
+              </ul>
+            </div>
+          {/if}
+
+          {#if takeawayData?.packages?.length > 0}
+            <div class="draft-preview-card">
+              <h3 class="draft-preview-card__title">
+                Al-Götür Paketleri ({takeawayData.packages.length} paket)
+              </h3>
+              {#each takeawayData.packages as pkg}
+                <div class="u-mb-xs">
+                  <div class="u-text-xs u-font-bold">{pkg.package_name}</div>
+                  <ul class="draft-preview-items">
+                    {#each pkg.slots || [] as slot}
+                      <li>
+                        {(slot.items || []).map((i) => i.dish_name).join(' / ')}
+                      </li>
+                    {/each}
+                  </ul>
+                </div>
+              {/each}
+              {#if takeawayData.daily_schedule?.length > 0}
+                <div class="u-text-xs u-font-bold u-mt-sm">Günlük Eşleşme</div>
+                <ul class="draft-preview-items">
+                  {#each takeawayData.daily_schedule as sched}
+                    <li>{sched.date}: {(sched.packages || []).join(', ')}</li>
+                  {/each}
+                </ul>
+              {/if}
+            </div>
+          {/if}
+        </div>
+      {/if}
+    {/snippet}
+    {#snippet footer()}
+      <button
+        type="button"
+        class="btn btn--secondary btn--squish"
+        onclick={() => (draftState = { isOpen: false, loading: false, item: null })}
+      >
+        Kapat
+      </button>
+      {#if draft && draft.status !== 'approved' && draft.draft_payload}
+        <button
+          type="button"
+          class="btn btn--primary btn--squish"
+          disabled={isUpdating === draft.id}
+          onclick={async () => {
+            const id = draft.id;
+            draftState = { isOpen: false, loading: false, item: null };
+            await updateStatus(id, 'approved');
+          }}
+        >
+          Onayla ve Yayına Al
+        </button>
+      {/if}
+    {/snippet}
+  </Modal>
 {/if}
 
 <ImageLightbox

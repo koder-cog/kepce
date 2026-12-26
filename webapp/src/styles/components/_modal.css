@@ -68,6 +68,10 @@
     transform: scale(1) translateY(0);
   }
 
+  .c-modal--wide .c-modal__surface {
+    max-width: 920px;
+  }
+
   /* ── 4. Header ─────────────────────────────────────────────── */
   .c-modal__header {
     display: flex;

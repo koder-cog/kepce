@@ -139,7 +139,7 @@
         </span>
       </div>
 
-      <div class="admin-table-wrapper" role="region" aria-label="Sorgu Sonuçları">
+      <div class="table-wrapper" role="region" aria-label="Sorgu Sonuçları">
         <table class="admin-table">
           <thead>
             <tr>

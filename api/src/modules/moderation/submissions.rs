@@ -37,6 +37,10 @@ pub fn router() -> Router<crate::core::config::AppState> {
             "/submissions/:submission_id/file",
             get(get_submission_file_handler),
         )
+        .route(
+            "/submissions/:submission_id/draft",
+            get(get_submission_draft_handler),
+        )
 }
 
 #[derive(Debug, serde::Deserialize, Default)]
@@ -77,6 +81,28 @@ async fn update_submission_status_handler(
         "success": true,
         "id": updated.id,
         "status": updated.status
+    })))
+}
+
+async fn get_submission_draft_handler(
+    State(db): State<DatabaseConnection>,
+    _admin: AdminUser,
+    Path(submission_id): Path<i32>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let sub = menu_submissions::Entity::find_by_id(submission_id)
+        .one(&db)
+        .await
+        .map_err(ModerationError::DatabaseError)?
+        .ok_or(ModerationError::SubmissionNotFound)?;
+    Ok(Json(serde_json::json!({
+        "id": sub.id,
+        "city_slug": sub.city_slug,
+        "year": sub.year,
+        "month": sub.month,
+        "doc_type": sub.doc_type,
+        "status": sub.status,
+        "diagnostics": sub.diagnostics,
+        "draft_payload": sub.draft_payload,
     })))
 }
 
@@ -194,6 +220,8 @@ pub async fn get_submissions(
                 notes: sub.notes,
                 files,
                 status: sub.status,
+                doc_type: sub.doc_type,
+                has_draft: sub.draft_payload.is_some(),
                 diagnostics: sub.diagnostics,
                 reject_kind: sub.reject_kind,
                 file_sha256: sub.file_sha256,

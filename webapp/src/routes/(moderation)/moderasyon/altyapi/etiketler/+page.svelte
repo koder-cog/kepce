@@ -122,7 +122,7 @@
       {#each Object.entries(groupedTags) as [cat, list]}
         <div class="u-mb-lg">
           <h5 class="u-mb-sm u-text-bold u-text-capitalize">{cat} Kategorisi</h5>
-          <div class="admin-table-wrapper">
+          <div class="table-wrapper">
             <table class="admin-table">
               <thead>
                 <tr>

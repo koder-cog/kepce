@@ -225,7 +225,7 @@
       desc={'Arama kriterlerine uygun kimse yok.'}
     />
   {:else}
-    <div class="admin-table-wrapper">
+    <div class="table-wrapper">
       <table class="admin-table admin-table--hybrid">
         <thead>
           <tr>
