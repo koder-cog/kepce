@@ -54,6 +54,26 @@
     if (activeBtn && activeBtn.offsetWidth > 0) {
       indicatorLeft = activeBtn.offsetLeft;
       indicatorWidth = activeBtn.offsetWidth;
+
+      if (
+        containerEl.scrollWidth > containerEl.clientWidth &&
+        typeof containerEl.scrollTo === 'function'
+      ) {
+        const pad = 4;
+        const left = activeBtn.offsetLeft;
+        const right = left + activeBtn.offsetWidth;
+        const viewLeft = containerEl.scrollLeft;
+        const viewRight = viewLeft + containerEl.clientWidth;
+        const behavior = isReady ? 'smooth' : 'auto';
+        if (left < viewLeft + pad) {
+          containerEl.scrollTo({ left: Math.max(0, left - pad), behavior });
+        } else if (right > viewRight - pad) {
+          containerEl.scrollTo({
+            left: right - containerEl.clientWidth + pad,
+            behavior
+          });
+        }
+      }
     }
   }
 

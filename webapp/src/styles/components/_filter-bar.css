@@ -9,20 +9,11 @@
   .c-filter-bar__island {
     width: 100%;
     display: flex;
-    overflow-x: auto;
-    overflow-y: hidden;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
     padding: 2px 0;
   }
 
-  .c-filter-bar__island::-webkit-scrollbar {
-    display: none;
-  }
-
   .c-filter-bar__island .c-segmented-control {
-    min-width: 100%;
-    width: max-content;
+    width: 100%;
     border-radius: var(--radius-full);
     padding: 3px;
     background-color: var(--color-surface-sunken);

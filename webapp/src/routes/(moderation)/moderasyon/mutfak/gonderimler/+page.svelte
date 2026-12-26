@@ -6,6 +6,7 @@
   import FilterBar from '#lib/components/ui/FilterBar.svelte';
   import Modal from '#lib/components/ui/Modal.svelte';
   import ImageLightbox from '#lib/components/ui/ImageLightbox.svelte';
+  import ActionMenu from '#lib/components/features/menus/ActionMenu.svelte';
   import { icon } from '#lib/components/ui/icons.js';
   import { showToast } from '#lib/components/ui/toast.js';
 
@@ -13,7 +14,8 @@
   let isLoading = $state(true);
   let statusFilter = $state('pending');
   let isUpdating = $state(null);
-  let rejectMenuId = $state(null);
+  let rejectTarget = $state(null);
+  let rejectKind = $state('operator_invalid');
   let draftState = $state({ isOpen: false, loading: false, item: null });
   let lightboxState = $state({ isOpen: false, src: '', title: '', subtitle: '' });
 
@@ -61,11 +63,29 @@
     fetchSubmissions();
   }
 
+  const REJECT_OPTIONS = [
+    {
+      kind: 'operator_invalid',
+      title: 'Geçersiz Belge',
+      desc: 'Menü eksik, okunaksız veya yanlış döneme ait. Dosya kara listeye alınmaz.'
+    },
+    {
+      kind: 'system_error',
+      title: 'Sistem Hatası',
+      desc: 'OCR veya geçici altyapı hatası. Tekrar yükleme engellenmez.'
+    },
+    {
+      kind: 'operator_spam',
+      title: 'Spam / Kötü Niyet',
+      desc: "Alakasız veya kötü niyetli gönderim. Dosya hash'i kara listeye alınır."
+    }
+  ];
+
   async function updateStatus(id, newStatus, rejectKind = null) {
     isUpdating = id;
     try {
       await api.updateSubmissionStatus(id, newStatus, rejectKind);
-      rejectMenuId = null;
+      rejectTarget = null;
       showToast(newStatus === 'approved' ? 'Gönderim onaylandı.' : 'Gönderim reddedildi.');
       fetchSubmissions();
     } catch (err) {
@@ -73,6 +93,44 @@
     } finally {
       isUpdating = null;
     }
+  }
+
+  function getRowActions(sub) {
+    const items = [];
+    if (sub.has_draft) {
+      items.push({
+        label: 'Taslağı Gör',
+        icon: 'eye',
+        onClick: () => openDraftPreview(sub.id)
+      });
+    }
+    if (sub.status === 'rejected') {
+      items.push({
+        label: 'Engeli Kaldır ve Yeniden İşle',
+        icon: 'rotate-ccw',
+        variant: 'accent',
+        onClick: () => handleUnblock(sub.id)
+      });
+    } else {
+      if (sub.status !== 'approved') {
+        items.push({
+          label: 'Onayla ve Yayına Al',
+          icon: 'checkCircle',
+          variant: 'accent',
+          onClick: () => updateStatus(sub.id, 'approved')
+        });
+      }
+      items.push({
+        label: 'Reddet...',
+        icon: 'close',
+        variant: 'danger',
+        onClick: () => {
+          rejectKind = 'operator_invalid';
+          rejectTarget = sub;
+        }
+      });
+    }
+    return items;
   }
 
   async function handleUnblock(id) {
@@ -204,7 +262,7 @@
                 <div class="u-flex u-flex-col u-gap-2xs">
                   <span class="u-font-bold">{sub.username}</span>
                   {#if sub.user_is_banned}
-                    <span class="admin-slot-dish-tag admin-slot-dish-tag--alt">Yasaklı</span>
+                    <span class="c-badge-pill c-badge-pill--danger">Yasaklı</span>
                   {:else if sub.user_id}
                     <button
                       type="button"
@@ -228,7 +286,7 @@
                     {#if isImageFile(file)}
                       <button
                         type="button"
-                        class="btn btn--2xs btn--secondary btn--squish"
+                        class="btn btn--xs btn--secondary btn--squish"
                         onclick={() =>
                           (lightboxState = {
                             isOpen: true,
@@ -244,7 +302,7 @@
                         href={submissionFileUrl(sub.id, file)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="btn btn--2xs btn--secondary btn--squish"
+                        class="btn btn--xs btn--secondary btn--squish"
                       >
                         {file}
                       </a>
@@ -266,103 +324,21 @@
             </td>
             <td>
               {#if sub.status === 'approved'}
-                <span class="admin-slot-dish-tag">Onaylandı</span>
+                <span class="c-badge-pill c-badge-pill--positive">Onaylandı</span>
               {:else if sub.status === 'rejected'}
-                <span class="admin-slot-dish-tag admin-slot-dish-tag--alt">
+                <span class="c-badge-pill c-badge-pill--danger">
                   Reddedildi{sub.reject_kind
                     ? ` (${REJECT_KIND_LABELS[sub.reject_kind] || sub.reject_kind})`
                     : ''}
                 </span>
               {:else}
-                <span class="admin-slot-dish-tag admin-slot-dish-tag--alt">
+                <span class="c-badge-pill c-badge-pill--warning">
                   {STATUS_LABELS[sub.status] || sub.status}
                 </span>
               {/if}
             </td>
             <td class="col-actions">
-              <div class="submission-actions">
-                {#if sub.has_draft}
-                  <button
-                    type="button"
-                    class="btn btn--2xs btn--secondary btn--squish submission-icon-btn"
-                    title="Taslağı Gör"
-                    aria-label="Taslağı Gör"
-                    onclick={() => openDraftPreview(sub.id)}
-                  >
-                    {@html icon('eye', 15)}
-                  </button>
-                {/if}
-                {#if sub.status === 'rejected'}
-                  <button
-                    type="button"
-                    class="btn btn--2xs btn--primary btn--squish submission-icon-btn"
-                    disabled={isUpdating === sub.id}
-                    title="Engeli Kaldır"
-                    aria-label="Engeli Kaldır"
-                    onclick={() => handleUnblock(sub.id)}
-                  >
-                    {@html icon('rotate-ccw', 15)}
-                  </button>
-                {:else if rejectMenuId === sub.id}
-                  <div class="submission-reject-grid">
-                    <button
-                      type="button"
-                      class="btn btn--2xs btn--secondary btn--squish"
-                      disabled={isUpdating === sub.id}
-                      onclick={() => updateStatus(sub.id, 'rejected', 'operator_invalid')}
-                    >
-                      Geçersiz
-                    </button>
-                    <button
-                      type="button"
-                      class="btn btn--2xs btn--secondary btn--squish"
-                      disabled={isUpdating === sub.id}
-                      onclick={() => updateStatus(sub.id, 'rejected', 'system_error')}
-                    >
-                      Sistem Hatası
-                    </button>
-                    <button
-                      type="button"
-                      class="btn btn--2xs btn--secondary btn--squish"
-                      disabled={isUpdating === sub.id}
-                      onclick={() => updateStatus(sub.id, 'rejected', 'operator_spam')}
-                    >
-                      Spam
-                    </button>
-                    <button
-                      type="button"
-                      class="btn btn--2xs btn--ghost btn--squish"
-                      disabled={isUpdating === sub.id}
-                      onclick={() => (rejectMenuId = null)}
-                    >
-                      Vazgeç
-                    </button>
-                  </div>
-                {:else}
-                  {#if sub.status !== 'approved'}
-                    <button
-                      type="button"
-                      class="btn btn--2xs btn--primary btn--squish submission-icon-btn"
-                      disabled={isUpdating === sub.id}
-                      title="Onayla ve Yayına Al"
-                      aria-label="Onayla ve Yayına Al"
-                      onclick={() => updateStatus(sub.id, 'approved')}
-                    >
-                      {@html icon('checkCircle', 15)}
-                    </button>
-                  {/if}
-                  <button
-                    type="button"
-                    class="btn btn--2xs btn--secondary btn--squish submission-icon-btn"
-                    disabled={isUpdating === sub.id}
-                    title="Reddet"
-                    aria-label="Reddet"
-                    onclick={() => (rejectMenuId = sub.id)}
-                  >
-                    {@html icon('close', 15)}
-                  </button>
-                {/if}
-              </div>
+              <ActionMenu items={getRowActions(sub)} />
             </td>
           </tr>
         {/each}
@@ -489,6 +465,57 @@
           Onayla ve Yayına Al
         </button>
       {/if}
+    {/snippet}
+  </Modal>
+{/if}
+
+{#if rejectTarget}
+  <Modal
+    options={{
+      title: `Gönderimi Reddet (#${rejectTarget.id} - ${rejectTarget.city_slug})`,
+      iconHtml: icon('alert', 22),
+      iconVariant: 'danger'
+    }}
+    onClose={() => (rejectTarget = null)}
+  >
+    {#snippet children()}
+      <div class="c-boxed-list">
+        {#each REJECT_OPTIONS as opt (opt.kind)}
+          <label class="c-list-row">
+            <div class="c-list-row__content">
+              <span class="c-list-row__title">{opt.title}</span>
+              <span class="c-list-row__desc">{opt.desc}</span>
+            </div>
+            <div class="c-list-row__control">
+              <input
+                type="radio"
+                class="c-input-hidden"
+                name="reject-kind"
+                value={opt.kind}
+                bind:group={rejectKind}
+              />
+              <div class="c-radio"></div>
+            </div>
+          </label>
+        {/each}
+      </div>
+    {/snippet}
+    {#snippet footer()}
+      <button
+        type="button"
+        class="btn btn--secondary btn--squish"
+        onclick={() => (rejectTarget = null)}
+      >
+        Vazgeç
+      </button>
+      <button
+        type="button"
+        class="btn btn--danger btn--squish"
+        disabled={isUpdating === rejectTarget.id}
+        onclick={() => updateStatus(rejectTarget.id, 'rejected', rejectKind)}
+      >
+        Reddet
+      </button>
     {/snippet}
   </Modal>
 {/if}

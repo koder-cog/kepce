@@ -199,6 +199,7 @@
     margin-right: 2px;
     line-height: 1.3;
     vertical-align: middle;
+    white-space: nowrap;
   }
 
   .c-badge-pill svg {
@@ -226,6 +227,11 @@
   .c-badge-pill--warning {
     background: rgba(var(--color-warning-rgb), 0.18);
     color: var(--color-warning-text);
+  }
+
+  .c-badge-pill--danger {
+    background: rgba(var(--color-accent-negative-rgb), 0.15);
+    color: var(--color-error-text);
   }
 
   .c-badge-pill--positive {

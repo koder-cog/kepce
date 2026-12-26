@@ -1,6 +1,7 @@
 <script>
   import { tick } from 'svelte';
   import Modal from '#lib/components/ui/Modal.svelte';
+  import SegmentedControl from '#lib/components/ui/SegmentedControl.svelte';
   import { icon } from '#lib/components/ui/icons.js';
   import { api } from '#lib/api/index.js';
   import { showToast } from '#lib/components/ui/toast.js';
@@ -174,7 +175,7 @@
               {#if menu?.meal_type === 'breakfast' || !slots.some((s) => s.primary)}
                 <button
                   type="button"
-                  class="btn btn--2xs btn--ghost btn--squish"
+                  class="btn btn--xs btn--secondary btn--squish"
                   disabled={isApplyingTemplate}
                   onclick={applyBreakfastTemplate}
                   title="Standart KYK kahvaltı ögelerini otomatik doldurur"
@@ -184,7 +185,7 @@
               {/if}
               <button
                 type="button"
-                class="btn btn--2xs btn--secondary btn--squish"
+                class="btn btn--xs btn--secondary btn--squish"
                 onclick={addNewSlot}
                 title="Yeni yemek sırası ekle"
               >
@@ -192,7 +193,7 @@
               </button>
             </div>
           </div>
-          <div class="admin-slots-container">
+          <div class="c-boxed-list admin-slots-container">
             {#each slots as slot, sIdx}
               <MenuEditorRow
                 {slot}
@@ -221,70 +222,87 @@
 
         <div class="menu-editor-sidebar">
           <div class="c-modal__form-group">
-            <label for="dish-search" class="c-modal__label u-mb-xs">
-              Yemek Ekle:
-              <span class="u-color-primary u-font-bold">
-                Sıra {activeTarget.slotIndex + 1} ({activeTarget.isAlternative
-                  ? 'Alternatif'
-                  : 'Asıl Yemek'})
+            <div class="menu-editor-target">
+              <span class="c-modal__label u-mb-0">
+                Hedef: <strong>Sıra {activeTarget.slotIndex + 1}</strong>
               </span>
-            </label>
+              <SegmentedControl
+                value={activeTarget.isAlternative ? 'alt' : 'primary'}
+                options={[
+                  { value: 'primary', label: 'Asıl' },
+                  { value: 'alt', label: 'Alternatif' }
+                ]}
+                onChange={(val) =>
+                  (activeTarget = { ...activeTarget, isAlternative: val === 'alt' })}
+              />
+            </div>
             <div class="admin-search-wrapper">
               <input
                 id="dish-search"
                 type="text"
                 class="c-modal__input"
                 placeholder="Yemek ismi yaz..."
+                aria-label="Yemek ara"
                 value={searchQuery}
                 oninput={handleSearchInput}
               />
             </div>
             {#if searchResults.length > 0}
-              <div class="admin-modal-search-results u-mt-xs">
-                {#each searchResults as d}
-                  <div class="dish-item-select">
-                    <div>
-                      <div class="u-text-sm u-font-bold">{d.name}</div>
-                      <div class="u-text-xs u-color-muted">
-                        ID: {d.id} | {d.category || 'Kategorisiz'}
-                      </div>
-                    </div>
+              <div class="c-boxed-list admin-modal-search-results">
+                {#each searchResults as d (d.id)}
+                  <div class="c-list-row c-list-row--regular">
                     <button
                       type="button"
-                      class="btn btn--2xs btn--primary btn--squish add-dish-btn"
+                      class="c-list-row__content menu-slot-row__trigger"
                       onclick={() => addDishToSlot(d)}
                     >
-                      Ekle
+                      <span class="c-list-row__title">{d.name}</span>
+                      <span class="c-list-row__desc">
+                        ID: {d.id} | {d.category || 'Kategorisiz'}
+                      </span>
                     </button>
+                    <div class="c-list-row__actions">
+                      <button
+                        type="button"
+                        class="btn btn--xs btn--primary btn--squish"
+                        onclick={() => addDishToSlot(d)}
+                      >
+                        Ekle
+                      </button>
+                    </div>
                   </div>
                 {/each}
               </div>
             {/if}
           </div>
 
-          <div class="c-modal__form-group">
-            <label for="menu-notice" class="c-modal__label">Günün Özel Uyarısı</label>
-            <input
-              id="menu-notice"
-              type="text"
-              class="c-modal__input"
-              placeholder="Örn: Numune tepsisinden derlenmiştir."
-              bind:value={notice}
-            />
-            <span class="u-text-xs u-color-muted u-mt-2xs">
-              Doluysa gün kutusunda sarı uyarı kartı gösterilir.
-            </span>
-          </div>
+          <hr class="admin-divider" />
 
-          <div class="c-modal__form-group">
-            <label for="menu-source-type" class="c-modal__label">Kaynak Türü</label>
-            <input
-              id="menu-source-type"
-              type="text"
-              class="c-modal__input"
-              placeholder="kepce-admin, kepce-kullanici, kepce-anonim..."
-              bind:value={sourceType}
-            />
+          <div class="menu-editor-meta">
+            <div class="menu-editor-meta__field">
+              <label for="menu-notice" class="c-modal__label">Günün Özel Uyarısı</label>
+              <input
+                id="menu-notice"
+                type="text"
+                class="c-modal__input"
+                placeholder="Örn: Numune tepsisinden derlenmiştir."
+                bind:value={notice}
+              />
+              <span class="u-text-xs u-color-muted">
+                Doluysa gün kutusunda sarı uyarı kartı gösterilir.
+              </span>
+            </div>
+
+            <div class="menu-editor-meta__field">
+              <label for="menu-source-type" class="c-modal__label">Kaynak Türü</label>
+              <input
+                id="menu-source-type"
+                type="text"
+                class="c-modal__input"
+                placeholder="kepce-admin, kepce-kullanici, kepce-anonim..."
+                bind:value={sourceType}
+              />
+            </div>
           </div>
         </div>
       </div>
