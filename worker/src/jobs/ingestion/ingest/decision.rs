@@ -237,7 +237,7 @@ fn evaluate_daily_menu(
     if span_gaps > 0 {
         reason_parts.push(format!("tarih aralığında {span_gaps} gün eksik veya kopuk"));
     } else if found_days < 14 {
-        reason_parts.push(format!("yalnızca {found_days} gün okunabildi"));
+        reason_parts.push("otomatik onay için en az 14 gün gerekiyor".to_string());
     }
     if invalid_dates > 0 {
         reason_parts.push(format!("{invalid_dates} geçersiz tarih var"));

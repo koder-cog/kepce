@@ -353,7 +353,8 @@ pub async fn approve_submission(
         p
     };
 
-    let scope_month = Some((sub.year, sub.month as u32));
+    let scope_month = shared::domain::ingest::publisher::infer_dominant_scope_month(&payload)
+        .or(Some((sub.year, sub.month as u32)));
     let source_type = "kepce-admin";
     let report = writer::write_payload(
         db,

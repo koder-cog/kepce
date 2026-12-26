@@ -246,7 +246,9 @@ pub async fn update_submission_status(
                 serde_json::from_value(draft_val.clone()).map_err(|e| {
                     ModerationError::InvalidSubmissionStatus(format!("Taslak JSON bozuk: {e}"))
                 })?;
-            let scope_month = Some((sub.year, sub.month as u32));
+            let scope_month =
+                shared::domain::ingest::publisher::infer_dominant_scope_month(&payload)
+                    .or(Some((sub.year, sub.month as u32)));
             let report = shared::domain::ingest::publisher::publish_payload(
                 db,
                 &sub.city_slug,

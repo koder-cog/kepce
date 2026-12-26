@@ -1234,6 +1234,24 @@ fn build_keep_set(db: &MenuDatabase) -> HashSet<(NaiveDate, String)> {
     keep
 }
 
+pub fn infer_dominant_scope_month(payload: &ParsedDocumentPayload) -> Option<(i32, u32)> {
+    let menu_db = match payload {
+        ParsedDocumentPayload::DailyMenu(db) => db,
+        ParsedDocumentPayload::Compound { menu: Some(db), .. } => db,
+        _ => return None,
+    };
+    let mut counts: HashMap<(i32, u32), usize> = HashMap::new();
+    for date_str in menu_db.keys() {
+        if let Ok(d) = NaiveDate::parse_from_str(date_str, "%Y-%m-%d") {
+            *counts.entry((d.year(), d.month())).or_insert(0) += 1;
+        }
+    }
+    counts
+        .into_iter()
+        .max_by_key(|&(_, count)| count)
+        .map(|(ym, _)| ym)
+}
+
 pub fn filter_to_scope(db: MenuDatabase, scope_month: (i32, u32)) -> (MenuDatabase, Vec<String>) {
     let mut kept = MenuDatabase::new();
     let mut dropped = Vec::new();
@@ -1622,5 +1640,17 @@ mod tests {
             extract_takeaway_package_numbers("AL GÖTÜR MENÜ 1 ve 4"),
             vec![1, 4]
         );
+    }
+
+    #[test]
+    fn test_infer_dominant_scope_month() {
+        use crate::domain::ingest::models::DayData;
+        let mut db = MenuDatabase::new();
+        for day in 1..=30 {
+            db.insert(format!("2026-04-{day:02}"), DayData::default());
+        }
+        db.insert("2026-05-01".to_string(), DayData::default());
+        let payload = ParsedDocumentPayload::DailyMenu(db);
+        assert_eq!(infer_dominant_scope_month(&payload), Some((2026, 4)));
     }
 }
