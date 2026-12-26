@@ -148,42 +148,119 @@ pub fn correct_document(bytes: &[u8], mime_type: &str) -> CorrectedDocument {
     }
 }
 
-/// Belgeyi sayfa bazında ayrıştırıp her sayfanın yönünü dik (0° upright) hale getirir.
-/// - Taranmış PDF ise: lopdf ile her sayfanın gömülü raster görseli çıkarılır ve düzeltilir.
-/// - Görsel veya vektörel PDF ise: tek/mevcut sayfa olarak yön düzeltmesinden geçirilir.
+/// PDF sayfalarını `pdfium-render` ile en fazla `max_dim` genişlik/yükseklikte PNG olarak rasterize eder.
+fn render_pdf_pages_as_png(bytes: &[u8], max_dim: i32) -> Result<Vec<(usize, Vec<u8>)>> {
+    use pdfium_render::prelude::*;
+
+    let pdfium = crate::pipeline::l0_router::digital_pdf::pdfium_instance()?
+        .lock()
+        .map_err(|_| anyhow::anyhow!("PDFium kilidi bozuldu"))?;
+    let doc = pdfium
+        .load_pdf_from_byte_slice(bytes, None)
+        .context("PDF rasterizasyon için pdfium ile açılamadı")?;
+
+    let max_pages = max_pdf_pages();
+    let mut out = Vec::new();
+    for (idx, page) in doc.pages().iter().take(max_pages).enumerate() {
+        let cfg = PdfRenderConfig::new()
+            .set_target_width(max_dim)
+            .set_maximum_height(max_dim)
+            .render_form_data(false);
+        let bitmap = page
+            .render_with_config(&cfg)
+            .with_context(|| format!("PDF sayfa {} PNG'ye çevrilemedi", idx + 1))?;
+        let dyn_img = bitmap
+            .as_image()
+            .with_context(|| format!("PDF sayfa {} görsele çevrilemedi", idx + 1))?;
+        let mut png_buf = std::io::Cursor::new(Vec::new());
+        dyn_img
+            .write_to(&mut png_buf, image::ImageFormat::Png)
+            .context("PDF sayfası PNG olarak kodlanamadı")?;
+        out.push((idx + 1, png_buf.into_inner()));
+    }
+    Ok(out)
+}
+
+/// Görseli en büyük kenarı `max_dim` piksele sığacak şekilde ölçekler.
+fn clamp_image_dimensions(bytes: &[u8], max_dim: u32) -> Option<(Vec<u8>, &'static str)> {
+    let img = image::load_from_memory(bytes).ok()?;
+    let (w, h) = (img.width(), img.height());
+    if w <= max_dim && h <= max_dim {
+        return None;
+    }
+    let resized = img.resize(max_dim, max_dim, image::imageops::FilterType::Lanczos3);
+    let mut buf = std::io::Cursor::new(Vec::new());
+    resized.write_to(&mut buf, image::ImageFormat::Png).ok()?;
+    Some((buf.into_inner(), "image/png"))
+}
+
+/// Belgeyi sayfa bazında ayrıştırıp yönünü düzeltir (ham `application/pdf` asla VLM'e iletilmez).
+/// - PDF ise: önce `lopdf` ile gömülü raster görseller, yoksa `pdfium` ile PNG sayfalar üretilir.
+/// - Görsel ise: EXIF + `PP-LCNet_x1_0_doc_ori` (doğal 224×224 metin pencereleri) ile düzeltilir.
 pub fn prepare_pages_for_extraction(bytes: &[u8], mime_type: &str) -> Vec<DocumentPage> {
+    const MAX_PDF_RENDER_DIM: i32 = 2200;
+    const MAX_IMAGE_DIM: u32 = 4200;
+
     if mime_type == "application/pdf" {
         let extracted_images = extract_page_images_from_pdf(bytes);
         if !extracted_images.is_empty() {
             let mut pages = Vec::with_capacity(extracted_images.len());
             for (page_num, img_bytes, img_mime) in extracted_images {
-                let corrected = match correct_image(&img_bytes, img_mime) {
-                    Ok(c) => c.bytes,
-                    Err(_) => img_bytes,
+                let (corr_bytes, corr_mime) = match correct_image(&img_bytes, img_mime) {
+                    Ok(c) => (c.bytes, c.mime_type),
+                    Err(_) => (img_bytes, img_mime.to_string()),
                 };
+                let (final_bytes, final_mime) =
+                    match clamp_image_dimensions(&corr_bytes, MAX_IMAGE_DIM) {
+                        Some((resized, m)) => (resized, m.to_string()),
+                        None => (corr_bytes, corr_mime),
+                    };
                 pages.push(DocumentPage {
                     page_number: page_num,
-                    bytes: corrected,
-                    mime_type: "image/jpeg".to_string(),
+                    bytes: final_bytes,
+                    mime_type: final_mime,
                 });
             }
             return pages;
         }
 
-        let corrected = correct_document(bytes, mime_type);
-        vec![DocumentPage {
-            page_number: 1,
-            bytes: corrected.bytes,
-            mime_type: corrected.mime_type,
-        }]
-    } else {
-        let corrected = correct_document(bytes, mime_type);
-        vec![DocumentPage {
-            page_number: 1,
-            bytes: corrected.bytes,
-            mime_type: corrected.mime_type,
-        }]
+        match render_pdf_pages_as_png(bytes, MAX_PDF_RENDER_DIM) {
+            Ok(rendered) if !rendered.is_empty() => {
+                let mut pages = Vec::with_capacity(rendered.len());
+                for (page_num, png_bytes) in rendered {
+                    let (final_bytes, final_mime) = match correct_image(&png_bytes, "image/png") {
+                        Ok(c) => (c.bytes, c.mime_type),
+                        Err(_) => (png_bytes, "image/png".to_string()),
+                    };
+                    pages.push(DocumentPage {
+                        page_number: page_num,
+                        bytes: final_bytes,
+                        mime_type: final_mime,
+                    });
+                }
+                return pages;
+            }
+            Ok(_) => {
+                tracing::warn!("PDF rasterizasyonu 0 sayfa üretti");
+                return Vec::new();
+            }
+            Err(e) => {
+                tracing::error!("PDF zorunlu PNG rasterizasyonu başarısız: {e:#}");
+                return Vec::new();
+            }
+        }
     }
+
+    let corrected = correct_document(bytes, mime_type);
+    let (final_bytes, final_mime) = match clamp_image_dimensions(&corrected.bytes, MAX_IMAGE_DIM) {
+        Some((resized, m)) => (resized, m.to_string()),
+        None => (corrected.bytes, corrected.mime_type),
+    };
+    vec![DocumentPage {
+        page_number: 1,
+        bytes: final_bytes,
+        mime_type: final_mime,
+    }]
 }
 
 // ---------------------------------------------------------------------------
@@ -214,18 +291,12 @@ const CLASS_ROTATIONS: [Rotation; 4] = [
 ];
 
 /// Sınıflandırıcı kararının uygulanması için standart ve çapraz doğrulamalı eşikler.
-///
-/// PP-LCNet_x1_0_doc_ori olasılıkları yayvandır (doğru sınıf ~0.35-0.40, diğerleri ~0.20);
-/// bu yüzden mutlak eşik yerine marj esaslı karar daha güvenilirdir.
-const CLASSIFIER_MIN_PROB: f32 = 0.35;
-const CLASSIFIER_MIN_MARGIN: f32 = 0.15;
+const CLASSIFIER_MIN_PROB: f32 = 0.70;
+const CLASSIFIER_MIN_MARGIN: f32 = 0.25;
 
-/// Projeksiyon profili ekseniyle (yatay/dikey) bağımsız olarak teyit edildiğinde kullanılan esnek eşikler.
-const CLASSIFIER_AGREED_MIN_PROB: f32 = 0.30;
-const CLASSIFIER_AGREED_MIN_MARGIN: f32 = 0.10;
-
-/// Uzun kenar boyunca alınan kırpma sayısı (başlangıç, orta, bitiş).
-const NUM_CROPS: usize = 3;
+/// Projeksiyon profili ekseniyle (yatay/dikey) bağımsız olarak teyit edildiğinde kullanılan eşikler.
+const CLASSIFIER_AGREED_MIN_PROB: f32 = 0.55;
+const CLASSIFIER_AGREED_MIN_MARGIN: f32 = 0.15;
 
 static ORIENTATION_SESSION: OnceLock<Option<Mutex<Session>>> = OnceLock::new();
 
@@ -318,22 +389,11 @@ pub fn decide_orientation(img: &DynamicImage) -> PageOrientation {
         );
     }
 
-    // Projeksiyon yalnızca yeterli güvende uygulanır (yön sinyali genelde yoktur).
+    // Projeksiyon yalnızca yeterli güvende uygulanır; belirsiz durumda sayfayı
+    // yanlışlıkla baş aşağı çevirmemek için dokunulmaz.
     let projection = detect_orientation(&gray);
     if projection.confidence >= MIN_CONFIDENCE {
         projection
-    } else if axis == PageAxis::Vertical {
-        // Eksen dikey olduğunda metin satırları kesinlikle 90° veya 270° yatıktır.
-        // Tablo ızgarası içeren taranmış belgelerde hücre çizgileri descender ağırlık merkezini
-        // baskılasa dahi yatay okuma eksenine geçiş için projeksiyon kararı uygulanır.
-        let rotation = match projection.rotation {
-            Rotation::Cw90 | Rotation::Cw270 => projection.rotation,
-            _ => Rotation::Cw270,
-        };
-        PageOrientation {
-            rotation,
-            confidence: 0.8,
-        }
     } else {
         PageOrientation {
             rotation: Rotation::None,
@@ -405,51 +465,148 @@ fn classify_orientation(img: &DynamicImage) -> Option<PageOrientation> {
     })
 }
 
-/// 4 sınıfın birleşik softmax olasılıklarını döndürür.
-/// Çoklu kırpma (başlangıç, orta, bitiş) ile dokümanın farklı alanları taranır
-/// ve olasılıkların ortalaması alınır.
+/// 4 sınıfın (`0°`, `90°`, `180°`, `270°`) olasılık dağılımını döndürür.
+///
+/// `PP-LCNet_x1_0_doc_ori` resmi ONNX grafiği sonunda zaten `Softmax` katmanı
+/// içerir; çıktı olasılık dağılımıysa ikinci kez softmax uygulanmaz.
+/// 4 sınıfın (`0°`, `90°`, `180°`, `270°`) olasılık dağılımını döndürür.
+///
+/// Yoğun tablo belgelerinde tüm sayfayı 224×224'e sıkıştırmak harfleri 1 piksele
+/// ezdiği için sayfa en fazla 2400 px uzun kenara indirilir, kenar yoğunluğu en
+/// yüksek 3 doğal 224×224 metin penceresi tek batch halinde `PP-LCNet_x1_0_doc_ori`
+/// modeline verilir ve olasılıkların ortalaması alınır.
 pub fn classify_probs(img: &DynamicImage) -> Option<Vec<f32>> {
     let session = orientation_session()?;
 
-    // Yüksek çözünürlüklü fotoğraflarda tüm sayfayı 256'ya sıkıştırmak harfleri
-    // 1 piksele indirip 0° ile 180° arasındaki karakter ayırt ediciliğini bozar.
-    // Bu yüzden büyük görsellerde tablonun asıl yazı içeren merkez alanına odaklanılır.
-    let focused = if img.width() > 1200 || img.height() > 1200 {
-        let (iw, ih) = (img.width(), img.height());
-        let crop_w = (iw as f32 * 0.55) as u32;
-        let crop_h = (ih as f32 * 0.55) as u32;
-        let crop_x = (iw - crop_w) / 2;
-        let crop_y = (ih - crop_h) / 2;
-        img.crop_imm(crop_x, crop_y, crop_w, crop_h)
-    } else {
-        img.clone()
-    };
-
-    let input = ort::value::Value::from_array(model_input_array(&focused)).ok()?;
-
     let mut guard = session.lock().ok()?;
     let input_name = guard.inputs().first()?.name().to_string();
+    let tensor_arr = native_text_tiles_bgr_array(img);
+    let batch_size = tensor_arr.shape()[0];
+    let input = ort::value::Value::from_array(tensor_arr).ok()?;
     let outputs = guard.run(ort::inputs![input_name.as_str() => input]).ok()?;
-    let (_, logits) = outputs[0].try_extract_tensor::<f32>().ok()?;
+    let (_, raw) = outputs[0].try_extract_tensor::<f32>().ok()?;
     let num_classes = CLASS_ROTATIONS.len();
-    if logits.len() < NUM_CROPS * num_classes {
+    if raw.len() < batch_size * num_classes {
         return None;
     }
 
     let mut avg_probs = vec![0.0f32; num_classes];
-    for b in 0..NUM_CROPS {
-        let crop_logits = &logits[b * num_classes..(b + 1) * num_classes];
-        let crop_probs = softmax(crop_logits);
-        for c in 0..num_classes {
-            avg_probs[c] += crop_probs[c] / (NUM_CROPS as f32);
+    for b in 0..batch_size {
+        let slice = &raw[b * num_classes..(b + 1) * num_classes];
+        let sum: f32 = slice.iter().sum();
+        let already_probs =
+            slice.iter().all(|v| (0.0..=1.0).contains(v)) && (sum - 1.0).abs() <= 0.02;
+        if already_probs {
+            for c in 0..num_classes {
+                avg_probs[c] += slice[c] / (batch_size as f32);
+            }
+        } else {
+            let p = softmax(slice);
+            for c in 0..num_classes {
+                avg_probs[c] += p[c] / (batch_size as f32);
+            }
         }
     }
     Some(avg_probs)
 }
 
-/// `PP-LCNet_x1_0_doc_ori` çoklu kırpma girdisi:
-/// Kısa kenar 256'ya ölçeklenir, uzun kenar boyunca 3 kırpma (başlangıç, orta, bitiş)
-/// çıkarılır. Her biri ImageNet normalizasyonu ile `[3, 3, 224, 224]` tensörüne yerleştirilir.
+/// 224×224 penceredeki metin kenar yoğunluğunu ölçer (boş beyaz kenarları elemek için).
+fn tile_edge_energy(rgb: &image::RgbImage, left: u32, top: u32, side: u32) -> u64 {
+    let mut energy = 0u64;
+    let max_x = (left + side).saturating_sub(2);
+    let max_y = (top + side).saturating_sub(2);
+    let mut y = top;
+    while y < max_y {
+        let mut x = left;
+        while x < max_x {
+            let p = rgb.get_pixel(x, y).0;
+            let pr = rgb.get_pixel(x + 2, y).0;
+            let pd = rgb.get_pixel(x, y + 2).0;
+            let l = p[0] as i32 + p[1] as i32 + p[2] as i32;
+            let lr = pr[0] as i32 + pr[1] as i32 + pr[2] as i32;
+            let ld = pd[0] as i32 + pd[1] as i32 + pd[2] as i32;
+            energy += (l - lr).unsigned_abs() as u64 + (l - ld).unsigned_abs() as u64;
+            x += 4;
+        }
+        y += 4;
+    }
+    energy
+}
+
+/// En fazla 2400 px uzun kenarda en yüksek metin yoğunluklu 3 adet doğal 224×224
+/// pencereyi seçip PaddleX/OpenCV BGR sırasıyla `[N, 3, 224, 224]` tensörü üretir.
+fn native_text_tiles_bgr_array(img: &DynamicImage) -> ndarray::Array4<f32> {
+    const MAX_LONG_SIDE: u32 = 2400;
+    const TOP_K_TILES: usize = 9;
+
+    let working = if img.width().max(img.height()) > MAX_LONG_SIDE {
+        img.resize(
+            MAX_LONG_SIDE,
+            MAX_LONG_SIDE,
+            image::imageops::FilterType::Triangle,
+        )
+    } else {
+        img.clone()
+    };
+    let rgb = working.to_rgb8();
+    let (w, h) = (rgb.width(), rgb.height());
+    let side = MODEL_INPUT_SIZE;
+
+    if w < side || h < side {
+        return model_input_array(img);
+    }
+
+    let margin_x = if w > side + 80 { w / 12 } else { 0 };
+    let margin_y = if h > side + 80 { h / 12 } else { 0 };
+    let span_x = w.saturating_sub(side + 2 * margin_x);
+    let span_y = h.saturating_sub(side + 2 * margin_y);
+
+    let grid = 4usize;
+    let mut candidates: Vec<(u64, u32, u32)> = Vec::with_capacity(grid * grid);
+    for gy in 0..grid {
+        let top = if grid > 1 {
+            margin_y + (span_y * gy as u32) / (grid as u32 - 1)
+        } else {
+            margin_y
+        };
+        for gx in 0..grid {
+            let left = if grid > 1 {
+                margin_x + (span_x * gx as u32) / (grid as u32 - 1)
+            } else {
+                margin_x
+            };
+            let energy = tile_edge_energy(&rgb, left, top, side);
+            candidates.push((energy, left, top));
+        }
+    }
+    candidates.sort_by_key(|a| std::cmp::Reverse(a.0));
+    candidates.truncate(TOP_K_TILES);
+
+    let side_usize = side as usize;
+    let plane = side_usize * side_usize;
+    let batch = candidates.len();
+    let mut data = vec![0f32; batch * 3 * plane];
+
+    for (b, &(_, left, top)) in candidates.iter().enumerate() {
+        let cropped = image::imageops::crop_imm(&rgb, left, top, side, side).to_image();
+        let batch_offset = b * 3 * plane;
+        for (x, y, px) in cropped.enumerate_pixels() {
+            let idx = y as usize * side_usize + x as usize;
+            let bgr = [px.0[2], px.0[1], px.0[0]];
+            for c in 0..3 {
+                let v = bgr[c] as f32 / 255.0;
+                data[batch_offset + c * plane + idx] = (v - MODEL_MEAN[c]) / MODEL_STD[c];
+            }
+        }
+    }
+
+    ndarray::Array4::from_shape_vec((batch, 3, side_usize, side_usize), data)
+        .expect("ONNX girdi tensörü şekli veriyle tutarlı olmalı")
+}
+
+/// `PP-LCNet_x1_0_doc_ori` resmi `inference.yml` ön işlemesi:
+/// tam sayfanın kısa kenarı 256 px'e ölçeklenir, merkezden 224×224 kırpılır,
+/// OpenCV BGR kanal sırasıyla ImageNet normalizasyonu uygulanıp `[1, 3, 224, 224]` üretilir.
 fn model_input_array(img: &DynamicImage) -> ndarray::Array4<f32> {
     let rgb = img.to_rgb8();
     let (w, h) = (rgb.width().max(1), rgb.height().max(1));
@@ -462,29 +619,22 @@ fn model_input_array(img: &DynamicImage) -> ndarray::Array4<f32> {
     let side_u32 = MODEL_INPUT_SIZE.min(nw).min(nh);
     let side = side_u32 as usize;
     let plane = side * side;
+    let left = (nw - side_u32) / 2;
+    let top = (nh - side_u32) / 2;
+    let cropped = image::imageops::crop_imm(&resized, left, top, side_u32, side_u32).to_image();
 
-    let crop_coords: [(u32, u32); NUM_CROPS] = if nw >= nh {
-        let y = (nh - side_u32) / 2;
-        [(0, y), ((nw - side_u32) / 2, y), (nw - side_u32, y)]
-    } else {
-        let x = (nw - side_u32) / 2;
-        [(x, 0), (x, (nh - side_u32) / 2), (x, nh - side_u32)]
-    };
-
-    let mut batch_data = vec![0f32; NUM_CROPS * 3 * plane];
-    for (b, &(left, top)) in crop_coords.iter().enumerate() {
-        let cropped = image::imageops::crop_imm(&resized, left, top, side_u32, side_u32).to_image();
-        let batch_offset = b * 3 * plane;
-        for (x, y, px) in cropped.enumerate_pixels() {
-            let idx = y as usize * side + x as usize;
-            for c in 0..3 {
-                let v = px.0[c] as f32 / 255.0;
-                batch_data[batch_offset + c * plane + idx] = (v - MODEL_MEAN[c]) / MODEL_STD[c];
-            }
+    let mut data = vec![0f32; 3 * plane];
+    for (x, y, px) in cropped.enumerate_pixels() {
+        let idx = y as usize * side + x as usize;
+        // PaddleX / OpenCV BGR sırası: kanal 0 = B, kanal 1 = G, kanal 2 = R.
+        let bgr = [px.0[2], px.0[1], px.0[0]];
+        for c in 0..3 {
+            let v = bgr[c] as f32 / 255.0;
+            data[c * plane + idx] = (v - MODEL_MEAN[c]) / MODEL_STD[c];
         }
     }
 
-    ndarray::Array4::from_shape_vec((NUM_CROPS, 3, side, side), batch_data)
+    ndarray::Array4::from_shape_vec((1, 3, side, side), data)
         .expect("ONNX girdi tensörü şekli veriyle tutarlı olmalı")
 }
 
@@ -627,9 +777,9 @@ fn correct_pdf(bytes: &[u8]) -> Result<CorrectedDocument> {
 fn detect_pdf_page_rotations(bytes: &[u8]) -> Result<Vec<PageOrientation>> {
     use pdfium_render::prelude::*;
 
-    let bindings = Pdfium::bind_to_system_library()
-        .context("libpdfium.so yüklenemedi (worker imajında mevcut mu?)")?;
-    let pdfium = Pdfium::new(bindings);
+    let pdfium = crate::pipeline::l0_router::digital_pdf::pdfium_instance()?
+        .lock()
+        .map_err(|_| anyhow::anyhow!("PDFium kilidi bozuldu"))?;
 
     let doc = pdfium
         .load_pdf_from_byte_slice(bytes, None)

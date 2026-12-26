@@ -1,5 +1,6 @@
 use crate::modules::platform::dto::developer::MenuSubmissionResponseDto;
 use sea_orm::*;
+use sha2::{Digest, Sha256};
 use shared::entities::{cities, menu_submissions, prelude::*};
 use uuid::Uuid;
 
@@ -72,6 +73,77 @@ fn verify_file_signature(data: &[u8], ext: &str) -> bool {
         "webp" => data.starts_with(b"RIFF") && data.len() >= 12 && &data[8..12] == b"WEBP",
         _ => false,
     }
+}
+
+/// Görsel yüklemesinde KVKK gereği EXIF (GPS, cihaz) bilgisini sınırda temizler;
+/// varsa EXIF yön etiketini önce piksellere uygular, ardından yeniden kodlar.
+fn strip_exif_and_normalize_image(data: &[u8], ext: &str) -> Vec<u8> {
+    use image::ImageDecoder;
+
+    if !matches!(ext, "jpg" | "jpeg" | "png" | "webp") {
+        return data.to_vec();
+    }
+    let Ok(reader) = image::ImageReader::new(std::io::Cursor::new(data)).with_guessed_format()
+    else {
+        return data.to_vec();
+    };
+    let Ok(mut decoder) = reader.into_decoder() else {
+        return data.to_vec();
+    };
+    let orientation = decoder
+        .orientation()
+        .unwrap_or(image::metadata::Orientation::NoTransforms);
+    let Ok(mut img) = image::DynamicImage::from_decoder(decoder) else {
+        return data.to_vec();
+    };
+    img.apply_orientation(orientation);
+
+    let mut out = Vec::new();
+    let encoded = match ext {
+        "jpg" | "jpeg" => {
+            let rgb = img.to_rgb8();
+            let mut enc = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 90);
+            enc.encode_image(&rgb).is_ok()
+        }
+        "png" => img
+            .write_to(&mut std::io::Cursor::new(&mut out), image::ImageFormat::Png)
+            .is_ok(),
+        "webp" => img
+            .write_to(
+                &mut std::io::Cursor::new(&mut out),
+                image::ImageFormat::WebP,
+            )
+            .is_ok(),
+        _ => false,
+    };
+    if encoded && !out.is_empty() {
+        out
+    } else {
+        data.to_vec()
+    }
+}
+
+/// Aynı SHA-256 için mevcut geçmiş satırlarına göre dosyanın kara listede
+/// olup olmadığını belirler. `system_error` retleri asla kara liste sayılmaz.
+fn should_block_rejected_history(reject_kinds: &[Option<&str>]) -> Option<&'static str> {
+    if reject_kinds.contains(&Some("operator_spam")) {
+        return Some("Bu dosya spam gerekçesiyle engellendiği için tekrar kabul edilmiyor.");
+    }
+    let content_rejects = reject_kinds
+        .iter()
+        .filter(|k| matches!(k, Some("visual_gate") | Some("operator_invalid") | None))
+        .count();
+    if content_rejects >= 3 {
+        return Some("Bu dosya daha önce üç kez reddedildiği için tekrar kabul edilmiyor.");
+    }
+    None
+}
+
+fn is_unique_violation(err: &DbErr) -> bool {
+    let msg = err.to_string().to_lowercase();
+    msg.contains("23505")
+        || msg.contains("duplicate key")
+        || msg.contains("uq_menu_submissions_active_sha256")
 }
 
 pub struct IngestionService;
@@ -199,20 +271,72 @@ impl IngestionService {
             return Err(IngestionError::CityNotFound);
         }
 
-        // Pending dosyalar web root dışındaki karantinada tutulur.
+        // 4. SHA-256 tekilleştirme: onaylı / aktif kayıtları ve spam/içerik kara listesini denetle.
+        let mut hasher = Sha256::new();
+        for (safe_name, data) in &validated_files {
+            hasher.update(safe_name.as_bytes());
+            hasher.update(data);
+        }
+        let file_sha256 = hex::encode(hasher.finalize());
+
+        let existing_rows = MenuSubmissions::find()
+            .filter(menu_submissions::Column::FileSha256.eq(&file_sha256))
+            .order_by_desc(menu_submissions::Column::Id)
+            .all(db)
+            .await?;
+
+        if let Some(active) = existing_rows.iter().find(|r| {
+            matches!(
+                r.status.as_str(),
+                "approved" | "queued" | "processing" | "needs_review" | "queued_retry"
+            )
+        }) {
+            if active.status == "approved" {
+                return Err(IngestionError::InvalidInput(
+                    "Bu dosya daha önce işlenip yayına alınmış.".to_string(),
+                ));
+            }
+            return Ok(MenuSubmissionResponseDto {
+                id: active.id,
+                city_slug: active.city_slug.clone(),
+                year: active.year,
+                month: active.month,
+                notes: active.notes.clone(),
+                status: active.status.clone(),
+                created_at: active.created_at.map(|t| t.into()),
+            });
+        }
+
+        let rejected_kinds: Vec<Option<&str>> = existing_rows
+            .iter()
+            .filter(|r| r.status == "rejected")
+            .map(|r| r.reject_kind.as_deref())
+            .collect();
+        if let Some(block_msg) = should_block_rejected_history(&rejected_kinds) {
+            return Err(IngestionError::InvalidInput(block_msg.to_string()));
+        }
+
+        // Dosyalar sabit dizinde saklanır; yaşam döngüsü klasör taşımayla değil DB durumuyla yürür.
         let submission_id = Uuid::new_v4();
-        let quarantine_base = std::env::var("MENU_QUARANTINE_DIR")
-            .unwrap_or_else(|_| "uploads/quarantine/menus".to_string());
+        let submissions_base = std::env::var("MENU_SUBMISSIONS_DIR")
+            .or_else(|_| std::env::var("MENU_QUARANTINE_DIR"))
+            .unwrap_or_else(|_| "uploads/submissions".to_string());
         let upload_dir = format!(
             "{}/{}/{}/{}",
-            quarantine_base, input.city_slug, effective_year, submission_id
+            submissions_base, input.city_slug, effective_year, submission_id
         );
         tokio::fs::create_dir_all(&upload_dir).await?;
 
         let mut saved_names: Vec<String> = Vec::new();
         for (safe_name, data) in &validated_files {
+            let ext = std::path::Path::new(safe_name)
+                .extension()
+                .and_then(|e| e.to_str())
+                .unwrap_or("")
+                .to_lowercase();
+            let cleaned = strip_exif_and_normalize_image(data, &ext);
             let dest = format!("{}/{}", upload_dir, safe_name);
-            tokio::fs::write(&dest, data).await?;
+            tokio::fs::write(&dest, &cleaned).await?;
             saved_names.push(safe_name.to_string());
         }
 
@@ -234,14 +358,40 @@ impl IngestionService {
             year: Set(effective_year),
             month: Set(effective_month),
             notes: Set(Some(sanitized_notes)),
-            // Karantina dizin adını kalıcı hale getir: onay sonrası dosya taşıma
-            // bu referans üzerinden yapılır (bkz. ModerationService::update_submission_status).
             storage_ref: Set(Some(submission_id.to_string())),
-            status: Set("pending".to_string()),
+            status: Set("queued".to_string()),
+            doc_type: Set("unknown".to_string()),
+            file_sha256: Set(Some(file_sha256.clone())),
+            attempt_count: Set(0),
             ..Default::default()
         };
 
-        let inserted = new_sub.insert(db).await?;
+        let inserted = match new_sub.insert(db).await {
+            Ok(row) => row,
+            Err(err) if is_unique_violation(&err) => {
+                // Eşzamanlı aynı dosya yarışında kaybeden kopyanın geçici klasörünü sil
+                // ve kazanan aktif kaydı idempotent biçimde döndür.
+                let _ = tokio::fs::remove_dir_all(&upload_dir).await;
+                if let Some(winner) = MenuSubmissions::find()
+                    .filter(menu_submissions::Column::FileSha256.eq(&file_sha256))
+                    .order_by_desc(menu_submissions::Column::Id)
+                    .one(db)
+                    .await?
+                {
+                    return Ok(MenuSubmissionResponseDto {
+                        id: winner.id,
+                        city_slug: winner.city_slug,
+                        year: winner.year,
+                        month: winner.month,
+                        notes: winner.notes,
+                        status: winner.status,
+                        created_at: winner.created_at.map(|t| t.into()),
+                    });
+                }
+                return Err(IngestionError::DatabaseError(err));
+            }
+            Err(err) => return Err(IngestionError::DatabaseError(err)),
+        };
 
         Ok(MenuSubmissionResponseDto {
             id: inserted.id,
@@ -258,6 +408,32 @@ impl IngestionService {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_reject_kind_blacklist_policy() {
+        assert!(should_block_rejected_history(&[Some("operator_spam")]).is_some());
+        assert!(
+            should_block_rejected_history(&[Some("visual_gate"), Some("visual_gate")]).is_none()
+        );
+        assert!(
+            should_block_rejected_history(&[
+                Some("visual_gate"),
+                Some("operator_invalid"),
+                Some("visual_gate")
+            ])
+            .is_some()
+        );
+        // Sistem hataları kaç kez tekrar ederse etsin kara listeye girmez.
+        assert!(
+            should_block_rejected_history(&[
+                Some("system_error"),
+                Some("system_error"),
+                Some("system_error"),
+                Some("system_error"),
+            ])
+            .is_none()
+        );
+    }
 
     #[test]
     fn test_verify_file_signature() {

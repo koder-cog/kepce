@@ -30,9 +30,19 @@ pub fn router() -> Router<crate::core::config::AppState> {
             post(update_submission_status_handler),
         )
         .route(
+            "/submissions/:submission_id/unblock",
+            post(unblock_submission_handler),
+        )
+        .route(
             "/submissions/:submission_id/file",
             get(get_submission_file_handler),
         )
+}
+
+#[derive(Debug, serde::Deserialize, Default)]
+pub struct UnblockSubmissionDto {
+    #[serde(default)]
+    pub clear_hash: bool,
 }
 
 #[derive(Debug, serde::Deserialize)]
@@ -61,6 +71,21 @@ async fn update_submission_status_handler(
     ValidatedJson(dto): ValidatedJson<UpdateSubmissionStatusDto>,
 ) -> Result<Json<serde_json::Value>, AppError> {
     let updated = update_submission_status(&db, submission_id, &dto.status).await?;
+    Ok(Json(serde_json::json!({
+        "success": true,
+        "id": updated.id,
+        "status": updated.status
+    })))
+}
+
+async fn unblock_submission_handler(
+    State(db): State<DatabaseConnection>,
+    _admin: AdminUser,
+    Path(submission_id): Path<i32>,
+    body: Option<Json<UnblockSubmissionDto>>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let clear_hash = body.map(|b| b.0.clear_hash).unwrap_or(false);
+    let updated = unblock_submission(&db, submission_id, clear_hash).await?;
     Ok(Json(serde_json::json!({
         "success": true,
         "id": updated.id,
@@ -116,7 +141,17 @@ pub async fn get_submissions(
     if let Some(s) = status_filter
         && !s.trim().is_empty()
     {
-        query = query.filter(menu_submissions::Column::Status.eq(s));
+        if s == "pending" {
+            query = query.filter(menu_submissions::Column::Status.is_in([
+                "pending",
+                "needs_review",
+                "queued",
+                "queued_retry",
+                "processing",
+            ]));
+        } else {
+            query = query.filter(menu_submissions::Column::Status.eq(s));
+        }
     }
 
     let submissions = query
@@ -157,6 +192,10 @@ pub async fn get_submissions(
                 notes: sub.notes,
                 files,
                 status: sub.status,
+                diagnostics: sub.diagnostics,
+                reject_kind: sub.reject_kind,
+                file_sha256: sub.file_sha256,
+                attempt_count: sub.attempt_count,
                 created_at: sub.created_at.map(|dt| dt.into()),
             }
         })
@@ -170,7 +209,15 @@ pub async fn update_submission_status(
     submission_id: i32,
     new_status: &str,
 ) -> Result<menu_submissions::Model, ModerationError> {
-    let valid_statuses = ["pending", "approved", "rejected"];
+    let valid_statuses = [
+        "queued",
+        "processing",
+        "pending",
+        "needs_review",
+        "queued_retry",
+        "approved",
+        "rejected",
+    ];
     if !valid_statuses.contains(&new_status) {
         return Err(ModerationError::InvalidSubmissionStatus(
             new_status.to_string(),
@@ -214,6 +261,36 @@ pub async fn update_submission_status(
     Ok(updated)
 }
 
+/// Reddedilmiş veya kara listeye alınmış gönderimin engelini kaldırır ve kuyruğa alır.
+pub async fn unblock_submission(
+    db: &DatabaseConnection,
+    submission_id: i32,
+    clear_hash: bool,
+) -> Result<menu_submissions::Model, ModerationError> {
+    let sub = menu_submissions::Entity::find_by_id(submission_id)
+        .one(db)
+        .await
+        .map_err(ModerationError::DatabaseError)?
+        .ok_or(ModerationError::SubmissionNotFound)?;
+
+    let mut active: menu_submissions::ActiveModel = sub.into();
+    active.status = Set("queued".to_string());
+    active.reject_kind = Set(None);
+    active.attempt_count = Set(0);
+    active.draft_payload = Set(None);
+    active.diagnostics = Set(None);
+    active.retry_after = Set(None);
+    if clear_hash {
+        active.file_sha256 = Set(None);
+    }
+    active.updated_at = Set(Some(chrono::Utc::now().into()));
+
+    active
+        .update(db)
+        .await
+        .map_err(ModerationError::DatabaseError)
+}
+
 #[cfg(test)]
 mod tests {
     use super::super::submission_files::{
@@ -228,7 +305,14 @@ mod tests {
             city_slug: "istanbul".to_string(),
             year: 2026,
             month: 3,
-            status: "pending".to_string(),
+            status: "queued".to_string(),
+            doc_type: "unknown".to_string(),
+            reject_kind: None,
+            draft_payload: None,
+            diagnostics: None,
+            file_sha256: None,
+            attempt_count: 0,
+            retry_after: None,
             notes: None,
             storage_ref,
             created_at: None,

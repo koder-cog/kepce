@@ -63,9 +63,9 @@ services:
       - VAPID_PUBLIC_KEY=${VAPID_PUBLIC_KEY:-}
       - VAPID_PRIVATE_KEY=${VAPID_PRIVATE_KEY:-}
       - VAPID_SUBJECT=${VAPID_SUBJECT:-mailto:iletisim@kepce.org}
-      # Onay sonrası karantina dosyalarının taşınacağı worker dizini (bind mount).
+      # Sabit gönderim dizini (dosyalar taşınmaz, durum menu_submissions tablosunda yürür).
+      - MENU_SUBMISSIONS_DIR=uploads/submissions
       - MENU_INGEST_DIR=/app/data/menuler
-      # Karantina kök dizini (WORKDIR /app'e göreli).
       - MENU_QUARANTINE_DIR=uploads/quarantine/menus
       # Dahili aktarım (ingest) uç noktası doğrulama anahtarı (PSK).
       # GitHub Actions secret'ı INTERNAL_INGEST_SECRET ile AYNI değer olmalı.
@@ -94,20 +94,12 @@ services:
     container_name: kepce-worker
     environment:
       - DATABASE_URL=postgresql://${POSTGRES_USER:?POSTGRES_USER tanimli olmali}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD tanimli olmali}@db:5432/${POSTGRES_DB:-kepce}
+      - MENU_SUBMISSIONS_DIR=/app/uploads/submissions
       - WORKER_MENU_DIR=/app/data/menuler
       - GEMINI_API_KEY=${GEMINI_API_KEY}
-      # Birincil model. Otomatik yedek EKLENMEZ; kota dolarsa (429/503) dosya
-      # bekleyen'de kalır ve sonraki döngüde yeniden denenir. İstenirse virgülle
-      # açık liste verilebilir: "birincil,yedek".
-      # YASAKLI: *-flash-lite* modelleri (uydurma/hatalı menü üretiyor) zincirden
-      # otomatik elenir.
-      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-flash-latest}
-      # Muhakeme seviyesi: generation_config.thinking_level ("low" | "high").
-      - GEMINI_THINKING_LEVEL=${GEMINI_THINKING_LEVEL:-high}
-      # Sağlayıcı sırası: varsayılan OpenRouter (birincil) -> Gemini (yedek).
-      # Gemini Free Tier kotası model başına 20 istek/gün olduğundan OpenRouter
-      # birincildir; istenirse "gemini,openrouter" ile ters çevrilebilir.
-      - LLM_PROVIDER_ORDER=${LLM_PROVIDER_ORDER:-openrouter,gemini}
+      # Sıralı Gemini model + thinking_level + media_resolution zinciri (hot-reload).
+      - GEMINI_MODELS_CONFIG=/app/config/ingest/gemini_models.json
+      - LLM_PROVIDER_ORDER=${LLM_PROVIDER_ORDER:-gemini}
       - OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}
       # Varsayılan: ~google/gemini-flash-latest (Gemini Flash ailesinin en günceli).
       - OPENROUTER_MODEL=${OPENROUTER_MODEL:-~google/gemini-flash-latest}
@@ -133,9 +125,8 @@ services:
       - VAPID_PUBLIC_KEY=${VAPID_PUBLIC_KEY:-}
       - VAPID_PRIVATE_KEY=${VAPID_PRIVATE_KEY:-}
       - VAPID_SUBJECT=${VAPID_SUBJECT:-mailto:iletisim@kepce.org}
-      # fastembed embedding modeli önbelleği: root sahipli /app'da `nobody`
-      # yazamıyordu; Dockerfile'da oluşturulan yazılabilir dizin + kalıcı volume.
-      - FASTEMBED_CACHE_DIR=/app/.fastembed_cache
+      # EmbeddingGemma-2 ONNX q4 modeli imaj içine gömülü gelir; açılışta doğrulanır.
+      - EMBEDDING_MODEL_DIR=/app/models/embeddinggemma2
       # Dinamik Al Götür önbelleği: yeniden başlatmada toplu istek olmaması için kalıcı.
       - TAKEAWAY_CACHE_FILE=/app/cache/takeaway.json
       # kykyemek.com proxy havuzu ve devre kesici ayarları.
@@ -153,7 +144,6 @@ services:
       - ../../data/menuler:/app/data/menuler
       - uploads:/app/uploads
       - ../../config:/app/config:ro
-      - fastembed_cache:/app/.fastembed_cache
       - worker_cache:/app/cache
     networks:
       - backend-net
@@ -190,7 +180,6 @@ volumes:
   uploads:
   avatars:
   pgbackrest_data:
-  fastembed_cache:
   worker_cache:
 
 networks:

@@ -64,7 +64,14 @@ CREATE TABLE menu_submissions (
     month INTEGER NOT NULL,
     notes TEXT,
     storage_ref TEXT,
-    status VARCHAR(50) NOT NULL DEFAULT 'pending',
+    status VARCHAR(50) NOT NULL DEFAULT 'queued',
+    doc_type TEXT NOT NULL DEFAULT 'unknown',
+    draft_payload JSONB,
+    diagnostics TEXT,
+    file_sha256 TEXT,
+    attempt_count INTEGER NOT NULL DEFAULT 0,
+    retry_after TIMESTAMPTZ,
+    reject_kind TEXT,
     created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );

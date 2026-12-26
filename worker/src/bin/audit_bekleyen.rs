@@ -6,10 +6,8 @@
 //! Kullanım: `cargo run -p worker --example audit_bekleyen -- <dizin>`
 
 use std::path::{Path, PathBuf};
-use worker::domain::models::MenuDatabase;
-use worker::jobs::ingestion::file_ingest::{
-    GateConfig, IngestOutcome, build_parsed_file, classify_ingest, reason_message,
-};
+use worker::domain::models::{MenuDatabase, ParsedDocumentPayload};
+use worker::jobs::ingestion::ingest::{DecisionOutcome, GateInput, evaluate_submission};
 use worker::pipeline::ParseDiagnostics;
 
 fn summarize(
@@ -120,6 +118,18 @@ fn parse_offline(path: &Path) -> Option<(MenuDatabase, ParseDiagnostics)> {
                 }
             }
         }
+        "pdf" => {
+            match worker::pipeline::l0_router::digital_pdf::parse_digital_pdf_with_diagnostics(
+                path, &mut db,
+            ) {
+                Ok(Some(diag)) => Some((db, diag)),
+                Ok(None) => None,
+                Err(e) => {
+                    println!("    [HATA] digital_pdf: {e}");
+                    None
+                }
+            }
+        }
         "json" => {
             let file_name = path
                 .file_name()
@@ -152,50 +162,26 @@ fn parse_offline(path: &Path) -> Option<(MenuDatabase, ParseDiagnostics)> {
     })
 }
 
-/// Karar önizlemesi: ingest akışının vereceği kararı (Complete/Partial/Suspect/
-/// Permanent) ve hedef klasörü yazdırır.
+/// Karar önizlemesi: yeni tek PostgreSQL kuyruk karar motorunun çıktısını yazdırır.
 fn print_decision_preview(file_name: &str, db: &MenuDatabase, diag: &ParseDiagnostics) {
-    let cfg = GateConfig::from_env();
-    let parsed = build_parsed_file(file_name, db, diag.clone());
-    let (outcome, scope) = classify_ingest(&parsed, &cfg);
-    let (label, dest) = match &outcome {
-        IngestOutcome::Complete => ("COMPLETE", "vault/ (yazılır)"),
-        IngestOutcome::Partial { .. } => ("PARTIAL", "_karantina/ (karar bekler, YAZILMAZ)"),
-        IngestOutcome::Suspect { .. } => ("SUSPECT", "_karantina/ (karar bekler, YAZILMAZ)"),
-        IngestOutcome::Permanent { .. } => ("PERMANENT", "hatali/ (bir daha denenmez)"),
-        IngestOutcome::Transient { .. } => ("TRANSIENT", "bekleyen/ (kalır)"),
-    };
-    println!("       KARAR: {} -> {}", label, dest);
-    if let Some(sm) = scope.scope_month {
-        println!(
-            "       kapsam: {}-{:02} ({} gün / beklenen {}), kapsam dışı: {}",
-            sm.0,
-            sm.1,
-            scope.in_scope_days,
-            scope.expected_days.unwrap_or(0),
-            if scope.stray_dates.is_empty() {
-                "yok".to_string()
-            } else {
-                scope
-                    .stray_dates
-                    .iter()
-                    .map(|d| d.format("%Y-%m-%d").to_string())
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            }
-        );
-    }
-    match &outcome {
-        IngestOutcome::Complete => {}
-        IngestOutcome::Partial { reason }
-        | IngestOutcome::Suspect { reason }
-        | IngestOutcome::Permanent { reason }
-        | IngestOutcome::Transient { reason } => {
-            println!(
-                "       sebep: {} - {}",
-                reason.as_str(),
-                reason_message(*reason, &parsed, &scope)
-            );
+    let payload = ParsedDocumentPayload::DailyMenu(db.clone());
+    let outcome = evaluate_submission(&GateInput {
+        city_slug: "test",
+        file_name,
+        is_deterministic_l0: true,
+        payload: &payload,
+        diag,
+    });
+    match outcome {
+        DecisionOutcome::AutoApprove {
+            doc_type, summary, ..
+        } => {
+            println!("       KARAR: APPROVED ({doc_type}) -> {summary}");
+        }
+        DecisionOutcome::NeedsReview {
+            doc_type, summary, ..
+        } => {
+            println!("       KARAR: NEEDS_REVIEW ({doc_type}) -> {summary}");
         }
     }
 }

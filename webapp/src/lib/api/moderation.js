@@ -97,6 +97,11 @@ export const moderationApi = {
       method: 'POST',
       body: JSON.stringify({ status })
     }),
+  unblockSubmission: (submissionId, clearHash = false) =>
+    request(`/moderation/submissions/${submissionId}/unblock`, {
+      method: 'POST',
+      body: JSON.stringify({ clear_hash: clearHash })
+    }),
 
   getKitchenCoverage: (year, month) =>
     request(`/moderation/kitchen/coverage${buildQuery({ year, month })}`),

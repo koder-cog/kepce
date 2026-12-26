@@ -92,7 +92,7 @@ async fn main() -> anyhow::Result<()> {
         let client = build_http_client(600, true)?;
         let gemini_key = env::var("GEMINI_API_KEY").ok();
         if let Err(e) =
-            jobs::ingestion::file_ingest::process_local_files(&db, &client, gemini_key.as_deref())
+            jobs::ingestion::ingest::process_submission_queue(&db, &client, gemini_key.as_deref())
                 .await
         {
             tracing::error!("[LOKAL] Lokal dosya ingest hatası: {:?}", e);
@@ -338,14 +338,17 @@ async fn main() -> anyhow::Result<()> {
         }
     }
 
-    // Sağlayıcı sırası: varsayılan Llama-Server (birincil) -> OpenRouter -> Gemini.
+    if let Err(e) = worker::quality::anomaly::verify_embedding_model_if_configured() {
+        tracing::error!("EmbeddingGemma-2 başlangıç doğrulaması başarısız: {e:#}");
+        std::process::exit(1);
+    }
+
     let provider_order = crate::pipeline::l2_vlm::resolve_provider_order();
     tracing::info!(
         "LLM sağlayıcı sırası: {}",
         provider_order
             .iter()
             .map(|p| match p {
-                crate::pipeline::l2_vlm::LlmProvider::LlamaServer => "llama-server",
                 crate::pipeline::l2_vlm::LlmProvider::OpenRouter => "openrouter",
                 crate::pipeline::l2_vlm::LlmProvider::Gemini => "gemini",
             })
@@ -379,7 +382,7 @@ async fn main() -> anyhow::Result<()> {
                 break;
             }
             tracing::info!("--- [LOKAL] DOSYA İŞLEME DÖNGÜSÜ BAŞLIYOR ---");
-            if let Err(e) = jobs::ingestion::file_ingest::process_local_files(
+            if let Err(e) = jobs::ingestion::ingest::process_submission_queue(
                 &db_local,
                 &client_local,
                 gemini_key_local.as_deref(),

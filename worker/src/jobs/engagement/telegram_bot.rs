@@ -328,13 +328,23 @@ async fn handle_callback_query_event(
             let id_owned = id.to_string();
             let gemini_key = std::env::var("GEMINI_API_KEY").ok();
 
+            let Ok(sub_id) = id.parse::<i32>() else {
+                send_reply(
+                    client,
+                    bot_token,
+                    chat_id,
+                    "[HATA] Geçersiz gönderim kimliği.",
+                )
+                .await;
+                return;
+            };
             tokio::spawn(async move {
-                let res = crate::jobs::ingestion::file_ingest::approve_quarantine_item(
+                let res = crate::jobs::ingestion::ingest::approve_submission(
                     &db_clone,
                     &client_clone,
                     gemini_key.as_deref(),
-                    &id_owned,
-                    crate::jobs::ingestion::file_ingest::ApproveTarget::Auto,
+                    sub_id,
+                    crate::jobs::ingestion::ingest::ApproveTarget::Auto,
                 )
                 .await;
 
@@ -375,7 +385,11 @@ async fn handle_callback_query_event(
             let confirm_kb = json!({
                 "inline_keyboard": [
                     [
-                        { "text": "Reddetmeyi Onayla", "callback_data": format!("q:reject:{}", id) },
+                        { "text": "Geçersiz / Okunamadı", "callback_data": format!("q:reject_invalid:{}", id) },
+                        { "text": "Spam (Kara Liste)", "callback_data": format!("q:reject_spam_confirm:{}", id) }
+                    ],
+                    [
+                        { "text": "Sistem Hatası", "callback_data": format!("q:reject_sys:{}", id) },
                         { "text": "Vazgeç", "callback_data": format!("q:cancel:{}", id) }
                     ]
                 ]
@@ -383,15 +397,52 @@ async fn handle_callback_query_event(
             edit_message_reply_markup(client, bot_token, chat_id, message_id, confirm_kb).await;
         }
 
-        "cancel" => {
-            answer_callback_query(client, bot_token, cq_id, Some("İşlem iptal edildi.")).await;
-            let orig_kb = crate::jobs::curation::quarantine::item_inline_keyboard(id);
-            edit_message_reply_markup(client, bot_token, chat_id, message_id, orig_kb).await;
+        "reject_spam_confirm" => {
+            answer_callback_query(client, bot_token, cq_id, None).await;
+            let spam_kb = json!({
+                "inline_keyboard": [
+                    [
+                        { "text": "Evet, Kara Listeye Al", "callback_data": format!("q:reject_spam:{}", id) },
+                        { "text": "Vazgeç", "callback_data": format!("q:cancel:{}", id) }
+                    ]
+                ]
+            });
+            edit_message_reply_markup(client, bot_token, chat_id, message_id, spam_kb).await;
         }
 
-        "reject" => {
+        "cancel" => {
+            answer_callback_query(client, bot_token, cq_id, Some("İşlem iptal edildi.")).await;
+            if let Ok(sub_id) = id.parse::<i32>() {
+                let orig_kb =
+                    crate::jobs::ingestion::ingest::queue::submission_inline_keyboard(sub_id);
+                edit_message_reply_markup(client, bot_token, chat_id, message_id, orig_kb).await;
+            }
+        }
+
+        "reject" | "reject_invalid" | "reject_spam" | "reject_sys" => {
+            let reject_kind = match action {
+                "reject_spam" => crate::jobs::ingestion::ingest::queue::REJECT_KIND_OPERATOR_SPAM,
+                "reject_sys" => crate::jobs::ingestion::ingest::queue::REJECT_KIND_SYSTEM_ERROR,
+                _ => crate::jobs::ingestion::ingest::queue::REJECT_KIND_OPERATOR_INVALID,
+            };
             answer_callback_query(client, bot_token, cq_id, Some("Dosya reddedildi.")).await;
-            match crate::jobs::ingestion::file_ingest::reject_quarantine_item(id).await {
+            let Ok(sub_id) = id.parse::<i32>() else {
+                send_reply(
+                    client,
+                    bot_token,
+                    chat_id,
+                    "[HATA] Geçersiz gönderim kimliği.",
+                )
+                .await;
+                return;
+            };
+            match crate::jobs::ingestion::ingest::reject_submission_with_kind(
+                db,
+                sub_id,
+                reject_kind,
+            )
+            .await
+            {
                 Ok(msg) => {
                     let final_card = format!(
                         "[REDDEDİLDİ: {}]\n{}\nİşlem Zamanı: {}",
@@ -408,6 +459,15 @@ async fn handle_callback_query_event(
                         &final_card,
                     )
                     .await;
+                    let undo_kb = json!({
+                        "inline_keyboard": [
+                            [
+                                { "text": "Geri Al (Engeli Kaldır)", "callback_data": format!("q:unblock:{}", id) }
+                            ]
+                        ]
+                    });
+                    edit_message_reply_markup(client, bot_token, chat_id, message_id, undo_kb)
+                        .await;
                 }
                 Err(e) => {
                     send_reply(
@@ -421,20 +481,66 @@ async fn handle_callback_query_event(
             }
         }
 
-        "detail" => {
-            answer_callback_query(client, bot_token, cq_id, None).await;
-            let base = crate::jobs::curation::quarantine::menu_base_dir();
-            match crate::jobs::curation::quarantine::find_item(&base, id).await {
-                Some(item) => {
-                    let msg = crate::jobs::curation::quarantine::format_item_detail(&item).await;
-                    send_reply(client, bot_token, chat_id, &msg).await;
+        "unblock" => {
+            answer_callback_query(client, bot_token, cq_id, Some("Engel kaldırıldı.")).await;
+            let Ok(sub_id) = id.parse::<i32>() else {
+                send_reply(
+                    client,
+                    bot_token,
+                    chat_id,
+                    "[HATA] Geçersiz gönderim kimliği.",
+                )
+                .await;
+                return;
+            };
+            match crate::jobs::ingestion::ingest::unblock_submission(db, sub_id).await {
+                Ok(msg) => {
+                    let restored = format!(
+                        "[GERİ ALINDI: {}]\n{}\nİşlem Zamanı: {}",
+                        id,
+                        msg,
+                        Local::now().format("%d.%m.%Y %H:%M")
+                    );
+                    edit_message_content(
+                        client, bot_token, chat_id, message_id, is_caption, &restored,
+                    )
+                    .await;
                 }
-                None => {
+                Err(e) => {
                     send_reply(
                         client,
                         bot_token,
                         chat_id,
-                        &format!("[BİLGİ] '{}' kimlikli karantina ögesi bulunamadı.", id),
+                        &format!("[HATA] Geri alma başarısız ({}): {:?}", id, e),
+                    )
+                    .await;
+                }
+            }
+        }
+
+        "detail" => {
+            answer_callback_query(client, bot_token, cq_id, None).await;
+            let Ok(sub_id) = id.parse::<i32>() else {
+                send_reply(
+                    client,
+                    bot_token,
+                    chat_id,
+                    "[HATA] Geçersiz gönderim kimliği.",
+                )
+                .await;
+                return;
+            };
+            match crate::jobs::ingestion::ingest::queue::find_submission(db, sub_id).await {
+                Ok(Some(sub)) => {
+                    let msg = crate::jobs::ingestion::ingest::queue::format_submission_detail(&sub);
+                    send_reply(client, bot_token, chat_id, &msg).await;
+                }
+                _ => {
+                    send_reply(
+                        client,
+                        bot_token,
+                        chat_id,
+                        &format!("[BİLGİ] '#{id}' kimlikli gönderim bulunamadı."),
                     )
                     .await;
                 }
@@ -443,16 +549,25 @@ async fn handle_callback_query_event(
 
         "file" => {
             answer_callback_query(client, bot_token, cq_id, Some("Dosya gönderiliyor...")).await;
-            let base = crate::jobs::curation::quarantine::menu_base_dir();
-            match crate::jobs::curation::quarantine::find_item(&base, id).await {
-                Some(item) => {
-                    if item.file_path.exists() {
-                        let caption =
-                            format!("Karantina Dosyası: {} ({})", item.meta.file, item.meta.id);
+            let Ok(sub_id) = id.parse::<i32>() else {
+                send_reply(
+                    client,
+                    bot_token,
+                    chat_id,
+                    "[HATA] Geçersiz gönderim kimliği.",
+                )
+                .await;
+                return;
+            };
+            match crate::jobs::ingestion::ingest::queue::find_submission(db, sub_id).await {
+                Ok(Some(sub)) => {
+                    if let Some(file_path) =
+                        crate::jobs::ingestion::ingest::queue::first_submission_file(&sub)
+                    {
+                        let caption = format!("Gönderim #{} ({})", sub.id, sub.city_slug);
                         if let Err(e) =
                             shared::infra::alerting::AlertingService::send_telegram_document(
-                                &caption,
-                                &item.file_path,
+                                &caption, &file_path,
                             )
                             .await
                         {
@@ -474,12 +589,12 @@ async fn handle_callback_query_event(
                         .await;
                     }
                 }
-                None => {
+                _ => {
                     send_reply(
                         client,
                         bot_token,
                         chat_id,
-                        &format!("[BİLGİ] '{}' kimlikli karantina ögesi bulunamadı.", id),
+                        &format!("[BİLGİ] '#{id}' kimlikli gönderim bulunamadı."),
                     )
                     .await;
                 }
@@ -527,20 +642,19 @@ Kullanılabilir komutlar:
         }
 
         "/dosya" | "dosya" => {
-            let Some(id) = parts.get(1).copied() else {
+            let Some(sub_id) = parts.get(1).and_then(|s| s.parse::<i32>().ok()) else {
                 send_reply(client, bot_token, chat_id, "Kullanım: /dosya <id>").await;
                 return;
             };
-            let base = crate::jobs::curation::quarantine::menu_base_dir();
-            match crate::jobs::curation::quarantine::find_item(&base, id).await {
-                Some(item) => {
-                    if item.file_path.exists() {
-                        let caption =
-                            format!("Karantina Dosyası: {} ({})", item.meta.file, item.meta.id);
+            match crate::jobs::ingestion::ingest::queue::find_submission(db, sub_id).await {
+                Ok(Some(sub)) => {
+                    if let Some(file_path) =
+                        crate::jobs::ingestion::ingest::queue::first_submission_file(&sub)
+                    {
+                        let caption = format!("Gönderim #{} ({})", sub.id, sub.city_slug);
                         if let Err(e) =
                             shared::infra::alerting::AlertingService::send_telegram_document(
-                                &caption,
-                                &item.file_path,
+                                &caption, &file_path,
                             )
                             .await
                         {
@@ -562,12 +676,12 @@ Kullanılabilir komutlar:
                         .await;
                     }
                 }
-                None => {
+                _ => {
                     send_reply(
                         client,
                         bot_token,
                         chat_id,
-                        &format!("[BİLGİ] '{}' kimlikli karantina ögesi bulunamadı.", id),
+                        &format!("[BİLGİ] '#{sub_id}' kimlikli gönderim bulunamadı."),
                     )
                     .await;
                 }
@@ -575,26 +689,30 @@ Kullanılabilir komutlar:
         }
 
         "/karantina" | "karantina" => {
-            let base = crate::jobs::curation::quarantine::menu_base_dir();
             if parts.get(1).map(|s| s.to_lowercase()) == Some("detay".to_string()) {
-                match parts.get(2) {
-                    Some(id) => match crate::jobs::curation::quarantine::find_item(&base, id).await
-                    {
-                        Some(item) => {
-                            let msg =
-                                crate::jobs::curation::quarantine::format_item_detail(&item).await;
-                            send_reply(client, bot_token, chat_id, &msg).await;
+                match parts.get(2).and_then(|s| s.parse::<i32>().ok()) {
+                    Some(sub_id) => {
+                        match crate::jobs::ingestion::ingest::queue::find_submission(db, sub_id)
+                            .await
+                        {
+                            Ok(Some(sub)) => {
+                                let msg =
+                                    crate::jobs::ingestion::ingest::queue::format_submission_detail(
+                                        &sub,
+                                    );
+                                send_reply(client, bot_token, chat_id, &msg).await;
+                            }
+                            _ => {
+                                send_reply(
+                                    client,
+                                    bot_token,
+                                    chat_id,
+                                    &format!("[BİLGİ] '#{sub_id}' kimlikli gönderim bulunamadı."),
+                                )
+                                .await;
+                            }
                         }
-                        None => {
-                            send_reply(
-                                client,
-                                bot_token,
-                                chat_id,
-                                &format!("[BİLGİ] '{}' kimlikli karantina ögesi bulunamadı.", id),
-                            )
-                            .await;
-                        }
-                    },
+                    }
                     None => {
                         send_reply(
                             client,
@@ -606,13 +724,13 @@ Kullanılabilir komutlar:
                     }
                 }
             } else {
-                let msg = crate::jobs::curation::quarantine::format_queue_listing(&base).await;
+                let msg = crate::jobs::ingestion::ingest::queue::format_queue_listing(db).await;
                 send_reply(client, bot_token, chat_id, &msg).await;
             }
         }
 
         "/onayla" | "onayla" => {
-            let Some(id) = parts.get(1).copied() else {
+            let Some(sub_id) = parts.get(1).and_then(|s| s.parse::<i32>().ok()) else {
                 send_reply(
                     client,
                     bot_token,
@@ -624,46 +742,40 @@ Kullanılabilir komutlar:
             };
             let target = parts
                 .get(2)
-                .and_then(|s| crate::jobs::ingestion::file_ingest::ApproveTarget::parse(s))
+                .and_then(|s| crate::jobs::ingestion::ingest::ApproveTarget::parse(s))
                 .unwrap_or_default();
 
             send_reply(
                 client,
                 bot_token,
                 chat_id,
-                &format!("[İŞLEM] '{}' onaylanıyor, dosya işleniyor...", id),
+                &format!("[İŞLEM] '#{sub_id}' onaylanıyor, veriler yazılıyor..."),
             )
             .await;
 
             let db_clone = db.clone();
             let client_clone = client.clone();
             let bot_token_clone = bot_token.to_string();
-            let id_owned = id.to_string();
             let gemini_key = std::env::var("GEMINI_API_KEY").ok();
             tokio::spawn(async move {
-                let res = crate::jobs::ingestion::file_ingest::approve_quarantine_item(
+                let res = crate::jobs::ingestion::ingest::approve_submission(
                     &db_clone,
                     &client_clone,
                     gemini_key.as_deref(),
-                    &id_owned,
+                    sub_id,
                     target,
                 )
                 .await;
                 let msg = match res {
                     Ok(m) => m,
                     Err(e) => {
-                        let raw = format!("{:?}", e);
-                        let hint = if crate::jobs::ingestion::file_ingest::is_transient_error(
-                            &raw.to_lowercase(),
-                        ) {
-                            "Sağlayıcı geçici olarak yanıt vermedi (503/429). Öge karantinada kaldı; birkaç dakika sonra /onayla komutunu tekrar deneyin."
+                        let raw = format!("{e:?}");
+                        let hint = if crate::jobs::ingestion::ingest::is_transient_error(&raw) {
+                            "Sağlayıcı geçici olarak yanıt vermedi. Birkaç dakika sonra /onayla komutunu tekrar deneyin."
                         } else {
-                            "Öge karantinada kaldı (/karantina detay ile inceleyin). Sorun kalıcıysa /reddet ile hatali/ altına alın."
+                            "Gönderim incelemede kaldı (/karantina detay ile inceleyin)."
                         };
-                        format!(
-                            "[HATA] Onaylama başarısız ({}):\n{}\n\n{}",
-                            id_owned, hint, raw
-                        )
+                        format!("[HATA] Onaylama başarısız (#{sub_id}):\n{hint}\n\n{raw}")
                     }
                 };
                 send_reply(&client_clone, &bot_token_clone, chat_id, &msg).await;
@@ -671,64 +783,43 @@ Kullanılabilir komutlar:
         }
 
         "/yeniden_ayristir" | "yeniden_ayristir" => {
-            let Some(id) = parts.get(1).copied() else {
+            let Some(sub_id) = parts.get(1).and_then(|s| s.parse::<i32>().ok()) else {
                 send_reply(
                     client,
                     bot_token,
                     chat_id,
-                    "Kullanım: /yeniden_ayristir <id> [açı (90, 180, 270)]",
+                    "Kullanım: /yeniden_ayristir <id>",
                 )
                 .await;
                 return;
             };
-            let angle = parts.get(2).and_then(|s| s.parse::<u16>().ok());
-            send_reply(
-                client,
-                bot_token,
-                chat_id,
-                &format!(
-                    "[İŞLEM] '{}' {} yeniden ayrıştırılıyor...",
-                    id,
-                    angle
-                        .map(|a| format!("{}° döndürülerek", a))
-                        .unwrap_or_else(|| "farklı yönler denenerek".to_string())
-                ),
-            )
-            .await;
-
-            let client_clone = client.clone();
-            let bot_token_clone = bot_token.to_string();
-            let id_owned = id.to_string();
-            let gemini_key = std::env::var("GEMINI_API_KEY").ok();
-            tokio::spawn(async move {
-                let res = crate::jobs::ingestion::file_ingest::reparse_quarantine_item(
-                    &client_clone,
-                    gemini_key.as_deref(),
-                    &id_owned,
-                    angle,
-                )
-                .await;
-                let msg = match res {
-                    Ok(m) => m,
-                    Err(e) => format!("[HATA] Yeniden ayrıştırma başarısız ({}):\n{}", id_owned, e),
-                };
-                send_reply(&client_clone, &bot_token_clone, chat_id, &msg).await;
-            });
-        }
-
-        "/reddet" | "reddet" => {
-            let Some(id) = parts.get(1).copied() else {
-                send_reply(client, bot_token, chat_id, "Kullanım: /reddet <id>").await;
-                return;
-            };
-            match crate::jobs::ingestion::file_ingest::reject_quarantine_item(id).await {
+            match crate::jobs::ingestion::ingest::reprocess_submission(db, sub_id).await {
                 Ok(m) => send_reply(client, bot_token, chat_id, &m).await,
                 Err(e) => {
                     send_reply(
                         client,
                         bot_token,
                         chat_id,
-                        &format!("[HATA] Reddetme başarısız ({}):\n{:?}", id, e),
+                        &format!("[HATA] Yeniden kuyruğa alma başarısız (#{sub_id}): {e}"),
+                    )
+                    .await
+                }
+            }
+        }
+
+        "/reddet" | "reddet" => {
+            let Some(sub_id) = parts.get(1).and_then(|s| s.parse::<i32>().ok()) else {
+                send_reply(client, bot_token, chat_id, "Kullanım: /reddet <id>").await;
+                return;
+            };
+            match crate::jobs::ingestion::ingest::reject_submission(db, sub_id).await {
+                Ok(m) => send_reply(client, bot_token, chat_id, &m).await,
+                Err(e) => {
+                    send_reply(
+                        client,
+                        bot_token,
+                        chat_id,
+                        &format!("[HATA] Reddetme başarısız (#{sub_id}): {e:?}"),
                     )
                     .await
                 }
@@ -736,11 +827,14 @@ Kullanılabilir komutlar:
         }
 
         "/ata" | "ata" => {
-            let (Some(id), Some(slug)) = (parts.get(1).copied(), parts.get(2).copied()) else {
+            let (Some(sub_id), Some(slug)) = (
+                parts.get(1).and_then(|s| s.parse::<i32>().ok()),
+                parts.get(2).copied(),
+            ) else {
                 send_reply(client, bot_token, chat_id, "Kullanım: /ata <id> <sehir>").await;
                 return;
             };
-            match crate::jobs::ingestion::file_ingest::assign_quarantine_item(db, id, slug).await {
+            match crate::jobs::ingestion::ingest::assign_submission_city(db, sub_id, slug).await {
                 Ok(m) => {
                     send_reply(client, bot_token, chat_id, &m).await;
                     let db_clone = db.clone();
@@ -748,7 +842,7 @@ Kullanılabilir komutlar:
                     let bot_token_clone = bot_token.to_string();
                     let gemini_key = std::env::var("GEMINI_API_KEY").ok();
                     tokio::spawn(async move {
-                        let res = crate::jobs::ingestion::file_ingest::process_local_files(
+                        let res = crate::jobs::ingestion::ingest::process_submission_queue(
                             &db_clone,
                             &client_clone,
                             gemini_key.as_deref(),
@@ -770,7 +864,7 @@ Kullanılabilir komutlar:
                         client,
                         bot_token,
                         chat_id,
-                        &format!("[HATA] Şehir atanamadı ({}):\n{:?}", id, e),
+                        &format!("[HATA] Şehir atanamadı (#{sub_id}):\n{e:?}"),
                     )
                     .await
                 }

@@ -332,13 +332,11 @@ pub fn finalize_day_metadata(day_data: &mut crate::domain::models::DayData) {
     process_items(&day_data.colyak.dinner);
 
     let combined_text = all_text.join(" ");
-    metadata.anomaly_score = crate::quality::anomaly::calculate_menu_distance(&combined_text);
-
-    // Security layer: If the menu is highly anomalous compared to typical menus, flag for review
-    if let Some(distance) = metadata.anomaly_score
-        && distance > 0.65
-    {
-        metadata.status = "needs_review".to_string();
+    if let Some(check) = crate::quality::anomaly::evaluate_menu_anomaly(&combined_text) {
+        metadata.anomaly_score = Some(check.distance);
+        if check.is_anomalous {
+            metadata.status = "needs_review".to_string();
+        }
     }
 
     // Retain the source file if it was previously set

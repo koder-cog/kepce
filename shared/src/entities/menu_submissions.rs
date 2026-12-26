@@ -16,6 +16,17 @@ pub struct Model {
     #[sea_orm(column_type = "Text", nullable)]
     pub storage_ref: Option<String>,
     pub status: String,
+    pub doc_type: String,
+    #[sea_orm(column_type = "JsonBinary", nullable)]
+    pub draft_payload: Option<Json>,
+    #[sea_orm(column_type = "Text", nullable)]
+    pub diagnostics: Option<String>,
+    #[sea_orm(column_type = "Text", nullable)]
+    pub file_sha256: Option<String>,
+    pub attempt_count: i32,
+    pub retry_after: Option<DateTimeWithTimeZone>,
+    #[sea_orm(column_type = "Text", nullable)]
+    pub reject_kind: Option<String>,
     pub created_at: Option<DateTimeWithTimeZone>,
     pub updated_at: Option<DateTimeWithTimeZone>,
 }

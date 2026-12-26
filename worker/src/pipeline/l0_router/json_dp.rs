@@ -54,8 +54,14 @@ fn split_slash_values(raw: &str) -> Vec<String> {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct IngestItemJson {
+    #[serde(alias = "item_name", alias = "dish_name")]
     pub name: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        alias = "portion",
+        alias = "portion_amount",
+        alias = "gramaj",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub amount: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub calories: Option<String>,
@@ -65,17 +71,18 @@ pub struct IngestItemJson {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct IngestDayJson {
+    #[serde(default)]
     pub date: String,
     /// Belgede YAZILI HAM tarih (örn. `01.04.2026`). LLM'in ISO çıktısı bu
     /// alanla deterministik olarak çapraz doğrulanır; tarih yorumu LLM'e
-    /// bırakılmaz.
+    /// bırakılmaz. `date` boş gelirse `date_raw` yedek kaynak olarak çözülür.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub date_raw: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub meal_type: Option<String>,
     #[serde(alias = "total_calories", skip_serializing_if = "Option::is_none")]
     pub calories: Option<String>,
-    #[serde(default)]
+    #[serde(default, alias = "food_items", alias = "meals", alias = "dishes")]
     pub items: Vec<IngestItemJson>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub is_colyak: Option<bool>,
@@ -176,7 +183,12 @@ pub fn parse_json_str_with_diagnostics(
     let is_colyak = parsed.is_colyak;
 
     for day in parsed.days {
-        let date_iso = match normalize_date_str(&day.date) {
+        let raw_date_source = if day.date.trim().is_empty() {
+            day.date_raw.as_deref().unwrap_or("")
+        } else {
+            &day.date
+        };
+        let date_iso = match normalize_date_str(raw_date_source) {
             Ok(d) => d,
             Err(e) => {
                 tracing::warn!("Tarih atlandı: {}", e);

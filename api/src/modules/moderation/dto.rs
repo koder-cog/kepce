@@ -326,6 +326,10 @@ pub mod moderation {
         pub notes: Option<String>,
         pub files: Vec<String>,
         pub status: String,
+        pub diagnostics: Option<String>,
+        pub reject_kind: Option<String>,
+        pub file_sha256: Option<String>,
+        pub attempt_count: i32,
         pub created_at: Option<chrono::DateTime<chrono::Utc>>,
     }
 

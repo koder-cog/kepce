@@ -53,6 +53,19 @@
     }
   }
 
+  async function handleUnblock(id) {
+    isUpdating = id;
+    try {
+      await api.unblockSubmission(id, true);
+      showToast('Engel kaldırıldı, gönderim yeniden işleme kuyruğuna alındı.');
+      fetchSubmissions();
+    } catch (err) {
+      showToast(err.message || 'Engel kaldırılamadı.', 'error');
+    } finally {
+      isUpdating = null;
+    }
+  }
+
   function isImageFile(name) {
     return /\.(jpe?g|png|webp|gif)$/i.test(String(name || ''));
   }
@@ -166,32 +179,48 @@
               <div class="u-max-w-xs u-truncate" title={sub.notes || ''}>
                 {sub.notes || '-'}
               </div>
+              {#if sub.diagnostics}
+                <div class="u-max-w-xs u-truncate u-text-xs u-color-muted" title={sub.diagnostics}>
+                  {sub.diagnostics}
+                </div>
+              {/if}
             </td>
             <td>
               {sub.created_at ? new Date(sub.created_at).toLocaleDateString('tr-TR') : '-'}
             </td>
             <td>
-              {#if sub.status === 'pending'}
-                <span class="admin-slot-dish-tag admin-slot-dish-tag--alt">Bekliyor</span>
-              {:else if sub.status === 'approved'}
+              {#if sub.status === 'approved'}
                 <span class="admin-slot-dish-tag">Onaylandı</span>
+              {:else if sub.status === 'rejected'}
+                <span class="admin-slot-dish-tag admin-slot-dish-tag--alt">
+                  Reddedildi{sub.reject_kind ? ` (${sub.reject_kind})` : ''}
+                </span>
               {:else}
-                <span class="admin-slot-dish-tag admin-slot-dish-tag--alt">Reddedildi</span>
+                <span class="admin-slot-dish-tag admin-slot-dish-tag--alt">Bekliyor</span>
               {/if}
             </td>
             <td class="col-actions">
               <div class="u-flex u-items-center u-gap-xs">
-                {#if sub.status !== 'approved'}
+                {#if sub.status === 'rejected'}
                   <button
                     type="button"
                     class="btn btn--2xs btn--primary btn--squish"
                     disabled={isUpdating === sub.id}
-                    onclick={() => updateStatus(sub.id, 'approved')}
+                    onclick={() => handleUnblock(sub.id)}
                   >
-                    Onayla
+                    Engeli Kaldır
                   </button>
-                {/if}
-                {#if sub.status !== 'rejected'}
+                {:else}
+                  {#if sub.status !== 'approved'}
+                    <button
+                      type="button"
+                      class="btn btn--2xs btn--primary btn--squish"
+                      disabled={isUpdating === sub.id}
+                      onclick={() => updateStatus(sub.id, 'approved')}
+                    >
+                      Onayla
+                    </button>
+                  {/if}
                   <button
                     type="button"
                     class="btn btn--2xs btn--secondary btn--squish"

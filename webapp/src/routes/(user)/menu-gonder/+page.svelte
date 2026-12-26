@@ -17,10 +17,10 @@
   import Seo from '#lib/components/ui/Seo.svelte';
 
   const MAX_FILES = 5;
-  const ALLOWED_EXTENSIONS = ['xlsx', 'xls'];
-  const FILE_HINT = '.xlsx, .xls (Parça başı maks 10MB)';
-  const ACCEPT_ATTRIBUTE =
-    '.xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel';
+  const ALLOWED_EXTENSIONS = ['xlsx', 'xls', 'pdf', 'png', 'jpg', 'jpeg', 'webp'];
+  const IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'webp'];
+  const FILE_HINT = `${ALLOWED_EXTENSIONS.map((e) => `.${e}`).join(', ')} (Parça başı maks 10MB)`;
+  const ACCEPT_ATTRIBUTE = `${ALLOWED_EXTENSIONS.map((e) => `.${e}`).join(',')},image/*`;
 
   let user = $derived(globalState?.user);
   let isAdmin = $derived(globalState?.isModerator || user?.role === 'admin' || user?.is_admin);
@@ -30,10 +30,18 @@
   let notes = $state('');
   let onBehalfOf = $state('');
 
+  let hasImageFile = $derived(
+    selectedFiles.some((f) => {
+      const ext = f.name.split('.').pop()?.toLowerCase();
+      return (f.type && f.type.startsWith('image/')) || (ext && IMAGE_EXTENSIONS.includes(ext));
+    })
+  );
+
   let isSubmitting = $state(false);
   let isSuccess = $state(false);
   let submitError = $state(null);
   let showEmailFallbackModal = $state(false);
+  let photoDisclaimerAccepted = $state(false);
 
   let hasCityError = $state(false);
   let hasFileError = $state(false);
@@ -64,10 +72,7 @@
     for (const file of fileArray) {
       const ext = file.name.split('.').pop().toLowerCase();
       if (!ALLOWED_EXTENSIONS.includes(ext)) {
-        showToast(
-          `${file.name}: Şu an yalnızca Excel (.xlsx, .xls) dosyaları kabul ediliyor.`,
-          'error'
-        );
+        showToast(`${file.name}: Geçersiz format.`, 'error');
         continue;
       }
       if (file.size > 10 * 1024 * 1024) {
@@ -122,6 +127,11 @@
     }
 
     if (error) return;
+
+    if (hasImageFile && !photoDisclaimerAccepted) {
+      showToast('Lütfen fotoğraf onay anahtarını açınız.', 'warning');
+      return;
+    }
 
     isSubmitting = true;
 
@@ -224,26 +234,18 @@
         <div class="status-card--notice u-flex-align-start u-mb-sm">
           <span class="status-card__notice-icon u-mt-xs">{@html icon('info', 20)}</span>
           <div class="status-card__notice-text u-flex u-flex-column u-flex-gap-md">
-            <div class="u-mb-xs">
-              PDF ve pano fotoğrafı işleme mekanizması düzgün çalışmadığı için düzeltilmek üzere
-              geçici olarak kapatıldı. Şimdilik yalnızca Excel (.xlsx, .xls) dosyaları kabul
-              ediliyor.
-            </div>
-            <div class="u-text-xs u-flex u-flex-column u-flex-gap-xs">
+            <div class="u-mb-xs">Fotoğraf çekerken dikkat edilecekler:</div>
+            <div class="u-text-xs u-flex u-flex-column u-flex-gap-xs u-mb-xs">
               <div>
-                Elinde yalnızca fotoğraf veya PDF varsa
-                <a href="mailto:menugonder@kepce.org" class="text-link">e-posta adresinden</a>
-                manuel inceleme için gönderebilirsin.
+                1. Flaş açmayın, panodaki cam veya poşet dosya parlayınca yazılar siliniyor.
               </div>
               <div>
-                Proje dışarıdan katkıya açık. PDF ve görsel ayrıştırma hattını geliştirmek veya
-                düzeltmek istersen
-                <a
-                  href="https://github.com/koder-cog/kepce"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="text-link">GitHub deposundan</a
-                > PR gönderebilirsin.
+                2. Koridoru veya masayı değil tabloyu çekin, kenardaki sütunları da dışarıda
+                bırakmayın.
+              </div>
+              <div>
+                3. Yandan değil, tablonun tam karşısına geçip dik açıyla çekin ki yazılar
+                bulanıklaşmasın.
               </div>
             </div>
           </div>
@@ -353,10 +355,24 @@
         </div>
       {/if}
 
+      {#if hasImageFile}
+        <div transition:slide={{ duration: getDuration(200) }}>
+          <label class="form-switch-row u-mb-md">
+            <input type="checkbox" class="c-input-hidden" bind:checked={photoDisclaimerAccepted} />
+            <div class="c-switch">
+              <div class="c-switch__handle"></div>
+            </div>
+            <span class="form-switch-row__text">
+              Kılavuza uyup düzgün çektim, yazılar okunabiliyor.
+            </span>
+          </label>
+        </div>
+      {/if}
+
       <button
         type="submit"
         class="btn btn--primary btn--large u-w-full btn--squish"
-        disabled={isSubmitting}
+        disabled={isSubmitting || (hasImageFile && !photoDisclaimerAccepted)}
       >
         {isSubmitting ? 'Gönderiliyor...' : 'Gönder'}
       </button>

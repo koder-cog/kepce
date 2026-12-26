@@ -6,7 +6,9 @@ use shared::entities::menu_submissions;
 use std::path::{Path, PathBuf};
 
 pub fn quarantine_base_dir() -> String {
-    std::env::var("MENU_QUARANTINE_DIR").unwrap_or_else(|_| "uploads/quarantine/menus".to_string())
+    std::env::var("MENU_SUBMISSIONS_DIR")
+        .or_else(|_| std::env::var("MENU_QUARANTINE_DIR"))
+        .unwrap_or_else(|_| "uploads/submissions".to_string())
 }
 
 pub fn ingest_base_dir() -> String {

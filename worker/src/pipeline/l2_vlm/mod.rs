@@ -1,5 +1,11 @@
-pub mod llama_local;
-pub mod strip_ocr;
+pub mod schemas;
+
+pub use schemas::{
+    MENU_EXTRACTION_PROMPT, TABLE_GRID_EXTRACTION_PROMPT, TAGGED_GRID_EXTRACTION_PROMPT,
+    UNIFIED_EXTRACTION_PROMPT, build_csv_to_menu_prompt, build_tagged_grid_to_payload_prompt,
+    daily_menu_table_response_schema, unified_document_response_schema,
+    visual_gate_response_schema,
+};
 
 use crate::domain::models::MenuDatabase;
 
@@ -35,237 +41,6 @@ pub fn detect_mime_type(path: &Path, bytes: &[u8]) -> &'static str {
             }
         }
     }
-}
-
-pub fn unified_document_response_schema() -> serde_json::Value {
-    let alternative_schema = json!({
-        "type": "object",
-        "properties": {
-            "name": {
-                "type": "string",
-                "description": "Name of the alternative dish."
-            },
-            "amount": {
-                "type": "string",
-                "description": "Portion size or weight for this alternative dish alone (e.g. '200 g')."
-            },
-            "calories": {
-                "type": "string",
-                "description": "Calories for this alternative dish alone if listed (e.g. '164 kcal')."
-            }
-        },
-        "required": ["name"]
-    });
-
-    let item_schema = json!({
-        "type": "object",
-        "properties": {
-            "name": {
-                "type": "string",
-                "description": "Name of the dish (e.g. 'Mercimek Çorbası')."
-            },
-            "amount": {
-                "type": "string",
-                "description": "Portion size or weight if listed (e.g. '200 gr', '1 adet')."
-            },
-            "calories": {
-                "type": "string",
-                "description": "Calories for this specific item if listed."
-            },
-            "alternatives": {
-                "type": "array",
-                "description": "Alternative dish choices for the same slot.",
-                "items": alternative_schema
-            }
-        },
-        "required": ["name"]
-    });
-
-    let day_schema = json!({
-        "type": "object",
-        "properties": {
-            "date": {
-                "type": "string",
-                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
-                "description": "Date in strict ISO 8601 YYYY-MM-DD format."
-            },
-            "date_raw": {
-                "type": "string",
-                "description": "The date EXACTLY as written in the source document, verbatim (e.g. '01.04.2026')."
-            },
-            "meal_type": {
-                "type": "string",
-                "description": "Meal type ('breakfast', 'dinner', 'lunch')."
-            },
-            "is_colyak": {
-                "type": "boolean",
-                "description": "True if this meal is specifically a Celiac (Çölyak / Glutensiz) diet menu, false otherwise."
-            },
-            "calories": {
-                "type": "string",
-                "description": "Calories for this day (e.g. '950 kcal')."
-            },
-            "takeaway": {
-                "type": "string",
-                "description": "Takeaway package name or id if specified."
-            },
-            "items": {
-                "type": "array",
-                "description": "Dishes served on this day.",
-                "items": item_schema
-            }
-        },
-        "required": ["date", "items"]
-    });
-
-    let pricing_item_schema = json!({
-        "type": "object",
-        "properties": {
-            "meal_type": {
-                "type": "string",
-                "enum": ["breakfast", "dinner", "lunch"],
-                "description": "'breakfast' for Kahvalti, 'dinner' for Aksam/Yemek, 'lunch' for Ogle"
-            },
-            "category_name": {
-                "type": "string",
-                "description": "Dish, product, or category name (e.g. 'ZEYTİN', 'KAŞARLI TOST', 'ÇORBA', 'PİLAV', 'ET DÖNER')"
-            },
-            "portion_amount": {
-                "type": "string",
-                "description": "Grammage or portion amount (e.g. '30 g', '100 g Kaşar', '150 g', '1 Porsiyon')"
-            },
-            "price": {
-                "type": "number",
-                "description": "Official ceiling price in Turkish Lira (e.g. 11.0, 65.0, 120.0)"
-            }
-        },
-        "required": ["meal_type", "category_name", "price"]
-    });
-
-    let pricing_board_schema = json!({
-        "type": "object",
-        "description": "Official ceiling price and grammage board data. Include ONLY if official ceiling prices in TL are explicitly present in the source document. Do NOT include if source is a dining menu without monetary prices.",
-        "properties": {
-            "period_start": {
-                "type": "string",
-                "description": "Valid from date (YYYY-MM-DD), usually 'YYYY-09-01'."
-            },
-            "period_end": {
-                "type": "string",
-                "description": "Valid to date (YYYY-MM-DD), usually 'YYYY-08-31'."
-            },
-            "items": {
-                "type": "array",
-                "description": "All price items listed on the board.",
-                "items": pricing_item_schema
-            }
-        },
-        "required": ["items"]
-    });
-
-    let takeaway_item_schema = json!({
-        "type": "object",
-        "properties": {
-            "dish_name": {
-                "type": "string",
-                "description": "Item or food choice (e.g. 'Kaşarlı Soğuk Sandviç', 'Ayran (300 ml)', 'Elma')"
-            },
-            "portion": {
-                "type": "string",
-                "description": "Portion override or size if specified (e.g. '100 g', '200 ml')"
-            }
-        },
-        "required": ["dish_name"]
-    });
-
-    let takeaway_slot_schema = json!({
-        "type": "object",
-        "properties": {
-            "slot_index": {
-                "type": "integer",
-                "description": "Slot index (1, 2, 3, 4, 5)"
-            },
-            "slot_title": {
-                "type": "string",
-                "description": "Slot description (e.g. 'Ana Sandviç', 'İçecek', 'Meyve/Tatlı', 'Çay / Su')"
-            },
-            "is_required": {
-                "type": "boolean",
-                "description": "Whether this slot is required."
-            },
-            "items": {
-                "type": "array",
-                "description": "Available choices for this slot.",
-                "items": takeaway_item_schema
-            }
-        },
-        "required": ["slot_index", "items"]
-    });
-
-    let takeaway_package_schema = json!({
-        "type": "object",
-        "properties": {
-            "package_name": {
-                "type": "string",
-                "description": "Package name (e.g. 'Al Götür Menü 1', 'Al Götür Menü 2')"
-            },
-            "slots": {
-                "type": "array",
-                "description": "Selection slots in this package.",
-                "items": takeaway_slot_schema
-            }
-        },
-        "required": ["package_name", "slots"]
-    });
-
-    let takeaway_schema = json!({
-        "type": "object",
-        "description": "Al Götür packages and choice slots. Include ONLY if takeaway packages are explicitly present in the source document. Do NOT include if source is a dining menu without takeaway packages.",
-        "properties": {
-            "packages": {
-                "type": "array",
-                "description": "List of takeaway packages.",
-                "items": takeaway_package_schema
-            }
-        },
-        "required": ["packages"]
-    });
-
-    json!({
-        "type": "object",
-        "description": "Polymorphic schema for Turkish dining menus, price lists, and takeaway packages.",
-        "properties": {
-            "document_type": {
-                "type": "string",
-                "enum": ["daily_menu", "official_pricing", "takeaway_package", "compound"],
-                "description": "Classification of the document."
-            },
-            "is_colyak": {
-                "type": "boolean",
-                "description": "True if the entire document is specifically a Celiac (Çölyak / Glutensiz) diet menu."
-            },
-            "city": {
-                "type": "string",
-                "description": "City name if identifiable (e.g. 'istanbul', 'ankara')."
-            },
-            "academic_year": {
-                "type": "string",
-                "description": "Academic year if mentioned (e.g. '2026-2027')."
-            },
-            "period": {
-                "type": "string",
-                "description": "Menu period or month-year (e.g. 'Ekim 2026')."
-            },
-            "days": {
-                "type": "array",
-                "description": "MANDATORY when document_type is 'daily_menu' or 'compound'. Must contain all calendar dates and meal rows found in the table. Must never be empty if a menu table is present.",
-                "items": day_schema
-            },
-            "pricing_board": pricing_board_schema,
-            "takeaway": takeaway_schema
-        },
-        "required": ["document_type"]
-    })
 }
 
 fn extract_response_text(json_res: &serde_json::Value) -> Option<String> {
@@ -430,26 +205,281 @@ fn sanitize_gemini_models(models: Vec<String>) -> Vec<String> {
         .collect()
 }
 
-/// `GEMINI_MODEL` ortam değişkenini sıralı bir model zincirine çözer.
+/// Tek bir Gemini model zinciri girdisi (`config/ingest/gemini_models.json`).
+#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
+pub struct GeminiModelEntry {
+    pub model: String,
+    #[serde(default = "default_thinking_level")]
+    pub thinking_level: String,
+    #[serde(default = "default_media_resolution")]
+    pub media_resolution: String,
+    #[serde(default = "default_api_key_env")]
+    pub api_key_env: String,
+    #[serde(default)]
+    pub daily_limit: Option<usize>,
+}
+
+#[derive(Debug, serde::Deserialize)]
+struct GeminiModelsConfigFile {
+    #[serde(default)]
+    gate_models: Vec<GeminiModelEntry>,
+    #[serde(default)]
+    models: Vec<GeminiModelEntry>,
+}
+
+fn default_thinking_level() -> String {
+    "low".to_string()
+}
+
+fn default_media_resolution() -> String {
+    "high".to_string()
+}
+
+fn default_api_key_env() -> String {
+    "GEMINI_API_KEY".to_string()
+}
+
+const EMBEDDED_GEMINI_MODELS_JSON: &str =
+    include_str!("../../../../config/ingest/gemini_models.json");
+
+fn read_gemini_models_config_file() -> GeminiModelsConfigFile {
+    let config_path = std::env::var("GEMINI_MODELS_CONFIG")
+        .unwrap_or_else(|_| "config/ingest/gemini_models.json".to_string());
+    let json_text = std::fs::read_to_string(&config_path)
+        .or_else(|_| std::fs::read_to_string("/app/config/ingest/gemini_models.json"))
+        .unwrap_or_else(|_| EMBEDDED_GEMINI_MODELS_JSON.to_string());
+    serde_json::from_str::<GeminiModelsConfigFile>(&json_text).unwrap_or(GeminiModelsConfigFile {
+        gate_models: Vec::new(),
+        models: Vec::new(),
+    })
+}
+
+fn normalize_model_entry(mut e: GeminiModelEntry, default_res: &str) -> GeminiModelEntry {
+    e.model = e.model.trim().trim_start_matches("models/").to_string();
+    if e.media_resolution.trim().is_empty() {
+        e.media_resolution = default_res.to_string();
+    }
+    if e.api_key_env.trim().is_empty() {
+        e.api_key_env = default_api_key_env();
+    }
+    e
+}
+
+/// `config/ingest/gemini_models.json` dosyasını çalışma zamanında diskten okur
+/// (hot-reload / rsync desteği); diskte yoksa derleme anı gömülü yedeği kullanır.
 ///
-/// Virgülle ayrılmış liste desteklenir (örn. `birincil,yedek`). **Otomatik yedek
-/// EKLENMEZ**: tek model verilirse zincir yalnızca o modeldir. Birincil model
-/// kotaya takılırsa dosya `bekleyen`'de kalır ve sonraki döngüde yeniden denenir.
-/// Böylece hatalı veri üreten bir modele sessizce düşülmez.
-pub fn resolve_gemini_models() -> Vec<String> {
-    let raw = std::env::var("GEMINI_MODEL").unwrap_or_default();
-    let models: Vec<String> = raw
-        .split(',')
-        .map(|s| s.trim().trim_start_matches("models/").to_string())
-        .filter(|s| !s.is_empty())
+/// `GEMINI_MODEL` ortam değişkeni açıkça doluysa geriye dönük geçersiz kılma
+/// olarak `GEMINI_THINKING_LEVEL` + `media_resolution = "high"` ile zincir üretir.
+pub fn load_gemini_model_chain() -> Vec<GeminiModelEntry> {
+    if let Ok(raw) = std::env::var("GEMINI_MODEL")
+        && !raw.trim().is_empty()
+    {
+        let level = resolve_thinking_level();
+        let models = sanitize_gemini_models(
+            raw.split(',')
+                .map(|s| s.trim().trim_start_matches("models/").to_string())
+                .filter(|s| !s.is_empty())
+                .collect(),
+        );
+        if !models.is_empty() {
+            return models
+                .into_iter()
+                .map(|model| GeminiModelEntry {
+                    model,
+                    thinking_level: level.clone(),
+                    media_resolution: default_media_resolution(),
+                    api_key_env: default_api_key_env(),
+                    daily_limit: None,
+                })
+                .collect();
+        }
+    }
+
+    let cfg = read_gemini_models_config_file();
+    let filtered: Vec<GeminiModelEntry> = cfg
+        .models
+        .into_iter()
+        .filter(|e| !e.model.trim().is_empty() && !is_forbidden_gemini_model(&e.model))
+        .map(|e| normalize_model_entry(e, "high"))
         .collect();
 
-    let models = sanitize_gemini_models(models);
-    if models.is_empty() {
-        vec![DEFAULT_GEMINI_MODEL.to_string()]
+    if filtered.is_empty() {
+        vec![GeminiModelEntry {
+            model: DEFAULT_GEMINI_MODEL.to_string(),
+            thinking_level: default_thinking_level(),
+            media_resolution: default_media_resolution(),
+            api_key_env: default_api_key_env(),
+            daily_limit: None,
+        }]
     } else {
-        models
+        filtered
     }
+}
+
+/// Ön görsel kapı (Flash-Lite, `resolution: "low"`) model zincirini okur.
+pub fn load_gemini_gate_chain() -> Vec<GeminiModelEntry> {
+    read_gemini_models_config_file()
+        .gate_models
+        .into_iter()
+        .filter(|e| !e.model.trim().is_empty())
+        .map(|e| normalize_model_entry(e, "low"))
+        .collect()
+}
+
+fn resolve_entry_api_key(
+    entry: &GeminiModelEntry,
+    default_gemini_key: Option<&str>,
+) -> Option<String> {
+    let env_name = entry.api_key_env.trim();
+    if env_name.is_empty() || env_name == "GEMINI_API_KEY" {
+        default_gemini_key
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_string)
+            .or_else(|| {
+                std::env::var("GEMINI_API_KEY")
+                    .ok()
+                    .map(|s| s.trim().to_string())
+                    .filter(|s| !s.is_empty())
+            })
+    } else {
+        std::env::var(env_name)
+            .ok()
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+    }
+}
+
+type DailyQuotaKey = (chrono::NaiveDate, String, String);
+type DailyQuotaMap = std::collections::HashMap<DailyQuotaKey, usize>;
+
+static DAILY_QUOTA_TRACKER: std::sync::OnceLock<std::sync::Mutex<DailyQuotaMap>> =
+    std::sync::OnceLock::new();
+
+/// Günlük istek tavanını kontrol eder ve uygunsa sayacı 1 artırır.
+fn try_consume_daily_quota(entry: &GeminiModelEntry) -> bool {
+    let Some(limit) = entry.daily_limit else {
+        return true;
+    };
+    let map = DAILY_QUOTA_TRACKER.get_or_init(|| std::sync::Mutex::new(Default::default()));
+    let mut guard = map.lock().unwrap_or_else(|p| p.into_inner());
+    let today = chrono::Utc::now().date_naive();
+    guard.retain(|(d, _, _), _| *d == today);
+    let key = (today, entry.api_key_env.clone(), entry.model.clone());
+    let count = guard.entry(key).or_insert(0);
+    if *count >= limit {
+        return false;
+    }
+    *count += 1;
+    true
+}
+
+/// Ön görsel kapı sonucu.
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct VisualGateResult {
+    pub is_relevant: bool,
+    pub document_type: String,
+    #[serde(default)]
+    pub reason: String,
+}
+
+/// Görsel alakasız (trol, ekran görüntüsü, afiş vb.) bulunduğunda dönen tipli hata.
+#[derive(Debug, Clone)]
+pub struct VisualGateRejectedError {
+    pub reason: String,
+}
+
+impl std::fmt::Display for VisualGateRejectedError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Görsel menü/fiyat/al-götür değil: {}", self.reason)
+    }
+}
+
+impl std::error::Error for VisualGateRejectedError {}
+
+/// Ucuz ve düşük çözünürlüklü Flash-Lite kapısıyla görselin gerçek bir menü,
+/// al-götür listesi veya fiyat panosu olup olmadığını doğrular.
+pub async fn run_visual_gate(
+    client: &Client,
+    gemini_api_key: Option<&str>,
+    image_bytes: &[u8],
+    mime_type: &str,
+) -> Result<VisualGateResult> {
+    let gate_chain = load_gemini_gate_chain();
+    if gate_chain.is_empty() {
+        return Ok(VisualGateResult {
+            is_relevant: true,
+            document_type: "unknown".to_string(),
+            reason: String::new(),
+        });
+    }
+
+    let b64 = BASE64.encode(image_bytes);
+    let schema = visual_gate_response_schema();
+    let req = LlmRequest {
+        prompt: "",
+        mime_type,
+        base64_data: &b64,
+        input_type: "image",
+        schema: Some(&schema),
+    };
+
+    let mut attempted = false;
+    let mut last_error = String::new();
+    for entry in &gate_chain {
+        let Some(key) = resolve_entry_api_key(entry, gemini_api_key) else {
+            continue;
+        };
+        if !try_consume_daily_quota(entry) {
+            tracing::warn!(
+                "Ön kapı günlük tavanı doldu ({} / {}), sonraki kapı modeline geçiliyor.",
+                entry.model,
+                entry.api_key_env
+            );
+            continue;
+        }
+        attempted = true;
+        match call_gemini(
+            client,
+            &key,
+            &entry.model,
+            &entry.thinking_level,
+            &entry.media_resolution,
+            &req,
+        )
+        .await
+        {
+            Ok(raw) => {
+                let cleaned = clean_json_markdown(&raw);
+                let parsed: VisualGateResult = serde_json::from_str(cleaned)
+                    .with_context(|| format!("Ön kapı JSON ayrıştırılamadı: {cleaned}"))?;
+                return Ok(parsed);
+            }
+            Err(e) => {
+                last_error = format!("{e:#}");
+                tracing::warn!("Ön kapı hatası ({}): {}", entry.model, last_error);
+            }
+        }
+    }
+
+    if !attempted {
+        return Ok(VisualGateResult {
+            is_relevant: true,
+            document_type: "unknown".to_string(),
+            reason: String::new(),
+        });
+    }
+
+    anyhow::bail!("Ön görsel kapı tüm modellerde başarısız: {last_error}")
+}
+
+/// `GEMINI_MODEL` ortam değişkenini veya `config/ingest/gemini_models.json` dosyasını
+/// sıralı model adı listesine çözer.
+pub fn resolve_gemini_models() -> Vec<String> {
+    load_gemini_model_chain()
+        .into_iter()
+        .map(|e| e.model)
+        .collect()
 }
 
 /// Birincil modeli döndürür (başlangıç erişilebilirlik kontrolü için).
@@ -498,13 +528,8 @@ fn is_model_switchable_error(err_msg: &str) -> bool {
     MARKERS.iter().any(|marker| msg.contains(marker))
 }
 
-/// LLM sağlayıcı sırası. Varsayılan: OpenRouter (birincil) -> Gemini (yedek).
-///
-/// Sağlayıcı öncelik sıralaması. Yerel donanım ve sıfır maliyet için
-/// `llama-server` birincil sağlayıcıdır; ardından OpenRouter gelir.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LlmProvider {
-    LlamaServer,
     OpenRouter,
     Gemini,
 }
@@ -519,14 +544,13 @@ pub fn resolve_provider_order() -> Vec<LlmProvider> {
     let mut out: Vec<LlmProvider> = raw
         .split(',')
         .filter_map(|s| match s.trim().to_lowercase().as_str() {
-            "llama" | "llama_server" | "local" => Some(LlmProvider::LlamaServer),
             "openrouter" | "or" => Some(LlmProvider::OpenRouter),
             "gemini" | "google" => Some(LlmProvider::Gemini),
             _ => None,
         })
         .collect();
     if out.is_empty() {
-        out = vec![LlmProvider::LlamaServer, LlmProvider::OpenRouter];
+        out = vec![LlmProvider::Gemini];
     }
     out
 }
@@ -584,9 +608,12 @@ fn openrouter_reasoning_effort() -> String {
         .unwrap_or_else(|| "low".to_string())
 }
 
-/// LLM ayrıştırma için en az bir sağlayıcı yapılandırılmış mı?
+/// LLM ayrıştırma için en az bir sağlayıcı (yerel llama-server, Gemini veya OpenRouter) yapılandırılmış mı?
 pub fn llm_available(gemini_api_key: Option<&str>) -> bool {
-    gemini_api_key.is_some() || openrouter_api_key().is_some()
+    let paid_gemini = std::env::var("GEMINI_PAID_API_KEY")
+        .map(|v| !v.trim().is_empty())
+        .unwrap_or(false);
+    gemini_api_key.is_some() || paid_gemini || openrouter_api_key().is_some()
 }
 
 /// LLM metnini menü veritabanına çevirir; boş sonuç hata sayılır.
@@ -739,6 +766,45 @@ pub fn parse_and_finalize_polymorphic(
     );
 }
 
+/// Parantez dışındaki üst düzey `" veya "` ayraçlarından alternatif öğeleri böler.
+fn split_top_level_veya(text: &str) -> Vec<String> {
+    let mut parts = Vec::new();
+    let mut depth = 0usize;
+    let mut start = 0usize;
+    let mut skip_until = 0usize;
+
+    for (i, ch) in text.char_indices() {
+        if i < skip_until {
+            continue;
+        }
+        match ch {
+            '(' => depth += 1,
+            ')' => depth = depth.saturating_sub(1),
+            ' ' if depth == 0 => {
+                let slice = &text[i..];
+                if slice.len() >= 6
+                    && slice.is_char_boundary(6)
+                    && slice[..6].eq_ignore_ascii_case(" veya ")
+                {
+                    let seg = text[start..i].trim();
+                    if !seg.is_empty() {
+                        parts.push(seg.to_string());
+                    }
+                    skip_until = i + 6;
+                    start = skip_until;
+                }
+            }
+            _ => {}
+        }
+    }
+
+    let tail = text[start..].trim();
+    if !tail.is_empty() {
+        parts.push(tail.to_string());
+    }
+    parts
+}
+
 fn parse_takeaway_from_value(
     val: &serde_json::Value,
 ) -> Option<crate::domain::models::TakeawayData> {
@@ -785,10 +851,20 @@ fn parse_takeaway_from_value(
                             .and_then(|p| p.as_str())
                             .map(|s| s.trim().to_string());
                         if !dish_name.is_empty() {
-                            items.push(crate::domain::models::TakeawayItemData {
-                                dish_name,
-                                portion,
-                            });
+                            let split = split_top_level_veya(&dish_name);
+                            if split.len() > 1 {
+                                for part in split {
+                                    items.push(crate::domain::models::TakeawayItemData {
+                                        dish_name: part,
+                                        portion: None,
+                                    });
+                                }
+                            } else {
+                                items.push(crate::domain::models::TakeawayItemData {
+                                    dish_name,
+                                    portion,
+                                });
+                            }
                         }
                     }
                 }
@@ -960,22 +1036,31 @@ async fn call_gemini(
     api_key: &str,
     model: &str,
     thinking_level: &str,
+    media_resolution: &str,
     req: &LlmRequest<'_>,
 ) -> Result<String> {
     let url = "https://generativelanguage.googleapis.com/v1beta/interactions";
 
     let mut input = Vec::new();
     if !req.base64_data.is_empty() {
-        input.push(json!({
+        let mut media_item = json!({
             "type": req.input_type,
             "mime_type": req.mime_type,
             "data": req.base64_data,
+        });
+        if !media_resolution.trim().is_empty()
+            && let Some(obj) = media_item.as_object_mut()
+        {
+            obj.insert("resolution".to_string(), json!(media_resolution.trim()));
+        }
+        input.push(media_item);
+    }
+    if !req.prompt.trim().is_empty() {
+        input.push(json!({
+            "type": "text",
+            "text": req.prompt
         }));
     }
-    input.push(json!({
-        "type": "text",
-        "text": req.prompt
-    }));
 
     let response_format = if let Some(schema) = req.schema {
         json!({
@@ -1034,200 +1119,6 @@ async fn call_gemini(
 /// ikinci tabloyu atlaması **sessiz veri kaybına** yol açar (canlıda gözlendi:
 /// aynı PDF bazen 31 gün, bazen yalnızca akşam 14 gün olarak çıkarıldı). Bu yüzden
 /// "her tabloyu ayrı ayrı çıkar, ilk tablodan sonra durma" talimatı açıkça verilir.
-pub const MENU_EXTRACTION_PROMPT: &str = "You are a precise data extraction engine for Turkish university and dormitory dining hall menus (KYK menüleri).
-Extract all daily menus, dates, meal types (Kahvaltı -> breakfast, Akşam Yemeği -> dinner, Öğle -> lunch), food items, portions/weights, calories, and alternatives from the provided document or image.
-The document may contain MULTIPLE separate tables for different meal types (e.g. a Kahvaltı/breakfast table and an Akşam Yemeği/dinner table). Extract EVERY table as separate entries in 'days', each tagged with its own meal_type. Do not stop after the first table.
-Ensure every day present in the document is extracted into the 'days' array. The 'date' field MUST be strict ISO 8601 (YYYY-MM-DD). Additionally, for EVERY day set 'date_raw' to the date EXACTLY as written in the source document, verbatim (e.g. '01.04.2026'). Never swap day and month yourself; Turkish documents use DD.MM.YYYY order.
-If multiple dish options are offered for a slot (separated by '/', 'veya', or alternate lines), put the first option into the item's own name/amount/calories fields and the rest into the 'alternatives' array. Each alternative is an object with its own name, amount and calories fields. Do not combine multiple values into one field with a '/' separator.
-Garnishes, sides, and sauces served alongside a main dish (e.g. garnitür havuç-kabak, patates püresi, sos) are part of the main dish, not separate alternatives.
-If bread (ekmek, çeyrek ekmek) appears multiple times in the same meal from both a table row and a footnote, include it only once.
-Output strictly conforming to the requested JSON schema.";
-
-pub const UNIFIED_EXTRACTION_PROMPT: &str = "You are a precise data extraction engine for Turkish university dining, dormitories (KYK), cafeteria ceiling price boards, and takeaway packages.
-Examine the provided image or document carefully and determine its 'document_type':
-- 'daily_menu': Monthly, weekly, or daily dining hall tabldot menus with specific dates (Kahvaltı, Öğle, Akşam Yemeği).
-- 'official_pricing': Official ceiling price and grammage board lists (Gramaj ve Fiyat Listesi, Tavan Fiyat) containing meal types (Kahvaltı, Yemek/Öğle/Akşam), categories/items, portion weights, and ceiling prices in TL.
-- 'takeaway_package': Takeaway meal packages (Al Götür Menü 1, 2, 3...) with customizable selection slots (Sandviç, İçecek, Meyve/Tatlı, Su vb.).
-- 'compound': Contains multiple distinct data types (e.g. daily menus alongside takeaway slots or price lists).
-
-Important classification rules:
-- If a document contains a table/grid of meals across days or weeks with portion amounts (e.g. 250g, 200g, 100g) but without explicit monetary prices in TL, it is a 'daily_menu', NOT 'official_pricing'.
-- Official pricing boards must specify monetary prices (Ücret, Fiyat, TL). An item with 0 TL is not a valid pricing item unless explicitly labeled as free.
-- If the document is rotated sideways or upside down, first observe the orientation and attempt to read the content in its correct reading direction. If the table layout contains dates or days of the week, extract it as 'daily_menu'.
-
-MANDATORY EXTRACTION CONSTRAINTS:
-1. If daily_menu: You MUST extract EVERY SINGLE DAY from the table into the 'days' array with ISO dates (YYYY-MM-DD), date_raw, meal_type, food items, amounts, calories, and alternatives. You must NEVER omit or return an empty 'days' array when a meal table is visible. Do NOT include 'takeaway' or 'pricing_board' keys if the document does not contain them.
-2. If official_pricing: Extract every single row into 'pricing_board.items' with meal_type ('breakfast' for Kahvalti, 'dinner' for Aksam/Yemek, 'lunch' for Ogle), category_name (item name in uppercase), portion_amount, and numeric price in TL. If dates or academic year are stated (e.g. 2026-2027), extract period_start and period_end. Do NOT include 'days' or 'takeaway'.
-3. If takeaway_package: Extract each package into 'takeaway.packages', including slots (index, title, is_required) and alternative item names and portions. Do NOT include 'days' or 'pricing_board'.
-4. If compound: Extract both 'days' and 'takeaway' / 'pricing_board' as present.
-Output strictly conforming to the requested JSON schema.";
-
-pub const TABLE_GRID_EXTRACTION_PROMPT: &str = "Bu menü tablosunu CSV formatına dönüştür.
-Sütunlar: Tarih,Gün,Yemek / Ürün,Gramaj,Enerji
-Kurallar:
-1. Her yemek kalemini kendi satırında göster.
-2. Tablodaki tüm günleri (1'den 31'e kadar) eksiksiz aktar.
-3. Varsa tablonun altındaki dipnot ve idari kuralları en sona ekle.
-4. Sadece CSV tablosunu sun.";
-
-pub const TAGGED_GRID_EXTRACTION_PROMPT: &str = r#"Bu sayfadaki menü, paket veya fiyat tablosunu yapılandırılmış etiketli metin blokları olarak aktar.
-
-1. Sayfanın en başına belge türünü belirten tek satırlık başlık koy:
-   [BELGE_TURU: AKŞAM] veya [BELGE_TURU: KAHVALTI] veya [BELGE_TURU: AL_GÖTÜR] veya [BELGE_TURU: FIYAT_LISTESI]
-
-2. Standart menü tablosu varsa [TABLO] bloğu altına CSV formatında yaz:
-   [TABLO]
-   Tarih,Gün,Öğün,Yemek / Ürün,Gramaj,Kalori / Enerji,Günlük Toplam Kalori
-   - Tablodaki her bir yemek/ürün satırını ayrı satır olarak yaz.
-   - Alternatifli yemekleri varsa '/' ile veya 'veya' ile ayrıldığı gibi yaz.
-   - Yemeklerin kendi gramaj ve kalorisi varsa Gramaj ve Kalori sütununa yaz.
-   - Günlük toplam kalori belirtilmişse (ör. 1178 kcal) Günlük Toplam Kalori sütununa yaz.
-
-3. Al götür / paket menü tanımları (Paket reçeteleri / Menü 1-4 vb.) varsa [PAKETLER] bloğu altına yaz:
-   [PAKETLER]
-   Paket No / Adı: ...
-   İçerik / Yuvalar:
-   - 1. Ürün / Seçenekler: ... (Gramaj)
-   - 2. Ürün / Seçenekler: ... (Gramaj)
-
-4. Paket menünün takvim dağılımı (hangi gün hangi paket verilecek) varsa [TAKVİM] bloğu altına CSV olarak yaz:
-   [TAKVİM]
-   Tarih,Gün,Paket Adı / No,Ekstralar / Notlar
-
-5. Sayfada yer alan dipnotlar, idari kurallar, piknik paket veya diyet notları varsa [DIPNOTLAR] bloğu altına yaz:
-   [DIPNOTLAR]
-   - ...
-
-Kurallar:
-- Sadece bu etiketli blokları ([BELGE_TURU], [TABLO], [PAKETLER], [TAKVİM], [DIPNOTLAR]) kullan.
-- Sohbet veya açıklama metni ekleme."#;
-
-pub fn build_csv_to_menu_prompt(csv_content: &str) -> String {
-    format!(
-        r#"Aşağıdaki menü CSV tablosunu belirtilen JSON şemasına dönüştür.
-
-CSV Verisi:
-```csv
-{}
-```
-
-Kurallar:
-1. Her günü 'days' dizisinde ISO formatında (YYYY-MM-DD) tarih, date_raw, meal_type ve o güne ait yemek kalemleri ('items': name, amount, calories, alternatives) ile listele. Tablodaki tüm günleri eksiksiz aktar, hiçbir günü atlama.
-2. Belge kahvaltı menüsü ise meal_type='breakfast', akşam yemeği ise meal_type='dinner' yap.
-3. Varsa dipnotlardaki alternatif kurallarını (örn. tulum peynirine alternatif beyaz peynir) ilgili günün yemek kalemlerine alternatif olarak ekle.
-4. Sadece JSON çıktısı ver."#,
-        csv_content
-    )
-}
-
-pub fn build_tagged_grid_to_payload_prompt(grid_content: &str) -> String {
-    format!(
-        r#"Aşağıdaki yapılandırılmış etiketli menü/fiyat verisini belirtilen JSON şemasına dönüştür.
-
-Girdi Verisi:
-```text
-{}
-```
-
-Kurallar:
-1. Belge Türü Tespiti (document_type):
-   - Girdide [TABLO] bloğu varsa ve parasal fiyat içermeyen yemek listesi ise document_type KESİNLİKLE 'daily_menu' (veya paketler de varsa 'compound') olmalıdır.
-   - Eğer sadece paket/al götür reçeteleri varsa 'takeaway_package'.
-   - Eğer fiyat listesi / gramaj panosu ise 'official_pricing'.
-
-2. Günlük Menü Zorunluluğu (days dizisi - KRİTİK):
-   - document_type 'daily_menu' veya 'compound' ise 'days' dizisi KESİNLİKLE ZORUNLUDUR. ASLA boş dizi [] veya null bırakılamaz.
-   - Tablodaki TÜM günleri (1. günden son güne kadar, 30/31 gün) eksiksiz olarak 'days' dizisine aktaracaksın. Herhangi bir günü veya satırı atlamak kesinlikle yasaktır.
-   - Her günü ISO 8601 YYYY-MM-DD formatında 'date', kaynak metindeki haliyle 'date_raw' ve 'meal_type' ('breakfast' / 'dinner' / 'lunch') ile aktar.
-   - Tabloda veya dipnotta o güne ait günlük toplam kalori varsa 'calories' alanına yaz (ör. '1178 kcal').
-   - Her yemek kalemini 'items' dizisinde: 'name', 'amount' (gramaj), 'calories' (yemek kalorisi) olarak ayıkla.
-   - Alternatif seçenekler varsa (örn. Çorba alternatifi veya Meyve/Tatlı alternatifi) 'alternatives' dizisine ekle.
-
-3. Olmayan Alanları Dahil Etmeme (Negatif Kısıt):
-   - Girdide al götür / paket reçetesi yoksa 'takeaway' alanını JSON çıktısına HİÇ EKLEME (boş nesne veya boş dizi olarak dahi koyma).
-   - Girdide parasal tavan fiyat listesi yoksa 'pricing_board' alanını JSON çıktısına HİÇ EKLEME.
-
-4. Sadece JSON formatında çıktı ver."#,
-        grid_content
-    )
-}
-
-pub fn daily_menu_table_response_schema() -> serde_json::Value {
-    let item_schema = json!({
-        "type": "object",
-        "properties": {
-            "name": {
-                "type": "string",
-                "description": "Standardized Turkish name of the food item."
-            },
-            "amount": {
-                "type": "string",
-                "description": "Portion size or grammage if explicitly present in table (e.g. '250 g', '1 Adet')."
-            },
-            "calories": {
-                "type": "string",
-                "description": "Calories if explicitly present in table (e.g. '350 kcal', '120-160')."
-            },
-            "alternatives": {
-                "type": "array",
-                "description": "List of alternative options if this dish offers choices (e.g. 'Tavuk Sote / Kuru Fasulye').",
-                "items": { "type": "string" }
-            }
-        },
-        "required": ["name"]
-    });
-
-    let day_schema = json!({
-        "type": "object",
-        "properties": {
-            "date": {
-                "type": "string",
-                "description": "Strict ISO 8601 date string (YYYY-MM-DD)."
-            },
-            "date_raw": {
-                "type": "string",
-                "description": "Verbatim date text as written in the source table (e.g. '01.09.2026')."
-            },
-            "meal_type": {
-                "type": "string",
-                "enum": ["breakfast", "dinner", "lunch"],
-                "description": "'breakfast' for Kahvalti, 'dinner' for Aksam/Yemek, 'lunch' for Ogle."
-            },
-            "items": {
-                "type": "array",
-                "description": "Dishes served on this day.",
-                "items": item_schema
-            }
-        },
-        "required": ["date", "items"]
-    });
-
-    json!({
-        "type": "object",
-        "description": "Schema for daily menu table extraction.",
-        "properties": {
-            "document_type": {
-                "type": "string",
-                "enum": ["daily_menu"]
-            },
-            "period": {
-                "type": "string",
-                "description": "Period or month name if present (e.g. 'Eylül 2026')."
-            },
-            "is_colyak": {
-                "type": "boolean",
-                "description": "True only if this is specifically a Celiac/Glutensiz menu."
-            },
-            "days": {
-                "type": "array",
-                "description": "Every single row of daily meals extracted from the CSV table.",
-                "items": day_schema
-            }
-        },
-        "required": ["document_type", "days"]
-    })
-}
-
 fn is_chatter_line(line: &str) -> bool {
     let lower = line.to_lowercase();
     let trimmed = lower.trim();
@@ -1540,12 +1431,18 @@ pub async fn call_llm_chain_raw(
     req: &LlmRequest<'_>,
     gemini_api_key: Option<&str>,
 ) -> Result<String> {
+    if !req.base64_data.is_empty() && !req.mime_type.starts_with("image/") {
+        anyhow::bail!(
+            "VLM katmanına ham {} gönderilemez; yalnızca görsel (image/*) kabul edilir",
+            req.mime_type
+        );
+    }
+
     let providers = resolve_provider_order();
     let openrouter_key = openrouter_api_key();
     let openrouter_model = openrouter_model();
     let openrouter_effort = openrouter_reasoning_effort();
-    let gemini_models = resolve_gemini_models();
-    let thinking_level = resolve_thinking_level();
+    let gemini_chain = load_gemini_model_chain();
 
     const MAX_ATTEMPTS_PER_MODEL: usize = 2;
     let mut last_error = String::new();
@@ -1578,30 +1475,6 @@ pub async fn call_llm_chain_raw(
         }
 
         match provider {
-            LlmProvider::LlamaServer => {
-                attempted_any = true;
-
-                for attempt in 1..=MAX_ATTEMPTS_PER_MODEL {
-                    tracing::info!(
-                        "  Llama-Server Denemesi {}/{} (URL: {})...",
-                        attempt,
-                        MAX_ATTEMPTS_PER_MODEL,
-                        llama_local::llama_server_url()
-                    );
-
-                    match llama_local::call_llama_server(client, req).await {
-                        Ok(text) => return Ok(text),
-                        Err(e) => {
-                            let msg = format!("{:?}", e);
-                            tracing::warn!("  Llama-Server Hatası: {}", msg);
-                            last_error = msg.clone();
-                            if attempt < MAX_ATTEMPTS_PER_MODEL {
-                                tokio::time::sleep(std::time::Duration::from_millis(500)).await;
-                            }
-                        }
-                    }
-                }
-            }
             LlmProvider::OpenRouter => {
                 let Some(key) = openrouter_key.as_deref() else {
                     tracing::warn!("OpenRouter atlanıyor: OPENROUTER_API_KEY ayarlanmamış.");
@@ -1634,34 +1507,61 @@ pub async fn call_llm_chain_raw(
                 }
             }
             LlmProvider::Gemini => {
-                let Some(key) = gemini_api_key else {
-                    tracing::warn!("Gemini atlanıyor: GEMINI_API_KEY ayarlanmamış.");
+                // Ücretsiz kotayı korumak için Gemini yalnızca 1. turda ve
+                // model başına tek deneme ile çağrılır; 429/503'te sonraki modele veya queued_retry'a düşer.
+                if pass > 1 {
                     continue;
-                };
-                attempted_any = true;
+                }
 
-                for (model_idx, model_name) in gemini_models.iter().enumerate() {
-                    let is_last_model = model_idx + 1 == gemini_models.len();
-
-                    for attempt in 1..=MAX_ATTEMPTS_PER_MODEL {
-                        tracing::info!(
-                            "  Gemini Denemesi {}/{} (Model: {}, thinking: {})...",
-                            attempt,
-                            MAX_ATTEMPTS_PER_MODEL,
-                            model_name,
-                            thinking_level
+                for (model_idx, entry) in gemini_chain.iter().enumerate() {
+                    let is_last_model = model_idx + 1 == gemini_chain.len();
+                    let Some(key) = resolve_entry_api_key(entry, gemini_api_key) else {
+                        tracing::debug!(
+                            "Gemini modeli {} atlanıyor ({} ayarlanmamış).",
+                            entry.model,
+                            entry.api_key_env
                         );
+                        continue;
+                    };
+                    if !try_consume_daily_quota(entry) {
+                        tracing::warn!(
+                            "Gemini günlük tavanı doldu ({} / {}), sonraki modele geçiliyor.",
+                            entry.model,
+                            entry.api_key_env
+                        );
+                        last_error = format!(
+                            "429 daily_limit exhausted for {} ({})",
+                            entry.model, entry.api_key_env
+                        );
+                        continue;
+                    }
+                    attempted_any = true;
 
-                        match call_gemini(client, key, model_name, &thinking_level, req).await {
-                            Ok(text) => return Ok(text),
-                            Err(e) => {
-                                let msg = format!("{:?}", e);
-                                tracing::warn!("  Hata: {}", msg);
-                                last_error = msg.clone();
-                                if is_model_switchable_error(&msg) {
-                                    break;
-                                }
-                            }
+                    tracing::info!(
+                        "  Gemini Tekil Deneme ({}/{}, Model: {}, key: {}, thinking: {}, resolution: {})...",
+                        model_idx + 1,
+                        gemini_chain.len(),
+                        entry.model,
+                        entry.api_key_env,
+                        entry.thinking_level,
+                        entry.media_resolution
+                    );
+
+                    match call_gemini(
+                        client,
+                        &key,
+                        &entry.model,
+                        &entry.thinking_level,
+                        &entry.media_resolution,
+                        req,
+                    )
+                    .await
+                    {
+                        Ok(text) => return Ok(text),
+                        Err(e) => {
+                            let msg = format!("{:?}", e);
+                            tracing::warn!("  Hata ({}): {}", entry.model, msg);
+                            last_error = msg.clone();
                         }
                     }
 
@@ -1676,8 +1576,8 @@ pub async fn call_llm_chain_raw(
                         }
                         tracing::warn!(
                             "  '{}' modeli başarısız oldu, zincirdeki sonraki modele geçiliyor: '{}'",
-                            model_name,
-                            gemini_models[model_idx + 1]
+                            entry.model,
+                            gemini_chain[model_idx + 1].model
                         );
                     }
                 }
@@ -2040,59 +1940,6 @@ pub async fn parse_document_two_stage(
     let mut page_results = Vec::with_capacity(total_pages);
 
     for page in pages {
-        tracing::info!("Sayfa {}/{} işleniyor...", page.page_number, total_pages);
-
-        // Öncelikli olarak hızlı ve deterministik satır/sütun ızgara tespiti ve atomik OCR denenir
-        let mut grid_extracted_payload = None;
-        if let Ok(dyn_img) = image::load_from_memory(&page.bytes) {
-            let grid_opt = crate::pipeline::l1_vision::grid_detector::detect_table_grid(&dyn_img)
-                .ok()
-                .filter(|g| g.rows.len() >= 2 && g.cols.len() >= 2 && !g.cells.is_empty());
-            if let Some(grid) = grid_opt {
-                tracing::info!(
-                    "Sayfa {}/{} için tablo ızgarası tespit edildi ({} satır çizgisi, {} sütun çizgisi, {} hücre). Atomik OCR başlatılıyor...",
-                    page.page_number,
-                    total_pages,
-                    grid.rows.len(),
-                    grid.cols.len(),
-                    grid.cells.len()
-                );
-                let ocr_results = strip_ocr::ocr_grid_cells(client, &grid.cells, 4).await;
-                let row_count = grid.rows.len().saturating_sub(1);
-                let col_count = grid.cols.len().saturating_sub(1);
-
-                match crate::pipeline::l0_router::grid_matrix::assemble_grid_matrix_to_payload(
-                    &ocr_results,
-                    row_count,
-                    col_count,
-                    file_name_hint,
-                ) {
-                    Ok(payload) => {
-                        tracing::info!(
-                            "Sayfa {}/{} ızgara matrisinden başarıyla ayrıştırıldı.",
-                            page.page_number,
-                            total_pages
-                        );
-                        grid_extracted_payload =
-                            Some((payload, crate::pipeline::ParseDiagnostics::default()));
-                    }
-                    Err(e) => {
-                        tracing::warn!(
-                            "Sayfa {}/{} ızgara matrisi birleştirilemedi ({}), sayfa düzeyinde etiketli ızgaraya düşülüyor.",
-                            page.page_number,
-                            total_pages,
-                            e
-                        );
-                    }
-                }
-            }
-        }
-
-        if let Some(res) = grid_extracted_payload {
-            page_results.push(res);
-            continue;
-        }
-
         tracing::info!(
             "Sayfa {}/{} işleniyor (Aşama 1: Etiketli Izgara Çıkarımı)...",
             page.page_number,
@@ -2161,77 +2008,75 @@ pub async fn parse_document_with_llm_polymorphic(
         .context(format!("Dosya okunamadı: {:?}", file_path))?;
     let original_mime = detect_mime_type(file_path, &file_bytes);
 
-    let corrected =
-        crate::pipeline::l1_vision::orientation::correct_document(&file_bytes, original_mime);
-    let orientation_uncertain = !corrected.attempted_correction;
-    if corrected.corrected_pages > 0 {
-        tracing::info!(
-            "Yön düzeltmesi uygulandı: {} sayfa, {} düzeltildi ({:?}).",
-            corrected.pages,
-            corrected.corrected_pages,
-            file_path
-        );
-    }
-
-    let mime_type = corrected.mime_type.as_str();
     let file_name_hint = file_path
         .file_name()
         .and_then(|n| n.to_str())
         .unwrap_or("document_llm");
 
-    // Öncelikli olarak Google Developer Knowledge ilkelerine dayalı iki aşamalı
-    // tablo çıkarım hattı denenir. Eğer belge tablo içermiyorsa veya ızgara
-    // denetiminden geçemezse tek aşamalı genel ayrıştırıcıya güvenle düşülür.
-    match parse_document_two_stage(
-        client,
-        &corrected.bytes,
-        mime_type,
-        file_name_hint,
-        gemini_api_key,
-    )
-    .await
-    {
-        Ok((payload, mut diag)) => {
-            diag.orientation_uncertain = orientation_uncertain;
-            tracing::info!("İki aşamalı tablo çıkarımı başarıyla tamamlandı.");
-            return Ok((payload, diag));
-        }
-        Err(e) => {
-            tracing::warn!(
-                "İki aşamalı tablo çıkarımı uygulanamadı veya başarısız ({}), tek aşamalı ayrıştırıcıya geçiliyor.",
-                e
-            );
-        }
+    let pages = crate::pipeline::l1_vision::orientation::prepare_pages_for_extraction(
+        &file_bytes,
+        original_mime,
+    );
+    if pages.is_empty() {
+        anyhow::bail!(
+            "Belgeden işlenebilir görsel sayfa üretilemedi: {:?}",
+            file_path
+        );
     }
 
-    let base64_data = BASE64.encode(&corrected.bytes);
-    let prompt = UNIFIED_EXTRACTION_PROMPT;
-    let schema = unified_document_response_schema();
+    let mut page_results = Vec::with_capacity(pages.len());
+    let mut last_reject_reason: Option<String> = None;
 
-    let input_type = if mime_type == "application/pdf" {
-        "document"
-    } else {
-        "image"
-    };
+    for page in &pages {
+        assert!(
+            page.mime_type.starts_with("image/"),
+            "VLM katmanına yalnızca görsel (image/*) gönderilebilir"
+        );
 
-    let llm_req = LlmRequest {
-        prompt,
-        mime_type,
-        base64_data: &base64_data,
-        input_type,
-        schema: Some(&schema),
-    };
+        // Her sayfayı ucuz Flash-Lite (resolution: low) kapısından geçir:
+        // çok sayfalı karma PDF'lerde (ör. 1-2. sayfa daily_menu, 3. sayfa takeaway)
+        // her sayfa kendi daraltılmış zorunlu şemasıyla çıkarılır.
+        let gate = run_visual_gate(client, gemini_api_key, &page.bytes, &page.mime_type).await?;
+        if !gate.is_relevant {
+            tracing::info!(
+                "Sayfa {}/{} ön görsel kapıdan elendi: {}",
+                page.page_number,
+                pages.len(),
+                gate.reason
+            );
+            last_reject_reason = Some(gate.reason);
+            continue;
+        }
 
-    let text = call_llm_chain_raw(client, &llm_req, gemini_api_key).await?;
-    let (payload, mismatches) = parse_and_finalize_polymorphic(&text, file_name_hint)?;
-    Ok((
-        payload,
-        crate::pipeline::ParseDiagnostics {
-            date_raw_mismatches: mismatches,
-            orientation_uncertain,
-            ..Default::default()
-        },
-    ))
+        let schema = schemas::focused_response_schema_for_gate(&gate.document_type);
+        let base64_data = BASE64.encode(&page.bytes);
+        let llm_req = LlmRequest {
+            prompt: "",
+            mime_type: &page.mime_type,
+            base64_data: &base64_data,
+            input_type: "image",
+            schema: Some(&schema),
+        };
+        let text = call_llm_chain_raw(client, &llm_req, gemini_api_key).await?;
+        let (payload, mismatches) = parse_and_finalize_polymorphic(&text, file_name_hint)?;
+        page_results.push((
+            payload,
+            crate::pipeline::ParseDiagnostics {
+                date_raw_mismatches: mismatches,
+                orientation_uncertain: false,
+                ..Default::default()
+            },
+        ));
+    }
+
+    if page_results.is_empty() {
+        return Err(anyhow::Error::new(VisualGateRejectedError {
+            reason: last_reject_reason
+                .unwrap_or_else(|| "Belgede menü, fiyat veya al götür sayfası bulunamadı.".into()),
+        }));
+    }
+
+    merge_page_payloads(page_results)
 }
 
 pub async fn parse_document_with_llm(
@@ -2378,17 +2223,42 @@ mod tests {
     #[test]
     fn test_menu_extraction_prompt_requests_multiple_tables() {
         assert!(
-            MENU_EXTRACTION_PROMPT.contains("MULTIPLE separate tables"),
+            MENU_EXTRACTION_PROMPT.contains("birden fazla öğün tablosu"),
             "prompt çoklu-tablo ifadesini içermeli"
         );
         assert!(
-            MENU_EXTRACTION_PROMPT.contains("Do not stop after the first table"),
+            MENU_EXTRACTION_PROMPT.contains("ilk tablodan sonra durma"),
             "prompt 'ilk tablodan sonra durma' talimatını içermeli"
         );
         assert!(
-            MENU_EXTRACTION_PROMPT.contains("each tagged with its own meal_type"),
-            "prompt her tablonun meal_type ile etiketlenmesini istemeli"
+            MENU_EXTRACTION_PROMPT.contains("öğün türlerini"),
+            "prompt her tablonun öğün türüyle etiketlenmesini istemeli"
         );
+    }
+
+    #[test]
+    fn test_split_top_level_veya_preserves_parentheses() {
+        let s = "Kaşarlı Tost (yarım ekmek veya sandviç ekmeği+100 g kaşar) veya Karışık Tost (50 g kaşar+50 g sucuk)";
+        let parts = split_top_level_veya(s);
+        assert_eq!(parts.len(), 2);
+        assert!(parts[0].starts_with("Kaşarlı Tost"));
+        assert!(parts[1].starts_with("Karışık Tost"));
+
+        let drinks =
+            "1 Paket Süt (200 ml) veya 1 Paket Meyve Suyu (200 ml) veya 1 Paket Ayran (270-330 ml)";
+        assert_eq!(split_top_level_veya(drinks).len(), 3);
+    }
+
+    #[test]
+    fn test_gemini_models_config_loads_gate_and_high_res_chain() {
+        let gate = load_gemini_gate_chain();
+        assert!(!gate.is_empty(), "gate_models boş olmamalı");
+        assert!(gate.iter().all(|e| e.media_resolution == "low"));
+
+        let chain = load_gemini_model_chain();
+        assert!(!chain.is_empty(), "models zinciri boş olmamalı");
+        assert!(chain.iter().all(|e| e.media_resolution == "high"));
+        assert!(chain.iter().all(|e| !is_forbidden_gemini_model(&e.model)));
     }
 
     /// `.env`'i (repo kökü) yükler; başarısızlık sessizce yok sayılır.

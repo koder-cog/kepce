@@ -1,0 +1,45 @@
+{
+  "gate_models": [
+    {
+      "model": "gemini-3.5-flash-lite",
+      "thinking_level": "minimal",
+      "media_resolution": "low",
+      "api_key_env": "GEMINI_API_KEY",
+      "daily_limit": 450
+    },
+    {
+      "model": "gemini-3.1-flash-lite",
+      "thinking_level": "minimal",
+      "media_resolution": "low",
+      "api_key_env": "GEMINI_API_KEY",
+      "daily_limit": 450
+    }
+  ],
+  "models": [
+    {
+      "model": "gemini-helium",
+      "thinking_level": "minimal",
+      "media_resolution": "high",
+      "api_key_env": "GEMINI_API_KEY"
+    },
+    {
+      "model": "gemini-4-hydrogen",
+      "thinking_level": "low",
+      "media_resolution": "high",
+      "api_key_env": "GEMINI_API_KEY"
+    },
+    {
+      "model": "gemini-3.8-flash",
+      "thinking_level": "low",
+      "media_resolution": "high",
+      "api_key_env": "GEMINI_API_KEY"
+    },
+    {
+      "model": "gemini-3.8-flash",
+      "thinking_level": "low",
+      "media_resolution": "high",
+      "api_key_env": "GEMINI_PAID_API_KEY",
+      "daily_limit": 50
+    }
+  ]
+}
