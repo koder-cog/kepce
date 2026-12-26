@@ -257,6 +257,51 @@ fn get_candidate_periods() -> Vec<String> {
     ]
 }
 
+pub async fn reload_city_takeaway_cache_from_db(
+    db: &sea_orm::DatabaseConnection,
+    city_slug: &str,
+) -> anyhow::Result<usize> {
+    let loaded =
+        shared::domain::ingest::publisher::load_city_takeaway_packages_from_db(db, city_slug)
+            .await?;
+    if loaded.is_empty() {
+        return Ok(0);
+    }
+
+    let mut pkg_map = HashMap::new();
+    for (num, name, slots) in loaded {
+        pkg_map.insert(num, TakeawayParsedPackage { name, slots });
+    }
+    let count = pkg_map.len();
+    if let Ok(mut cache) = TAKEAWAY_CACHE.write() {
+        for meal in ["breakfast", "lunch", "dinner"] {
+            cache.insert(format!("{city_slug}_{meal}"), pkg_map.clone());
+        }
+    }
+    Ok(count)
+}
+
+pub async fn preload_all_takeaway_cache_from_db(
+    db: &sea_orm::DatabaseConnection,
+) -> anyhow::Result<usize> {
+    use sea_orm::{EntityTrait, QuerySelect};
+    use shared::entities::takeaway_packages;
+
+    let cities: Vec<String> = takeaway_packages::Entity::find()
+        .select_only()
+        .column(takeaway_packages::Column::CitySlug)
+        .distinct()
+        .into_tuple()
+        .all(db)
+        .await?;
+
+    let mut total = 0usize;
+    for city in cities {
+        total += reload_city_takeaway_cache_from_db(db, &city).await?;
+    }
+    Ok(total)
+}
+
 pub fn get_takeaway_config(
     city_slug: &str,
     mapped_meal_type: &str,

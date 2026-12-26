@@ -183,6 +183,30 @@ pub fn unified_document_response_schema() -> serde_json::Value {
         "required": ["package_name", "slots"]
     });
 
+    let takeaway_schedule_schema = json!({
+        "type": "object",
+        "properties": {
+            "date": {
+                "type": "string",
+                "description": "Date in YYYY-MM-DD format."
+            },
+            "date_raw": {
+                "type": "string",
+                "description": "Original date text as printed on the table (e.g. '17.09.2026')."
+            },
+            "packages": {
+                "type": "array",
+                "description": "Takeaway package names or numbers served on this date (e.g. ['AL GÖTÜR MENÜ 1', 'AL GÖTÜR MENÜ 2']).",
+                "items": { "type": "string" }
+            },
+            "note": {
+                "type": "string",
+                "description": "Optional note printed in that day's cell (e.g. 'MERCİMEK ÇORBA')."
+            }
+        },
+        "required": ["date", "packages"]
+    });
+
     let takeaway_schema = json!({
         "type": "object",
         "description": "Al Götür packages and choice slots. Include ONLY if takeaway packages are explicitly present in the source document. Do NOT include if source is a dining menu without takeaway packages.",
@@ -191,6 +215,11 @@ pub fn unified_document_response_schema() -> serde_json::Value {
                 "type": "array",
                 "description": "List of takeaway packages.",
                 "items": takeaway_package_schema
+            },
+            "daily_schedule": {
+                "type": "array",
+                "description": "If a calendar/date table on the same page lists which takeaway packages are served on each date, extract every dated cell here.",
+                "items": takeaway_schedule_schema
             }
         },
         "required": ["packages"]

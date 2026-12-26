@@ -337,6 +337,8 @@ pub mod moderation {
     pub struct UpdateSubmissionStatusDto {
         #[validate(length(min = 1, max = 50))]
         pub status: String,
+        #[serde(default)]
+        pub reject_kind: Option<String>,
     }
 }
 

@@ -11,7 +11,25 @@
   let isLoading = $state(true);
   let statusFilter = $state('pending');
   let isUpdating = $state(null);
+  let rejectMenuId = $state(null);
   let lightboxState = $state({ isOpen: false, src: '', title: '', subtitle: '' });
+
+  const STATUS_LABELS = {
+    queued: 'Kuyrukta',
+    processing: 'İşleniyor',
+    pending: 'Bekliyor',
+    needs_review: 'İnceleme Bekliyor',
+    queued_retry: 'Yeniden Denenecek',
+    approved: 'Onaylandı',
+    rejected: 'Reddedildi'
+  };
+
+  const REJECT_KIND_LABELS = {
+    operator_invalid: 'Geçersiz',
+    operator_spam: 'Spam',
+    system_error: 'Sistem Hatası',
+    visual_gate: 'Alakasız Görsel'
+  };
 
   const STATUS_OPTIONS = [
     { label: 'Onay Bekleyenler', value: 'pending' },
@@ -40,10 +58,11 @@
     fetchSubmissions();
   }
 
-  async function updateStatus(id, newStatus) {
+  async function updateStatus(id, newStatus, rejectKind = null) {
     isUpdating = id;
     try {
-      await api.updateSubmissionStatus(id, newStatus);
+      await api.updateSubmissionStatus(id, newStatus, rejectKind);
+      rejectMenuId = null;
       showToast(newStatus === 'approved' ? 'Gönderim onaylandı.' : 'Gönderim reddedildi.');
       fetchSubmissions();
     } catch (err) {
@@ -193,10 +212,14 @@
                 <span class="admin-slot-dish-tag">Onaylandı</span>
               {:else if sub.status === 'rejected'}
                 <span class="admin-slot-dish-tag admin-slot-dish-tag--alt">
-                  Reddedildi{sub.reject_kind ? ` (${sub.reject_kind})` : ''}
+                  Reddedildi{sub.reject_kind
+                    ? ` (${REJECT_KIND_LABELS[sub.reject_kind] || sub.reject_kind})`
+                    : ''}
                 </span>
               {:else}
-                <span class="admin-slot-dish-tag admin-slot-dish-tag--alt">Bekliyor</span>
+                <span class="admin-slot-dish-tag admin-slot-dish-tag--alt">
+                  {STATUS_LABELS[sub.status] || sub.status}
+                </span>
               {/if}
             </td>
             <td class="col-actions">
@@ -209,6 +232,39 @@
                     onclick={() => handleUnblock(sub.id)}
                   >
                     Engeli Kaldır
+                  </button>
+                {:else if rejectMenuId === sub.id}
+                  <button
+                    type="button"
+                    class="btn btn--2xs btn--secondary btn--squish"
+                    disabled={isUpdating === sub.id}
+                    onclick={() => updateStatus(sub.id, 'rejected', 'operator_invalid')}
+                  >
+                    Geçersiz
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn--2xs btn--secondary btn--squish"
+                    disabled={isUpdating === sub.id}
+                    onclick={() => updateStatus(sub.id, 'rejected', 'system_error')}
+                  >
+                    Sistem Hatası
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn--2xs btn--secondary btn--squish"
+                    disabled={isUpdating === sub.id}
+                    onclick={() => updateStatus(sub.id, 'rejected', 'operator_spam')}
+                  >
+                    Spam
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn--2xs btn--ghost btn--squish"
+                    disabled={isUpdating === sub.id}
+                    onclick={() => (rejectMenuId = null)}
+                  >
+                    Vazgeç
                   </button>
                 {:else}
                   {#if sub.status !== 'approved'}
@@ -225,7 +281,7 @@
                     type="button"
                     class="btn btn--2xs btn--secondary btn--squish"
                     disabled={isUpdating === sub.id}
-                    onclick={() => updateStatus(sub.id, 'rejected')}
+                    onclick={() => (rejectMenuId = sub.id)}
                   >
                     Reddet
                   </button>

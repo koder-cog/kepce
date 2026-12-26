@@ -5,7 +5,7 @@ use std::path::Path;
 use anyhow::{Context, Result};
 use reqwest::Client;
 use sea_orm::{ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, Set};
-use shared::entities::cities;
+use shared::entities::{cities, menu_submissions};
 use shared::infra::alerting::AlertingService;
 
 use crate::domain::models::{MenuDatabase, ParsedDocumentPayload};
@@ -235,9 +235,9 @@ async fn process_single_submission(
     };
 
     let source_type = if sub.user_id.is_some() {
-        "kepce-student"
+        "kepce-kullanici"
     } else {
-        "kepce-anonymous"
+        "kepce-anonim"
     };
 
     let decision = evaluate_submission(&GateInput {
@@ -254,7 +254,7 @@ async fn process_single_submission(
             scope_month,
             summary,
         } => {
-            writer::write_payload(
+            let report = writer::write_payload(
                 db,
                 &sub.city_slug,
                 source_type,
@@ -264,7 +264,18 @@ async fn process_single_submission(
                 &display_name,
             )
             .await?;
+            if report.takeaway_written
+                && let Err(e) =
+                    crate::quality::takeaway::reload_city_takeaway_cache_from_db(db, &sub.city_slug)
+                        .await
+            {
+                tracing::warn!(
+                    "[INGEST] Al-götür önbelleği yenilenemedi ({}): {e}",
+                    sub.city_slug
+                );
+            }
             queue::mark_approved(db, sub, doc_type, &summary).await?;
+            award_submission_karma(db, sub).await;
             tracing::info!("[INGEST] #{} otomatik onaylandı: {summary}", sub.id);
         }
         DecisionOutcome::NeedsReview {
@@ -279,6 +290,25 @@ async fn process_single_submission(
     }
 
     Ok(())
+}
+
+async fn award_submission_karma(db: &DatabaseConnection, sub: &menu_submissions::Model) {
+    if sub.status == queue::STATUS_APPROVED {
+        return;
+    }
+    let Some(user_id) = sub.user_id else {
+        return;
+    };
+    if let Ok(Some(user)) = shared::entities::users::Entity::find_by_id(user_id)
+        .one(db)
+        .await
+    {
+        let mut active: shared::entities::users::ActiveModel = user.clone().into();
+        active.karma_score = Set(user.karma_score + 25);
+        if let Err(e) = active.update(db).await {
+            tracing::warn!("[INGEST] Karma ödülü yazılamadı (#{}): {e}", sub.id);
+        }
+    }
 }
 
 async fn notify_operator(submission_id: i32, summary: &str, file_path: Option<&Path>) {
@@ -325,7 +355,7 @@ pub async fn approve_submission(
 
     let scope_month = Some((sub.year, sub.month as u32));
     let source_type = "kepce-admin";
-    let msg = writer::write_payload(
+    let report = writer::write_payload(
         db,
         &sub.city_slug,
         source_type,
@@ -336,8 +366,19 @@ pub async fn approve_submission(
     )
     .await?;
 
-    queue::mark_approved(db, &sub, &sub.doc_type, &msg).await?;
-    Ok(msg)
+    if report.takeaway_written
+        && let Err(e) =
+            crate::quality::takeaway::reload_city_takeaway_cache_from_db(db, &sub.city_slug).await
+    {
+        tracing::warn!(
+            "[INGEST] Al-götür önbelleği yenilenemedi ({}): {e}",
+            sub.city_slug
+        );
+    }
+
+    queue::mark_approved(db, &sub, &sub.doc_type, &report.summary).await?;
+    award_submission_karma(db, &sub).await;
+    Ok(report.summary)
 }
 
 /// Gönderimi belirtilen sebeple reddeder (`operator_invalid`, `operator_spam`, `system_error`).

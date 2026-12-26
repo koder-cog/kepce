@@ -97,6 +97,7 @@ services:
       - MENU_SUBMISSIONS_DIR=/app/uploads/submissions
       - WORKER_MENU_DIR=/app/data/menuler
       - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - GEMINI_PAID_API_KEY=${GEMINI_PAID_API_KEY:-}
       # Sıralı Gemini model + thinking_level + media_resolution zinciri (hot-reload).
       - GEMINI_MODELS_CONFIG=/app/config/ingest/gemini_models.json
       - LLM_PROVIDER_ORDER=${LLM_PROVIDER_ORDER:-gemini}

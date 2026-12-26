@@ -343,6 +343,11 @@ async fn main() -> anyhow::Result<()> {
         std::process::exit(1);
     }
 
+    match worker::quality::takeaway::preload_all_takeaway_cache_from_db(&db).await {
+        Ok(n) => tracing::info!("Al-götür paket önbelleği DB'den yüklendi ({n} paket)."),
+        Err(e) => tracing::warn!("Al-götür paket önbelleği DB'den yüklenemedi: {e:#}"),
+    }
+
     let provider_order = crate::pipeline::l2_vlm::resolve_provider_order();
     tracing::info!(
         "LLM sağlayıcı sırası: {}",

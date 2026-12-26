@@ -146,6 +146,19 @@ pub async fn run() -> anyhow::Result<()> {
         tracing::warn!("Fiyatlandırma verileri yüklenirken uyarı: {:?}", e);
     }
 
+    let pricing_db = db.clone();
+    tokio::spawn(async move {
+        let mut interval = tokio::time::interval(std::time::Duration::from_secs(600));
+        interval.tick().await;
+        loop {
+            interval.tick().await;
+            if let Err(e) = modules::menus::pricing_service::load_pricing_from_db(&pricing_db).await
+            {
+                tracing::warn!("Fiyat önbelleği periyodik yenileme hatası: {e:?}");
+            }
+        }
+    });
+
     if let Err(e) = modules::moderation::admin_service::bootstrap_admin(&db, &config).await {
         tracing::error!("Admin bootstrap işlemi sırasında hata oluştu: {:?}", e);
     }

@@ -70,7 +70,9 @@ async fn update_submission_status_handler(
     Path(submission_id): Path<i32>,
     ValidatedJson(dto): ValidatedJson<UpdateSubmissionStatusDto>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let updated = update_submission_status(&db, submission_id, &dto.status).await?;
+    let updated =
+        update_submission_status(&db, submission_id, &dto.status, dto.reject_kind.as_deref())
+            .await?;
     Ok(Json(serde_json::json!({
         "success": true,
         "id": updated.id,
@@ -208,6 +210,7 @@ pub async fn update_submission_status(
     db: &DatabaseConnection,
     submission_id: i32,
     new_status: &str,
+    reject_kind: Option<&str>,
 ) -> Result<menu_submissions::Model, ModerationError> {
     let valid_statuses = [
         "queued",
@@ -233,15 +236,52 @@ pub async fn update_submission_status(
     let was_not_approved = sub.status != "approved";
     let was_not_rejected = sub.status != "rejected";
 
-    if new_status == "approved" && was_not_approved {
-        release_submission_files(&sub).await?;
-    } else if new_status == "rejected" && was_not_rejected {
-        reject_submission_files(&sub).await?;
-    }
-
     let mut active: menu_submissions::ActiveModel = sub.clone().into();
     active.status = Set(new_status.to_string());
     active.updated_at = Set(Some(chrono::Utc::now().into()));
+
+    if new_status == "approved" && was_not_approved {
+        if let Some(ref draft_val) = sub.draft_payload {
+            let payload: shared::domain::ingest::models::ParsedDocumentPayload =
+                serde_json::from_value(draft_val.clone()).map_err(|e| {
+                    ModerationError::InvalidSubmissionStatus(format!("Taslak JSON bozuk: {e}"))
+                })?;
+            let scope_month = Some((sub.year, sub.month as u32));
+            let report = shared::domain::ingest::publisher::publish_payload(
+                db,
+                &sub.city_slug,
+                "kepce-admin",
+                payload,
+                scope_month,
+                shared::domain::ingest::models::ApproveTarget::Auto,
+                &format!("submission_{}", sub.id),
+            )
+            .await
+            .map_err(|e| {
+                ModerationError::InvalidSubmissionStatus(format!("Yayına alma başarısız: {e:#}"))
+            })?;
+            if report.pricing_written
+                && let Err(e) =
+                    crate::modules::menus::pricing_service::load_pricing_from_db(db).await
+            {
+                tracing::warn!("Fiyat önbelleği yenilenemedi: {e:#}");
+            }
+            active.diagnostics = Set(Some(report.summary));
+        } else {
+            release_submission_files(&sub).await?;
+        }
+        active.reject_kind = Set(None);
+    } else if new_status == "rejected" && was_not_rejected {
+        let kind = match reject_kind.unwrap_or("operator_invalid").trim() {
+            "operator_spam" => "operator_spam",
+            "system_error" => "system_error",
+            _ => "operator_invalid",
+        };
+        if sub.draft_payload.is_none() {
+            reject_submission_files(&sub).await?;
+        }
+        active.reject_kind = Set(Some(kind.to_string()));
+    }
 
     let updated = active
         .update(db)

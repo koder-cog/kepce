@@ -882,6 +882,49 @@ fn parse_takeaway_from_value(
         });
     }
 
+    let mut daily_schedule = Vec::new();
+    if let Some(sched_arr) = takeaway_val
+        .get("daily_schedule")
+        .and_then(|s| s.as_array())
+    {
+        for entry in sched_arr {
+            let date = entry
+                .get("date")
+                .and_then(|d| d.as_str())
+                .unwrap_or("")
+                .trim()
+                .to_string();
+            let date_raw = entry
+                .get("date_raw")
+                .and_then(|d| d.as_str())
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty());
+            let packages: Vec<String> = entry
+                .get("packages")
+                .and_then(|p| p.as_array())
+                .map(|arr| {
+                    arr.iter()
+                        .filter_map(|v| v.as_str().map(|s| s.trim().to_string()))
+                        .filter(|s| !s.is_empty())
+                        .collect()
+                })
+                .unwrap_or_default();
+            let note = entry
+                .get("note")
+                .and_then(|n| n.as_str())
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty());
+            if !date.is_empty() && !packages.is_empty() {
+                daily_schedule.push(crate::domain::models::TakeawayDailySchedule {
+                    date,
+                    date_raw,
+                    packages,
+                    note,
+                });
+            }
+        }
+    }
+
     let academic_year = val
         .get("academic_year")
         .and_then(|s| s.as_str())
@@ -895,6 +938,7 @@ fn parse_takeaway_from_value(
         city_slug,
         academic_year,
         packages,
+        daily_schedule,
     })
 }
 
@@ -1030,6 +1074,14 @@ async fn call_openrouter(
     Ok(content.to_string())
 }
 
+fn gemini_request_timeout_secs() -> u64 {
+    std::env::var("GEMINI_REQUEST_TIMEOUT_SECS")
+        .ok()
+        .and_then(|v| v.trim().parse::<u64>().ok())
+        .filter(|&v| v > 0)
+        .unwrap_or(120)
+}
+
 /// Gemini Interactions API çağrısı; yanıt zarfından menü metnini çıkarır.
 async fn call_gemini(
     client: &Client,
@@ -1093,6 +1145,7 @@ async fn call_gemini(
 
     let res = client
         .post(url)
+        .timeout(std::time::Duration::from_secs(gemini_request_timeout_secs()))
         .header("x-goog-api-key", api_key)
         .json(&payload)
         .send()
@@ -1845,6 +1898,7 @@ pub fn merge_page_payloads(
             crate::domain::models::ParsedDocumentPayload::Takeaway(takeaway) => {
                 if let Some(existing) = &mut merged_takeaway {
                     existing.packages.extend(takeaway.packages);
+                    existing.daily_schedule.extend(takeaway.daily_schedule);
                     if existing.academic_year.is_none() {
                         existing.academic_year = takeaway.academic_year;
                     }
@@ -1873,10 +1927,37 @@ pub fn merge_page_payloads(
                 if let Some(t) = takeaway {
                     if let Some(existing) = &mut merged_takeaway {
                         existing.packages.extend(t.packages);
+                        existing.daily_schedule.extend(t.daily_schedule);
                     } else {
                         merged_takeaway = Some(t);
                     }
                 }
+            }
+        }
+    }
+
+    if let (Some(menu), Some(tw)) = (&mut merged_menu, &merged_takeaway) {
+        for sched in &tw.daily_schedule {
+            let Some(day_data) = menu.get_mut(&sched.date) else {
+                continue;
+            };
+            let joined = sched.packages.join(", ");
+            if joined.is_empty() {
+                continue;
+            }
+            let already_has = day_data
+                .normal
+                .breakfast
+                .iter()
+                .any(|item| item.takeaway_id.is_some());
+            if !already_has {
+                day_data
+                    .normal
+                    .breakfast
+                    .push(crate::domain::models::MenuItem {
+                        takeaway_id: Some(joined),
+                        alternatives: Vec::new(),
+                    });
             }
         }
     }
@@ -2718,6 +2799,83 @@ mod tests {
                 assert_eq!(menu.unwrap().len(), 1);
                 assert!(takeaway.is_some());
                 assert_eq!(takeaway.unwrap().packages.len(), 1);
+            }
+            _ => panic!("Compound bekleniyordu"),
+        }
+    }
+
+    #[test]
+    fn test_merge_page_payloads_applies_takeaway_daily_schedule_to_breakfast() {
+        use crate::domain::models::{
+            DailyMenu, DayData, MenuComponent, MenuItem, ParsedDocumentPayload,
+            TakeawayDailySchedule, TakeawayData, TakeawayPackageData,
+        };
+        use crate::pipeline::ParseDiagnostics;
+
+        let mut menu = MenuDatabase::new();
+        menu.insert(
+            "2026-09-17".to_string(),
+            DayData {
+                normal: DailyMenu {
+                    breakfast: vec![MenuItem {
+                        takeaway_id: None,
+                        alternatives: vec![MenuComponent {
+                            name: "Haşlanmış Yumurta".to_string(),
+                            amount: Some("1 adet".to_string()),
+                            calories: None,
+                            category: None,
+                        }],
+                    }],
+                    ..Default::default()
+                },
+                ..Default::default()
+            },
+        );
+
+        let takeaway = TakeawayData {
+            city_slug: Some("bursa".to_string()),
+            packages: vec![TakeawayPackageData {
+                package_name: "AL GÖTÜR MENÜ 1".to_string(),
+                slots: vec![],
+            }],
+            daily_schedule: vec![TakeawayDailySchedule {
+                date: "2026-09-17".to_string(),
+                date_raw: Some("17.09.2026".to_string()),
+                packages: vec![
+                    "AL GÖTÜR MENÜ 1".to_string(),
+                    "AL GÖTÜR MENÜ 2".to_string(),
+                    "AL GÖTÜR MENÜ 3".to_string(),
+                ],
+                note: None,
+            }],
+            ..Default::default()
+        };
+
+        let pages = vec![
+            (
+                ParsedDocumentPayload::DailyMenu(menu),
+                ParseDiagnostics::default(),
+            ),
+            (
+                ParsedDocumentPayload::Takeaway(takeaway),
+                ParseDiagnostics::default(),
+            ),
+        ];
+
+        let (merged, _diag) = merge_page_payloads(pages).expect("birleştirme başarılı olmalı");
+        match merged {
+            ParsedDocumentPayload::Compound { menu, .. } => {
+                let day = menu.unwrap().remove("2026-09-17").unwrap();
+                let tw_ids: Vec<&str> = day
+                    .normal
+                    .breakfast
+                    .iter()
+                    .filter_map(|i| i.takeaway_id.as_deref())
+                    .collect();
+                assert_eq!(
+                    tw_ids,
+                    vec!["AL GÖTÜR MENÜ 1, AL GÖTÜR MENÜ 2, AL GÖTÜR MENÜ 3"]
+                );
             }
             _ => panic!("Compound bekleniyordu"),
         }

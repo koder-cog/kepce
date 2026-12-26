@@ -92,10 +92,10 @@ export const moderationApi = {
       method: 'DELETE'
     }),
   getSubmissions: (status = '') => request(`/moderation/submissions${buildQuery({ status })}`),
-  updateSubmissionStatus: (submissionId, status) =>
+  updateSubmissionStatus: (submissionId, status, rejectKind = null) =>
     request(`/moderation/submissions/${submissionId}/status`, {
       method: 'POST',
-      body: JSON.stringify({ status })
+      body: JSON.stringify(rejectKind ? { status, reject_kind: rejectKind } : { status })
     }),
   unblockSubmission: (submissionId, clearHash = false) =>
     request(`/moderation/submissions/${submissionId}/unblock`, {

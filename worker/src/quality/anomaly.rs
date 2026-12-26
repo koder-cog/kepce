@@ -4,8 +4,8 @@ use anyhow::{Context, Result};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
 
-/// 248 canlı menü max=0.071, 16 negatif min=0.085 orta noktası.
-pub const NEURAL_ANOMALY_THRESHOLD: f32 = 0.078;
+/// Çift merkezli EmbeddingGemma-2 eşiği (canlı 248 + #199 max=0.0684, 16 negatif min=0.086 orta noktası).
+pub const NEURAL_ANOMALY_THRESHOLD: f32 = 0.077;
 
 pub const LEXICAL_ANOMALY_THRESHOLD: f32 = 0.65;
 
@@ -14,12 +14,15 @@ const MAX_EMBEDDING_TOKENS: usize = 512;
 
 const TASK_PREFIX: &str = "task: clustering | query: ";
 
-const BASELINE_MENU_PROTOTYPES: &[&str] = &[
+const DINNER_PROTOTYPES: &[&str] = &[
     "Mercimek Çorbası Tavuk Sote Pirinç Pilavı Cacık Çeyrek Ekmek 500 ml Su",
     "Ezogelin Çorbası Kuru Fasulye Bulgur Pilavı Turşu Yoğurt Ekmek",
     "Tarhana Çorbası İzmir Köfte Şehriyeli Pirinç Pilavı Mevsim Salata Tatlı",
     "Yayla Çorbası Orman Kebabı Soslu Makarna Ayran Meyve Ekmek",
     "Domates Çorbası Etli Nohut Pirinç Pilavı Çoban Salata Sütlaç",
+];
+
+const BREAKFAST_PROTOTYPES: &[&str] = &[
     "Haşlanmış Yumurta Beyaz Peynir Siyah Zeytin Yeşil Zeytin Bal Tereyağı Çeyrek Ekmek Çay",
     "Kaşarlı Omlet Patates Kızartması Simit Kaşar Peyniri Zeytin Reçel Çay 500 ml Su",
     "Menemen Sosis Kızartma Peynirli Börek Labne Peynir Zeytin Domates Salatalık Çay",
@@ -30,7 +33,8 @@ const BASELINE_MENU_PROTOTYPES: &[&str] = &[
 struct EmbeddingGemmaRuntime {
     tokenizer: tokenizers::Tokenizer,
     session: Mutex<ort::session::Session>,
-    baseline: Vec<f32>,
+    breakfast_baseline: Vec<f32>,
+    dinner_baseline: Vec<f32>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -117,6 +121,30 @@ fn embed_with_session(
     Ok(vec_out.to_vec())
 }
 
+fn compute_centroid(
+    tokenizer: &tokenizers::Tokenizer,
+    session: &mut ort::session::Session,
+    prototypes: &[&str],
+) -> Result<Vec<f32>> {
+    let mut proto_embs = Vec::with_capacity(prototypes.len());
+    for proto in prototypes {
+        proto_embs.push(
+            embed_with_session(tokenizer, session, proto)
+                .context("Referans menü vektörü hesaplanamadı")?,
+        );
+    }
+    let dim = proto_embs[0].len();
+    let mut centroid = vec![0.0f32; dim];
+    let n = proto_embs.len() as f32;
+    for emb in &proto_embs {
+        for (c, v) in centroid.iter_mut().zip(emb.iter()) {
+            *c += *v / n;
+        }
+    }
+    l2_normalize(&mut centroid);
+    Ok(centroid)
+}
+
 fn load_runtime_from_dir(dir: &Path) -> Result<EmbeddingGemmaRuntime> {
     let onnx_path = dir.join("onnx/model_q4.onnx");
     let data_path = dir.join("onnx/model_q4.onnx_data");
@@ -141,27 +169,14 @@ fn load_runtime_from_dir(dir: &Path) -> Result<EmbeddingGemmaRuntime> {
         .commit_from_file(&onnx_path)
         .map_err(|e| anyhow::anyhow!("ONNX modeli açılamadı ({}): {e}", onnx_path.display()))?;
 
-    let mut proto_embs = Vec::with_capacity(BASELINE_MENU_PROTOTYPES.len());
-    for proto in BASELINE_MENU_PROTOTYPES {
-        proto_embs.push(
-            embed_with_session(&tokenizer, &mut session, proto)
-                .context("Referans menü vektörü hesaplanamadı")?,
-        );
-    }
-    let dim = proto_embs[0].len();
-    let mut centroid = vec![0.0f32; dim];
-    let n = proto_embs.len() as f32;
-    for emb in &proto_embs {
-        for (c, v) in centroid.iter_mut().zip(emb.iter()) {
-            *c += *v / n;
-        }
-    }
-    l2_normalize(&mut centroid);
+    let breakfast_baseline = compute_centroid(&tokenizer, &mut session, BREAKFAST_PROTOTYPES)?;
+    let dinner_baseline = compute_centroid(&tokenizer, &mut session, DINNER_PROTOTYPES)?;
 
     Ok(EmbeddingGemmaRuntime {
         tokenizer,
         session: Mutex::new(session),
-        baseline: centroid,
+        breakfast_baseline,
+        dinner_baseline,
     })
 }
 
@@ -174,7 +189,7 @@ fn get_runtime() -> Option<&'static EmbeddingGemmaRuntime> {
                     tracing::info!(
                         "EmbeddingGemma-2 ONNX q4 yüklendi (dizin: {}, boyut: {})",
                         dir.display(),
-                        rt.baseline.len()
+                        rt.breakfast_baseline.len()
                     );
                     Some(rt)
                 }
@@ -244,7 +259,8 @@ pub fn evaluate_menu_anomaly(text: &str) -> Option<AnomalyCheck> {
         && let Ok(mut session) = rt.session.lock()
         && let Ok(emb) = embed_with_session(&rt.tokenizer, &mut session, text)
     {
-        let distance = cosine_distance(&emb, &rt.baseline);
+        let distance = cosine_distance(&emb, &rt.breakfast_baseline)
+            .min(cosine_distance(&emb, &rt.dinner_baseline));
         return Some(AnomalyCheck {
             distance,
             is_anomalous: distance > NEURAL_ANOMALY_THRESHOLD,
@@ -367,7 +383,7 @@ mod tests {
 
         println!(
             "EmbeddingGemma-2 ONNX q4 (dim={}, {:.2}s): CANLI ({} menü) p50={:.3} p95={:.3} max={:.3} FP={fp} | NEG={caught}/{}",
-            rt.baseline.len(),
+            rt.breakfast_baseline.len(),
             t_run.elapsed().as_secs_f32(),
             pos_dists.len(),
             p50,

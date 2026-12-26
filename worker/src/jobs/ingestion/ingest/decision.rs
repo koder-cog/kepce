@@ -11,27 +11,7 @@ use crate::domain::models::{MenuDatabase, ParsedDocumentPayload};
 use crate::pipeline::{DateOrderResolution, ParseDiagnostics};
 use crate::quality::{anomaly, cqs_validator};
 
-/// Onay sırasında hedef belge türü zorlaması.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum ApproveTarget {
-    #[default]
-    Auto,
-    Menu,
-    Pricing,
-    Takeaway,
-}
-
-impl ApproveTarget {
-    pub fn parse(s: &str) -> Option<Self> {
-        match s.trim().to_lowercase().as_str() {
-            "menu" | "menü" => Some(Self::Menu),
-            "fiyat" | "pricing" => Some(Self::Pricing),
-            "al_gotur" | "al-gotur" | "algotur" | "takeaway" => Some(Self::Takeaway),
-            "auto" | "otomatik" => Some(Self::Auto),
-            _ => None,
-        }
-    }
-}
+pub use crate::domain::models::ApproveTarget;
 
 /// Alım karar motorunun girdisi.
 pub struct GateInput<'a> {

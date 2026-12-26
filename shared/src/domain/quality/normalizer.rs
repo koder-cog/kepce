@@ -852,12 +852,13 @@ pub fn normalize_food_name(raw: &str) -> String {
 /// (e.g. "Siyah / Yeşil Zeytin" -> ["Siyah Zeytin", "Yeşil Zeytin"],
 /// "Zeytinli / Peynirli Açma" -> ["Zeytinli Açma", "Peynirli Açma"]).
 pub fn split_smart_alternatives(raw_item: &str) -> Vec<String> {
+    let cleaned = raw_item.trim().trim_matches('*').trim();
     // Split outside parentheses by '/'
     let mut raw_parts = Vec::new();
     let mut current = String::new();
     let mut parens = 0;
 
-    for c in raw_item.chars() {
+    for c in cleaned.chars() {
         match c {
             '(' | '[' => {
                 parens += 1;
@@ -870,7 +871,7 @@ pub fn split_smart_alternatives(raw_item: &str) -> Vec<String> {
                 current.push(c);
             }
             '/' if parens == 0 => {
-                let trimmed = current.trim();
+                let trimmed = current.trim().trim_matches('*').trim();
                 if !trimmed.is_empty() {
                     raw_parts.push(trimmed.to_string());
                 }
@@ -879,13 +880,13 @@ pub fn split_smart_alternatives(raw_item: &str) -> Vec<String> {
             _ => current.push(c),
         }
     }
-    let trimmed = current.trim();
+    let trimmed = current.trim().trim_matches('*').trim();
     if !trimmed.is_empty() {
         raw_parts.push(trimmed.to_string());
     }
 
     if raw_parts.len() <= 1 {
-        let norm = normalize_food_name(raw_item);
+        let norm = normalize_food_name(cleaned);
         if norm.is_empty() {
             return Vec::new();
         }
@@ -1231,6 +1232,14 @@ mod tests {
     fn test_smart_splitting_olives() {
         let res = split_smart_alternatives("Siyah / Yeşil Zeytin");
         assert_eq!(res, vec!["Siyah Zeytin", "Yeşil Zeytin"]);
+        assert_eq!(
+            split_smart_alternatives("*Siyah/Yeşil Zeytin"),
+            vec!["Siyah Zeytin", "Yeşil Zeytin"]
+        );
+        assert_eq!(
+            split_smart_alternatives("**Çay/Bitki Çayı"),
+            vec!["Çay", "Bitki Çayı"]
+        );
     }
 
     #[test]

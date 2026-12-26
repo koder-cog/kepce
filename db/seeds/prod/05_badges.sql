@@ -7,7 +7,7 @@ VALUES
     ('demir_mide', 'Demir Mide', '7 gün üst üste siteye giriş yapan felaketzede.', 'sadakat', 20, 'pepper', 'bronze', false, false),
     ('kurumsal_caresizlik', 'Kurumsal Çaresizlik', '30 gün üst üste siteye giren amansız.', 'sadakat', 50, 'calendar', 'silver', false, false),
     ('stokholm_sendromu', 'Stokholm Sendromu', '100 gün üst üste siteye giren yurt kuşu.', 'sadakat', 100, 'bed', 'silver', false, false),
-    ('demirbas', 'Demirbaş', 'Bir eğitim-öğretim dönemi boyunca (ekim-haziran) üst üste siteye giren gariban.', 'sadakat', 200, 'stamp', 'gold', false, true),
+    ('demirbas', 'Demirbaş', 'Bir eğitim-öğretim yılı boyunca (ekim-haziran) üst üste siteye giren gariban.', 'sadakat', 200, 'stamp', 'gold', false, true),
     ('hucre_hapsi', 'Hücre Hapsi', '365 gün aralıksız siteye giren hayatsız.', 'sadakat', 300, 'building', 'gold', false, false),
     ('vefakar', 'Vefakar', 'Bir ay boyunca bir şehirdeki tüm menülere upvote veren polyanna.', 'sadakat', 150, 'starFilled', 'gold', false, true),
     ('klavyesor', 'Klavyeşör', 'Toplam 100 yoruma ulaşan.', 'sosyal', 30, 'keyboard', 'bronze', false, false),

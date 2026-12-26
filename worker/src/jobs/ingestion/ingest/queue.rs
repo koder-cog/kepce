@@ -20,6 +20,9 @@ pub const REJECT_KIND_OPERATOR_SPAM: &str = "operator_spam";
 pub const REJECT_KIND_OPERATOR_INVALID: &str = "operator_invalid";
 pub const REJECT_KIND_SYSTEM_ERROR: &str = "system_error";
 
+pub const STALE_PROCESSING_TIMEOUT_MINS: i64 = 15;
+pub const MAX_PROCESSING_ATTEMPTS: i32 = 5;
+
 /// Sabit yükleme kök dizinini çözer (eski karantina yolunu da geriye dönük destekler).
 pub fn submissions_base_dir() -> PathBuf {
     let raw = std::env::var("MENU_SUBMISSIONS_DIR")
@@ -76,11 +79,47 @@ pub fn resolve_submission_files(sub: &menu_submissions::Model) -> Result<Vec<Pat
     Ok(files)
 }
 
+fn should_escalate_stale_processing(attempt_count: i32) -> bool {
+    attempt_count >= MAX_PROCESSING_ATTEMPTS
+}
+
+async fn recover_stale_processing(
+    db: &DatabaseConnection,
+    now: chrono::DateTime<Utc>,
+) -> Result<()> {
+    let cutoff = now - Duration::minutes(STALE_PROCESSING_TIMEOUT_MINS);
+    let stale_items = menu_submissions::Entity::find()
+        .filter(menu_submissions::Column::Status.eq(STATUS_PROCESSING))
+        .filter(menu_submissions::Column::UpdatedAt.lte(cutoff))
+        .all(db)
+        .await?;
+
+    for sub in stale_items {
+        let mut active: menu_submissions::ActiveModel = sub.clone().into();
+        if should_escalate_stale_processing(sub.attempt_count) {
+            active.status = Set(STATUS_NEEDS_REVIEW.to_string());
+            active.diagnostics = Set(Some(
+                "Gönderim art arda birkaç kez yarım kaldı, lütfen inceleyin.".to_string(),
+            ));
+        } else {
+            active.status = Set(STATUS_QUEUED_RETRY.to_string());
+            active.retry_after = Set(None);
+            active.diagnostics = Set(Some(
+                "Önceki işleme yarım kaldığı için otomatik yeniden kuyruğa alındı.".to_string(),
+            ));
+        }
+        active.updated_at = Set(Some(now.into()));
+        active.update(db).await?;
+    }
+    Ok(())
+}
+
 /// İşlenmeyi bekleyen bir sonraki gönderimi atomik olarak sahiplenir (`processing`).
 pub async fn claim_next_submission(
     db: &DatabaseConnection,
 ) -> Result<Option<menu_submissions::Model>> {
     let now = Utc::now();
+    recover_stale_processing(db, now).await?;
     let cond = Condition::any()
         .add(menu_submissions::Column::Status.eq(STATUS_QUEUED))
         .add(
@@ -283,4 +322,17 @@ pub fn first_submission_file(sub: &menu_submissions::Model) -> Option<PathBuf> {
         .ok()
         .and_then(|v| v.into_iter().next())
         .filter(|p: &PathBuf| Path::new(p).exists())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_stale_processing_escalation_threshold() {
+        assert!(!should_escalate_stale_processing(1));
+        assert!(!should_escalate_stale_processing(4));
+        assert!(should_escalate_stale_processing(5));
+        assert!(should_escalate_stale_processing(8));
+    }
 }

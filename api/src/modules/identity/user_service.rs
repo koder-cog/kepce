@@ -36,7 +36,7 @@ impl UserService {
             k if k > 10000 => "aşçıbaşının yeğeni",
             10000 => "altın kepçe",
             9500..=9999 => "turnikeden ilk geçen",
-            9000..=9499 => "çift porsiyon tatlı hakkı",
+            9000..=9499 => "ikinci tatlı hakkı",
             8500..=8999 => "etli yemeği denk getiren",
             8000..=8499 => "nohut-pilav gurmesi",
             7500..=7999 => "yoğurdu ekşimeyen",
@@ -45,7 +45,8 @@ impl UserService {
             6000..=6499 => "somun canavarı",
             5500..=5999 => "kalorimetre",
             5000..=5499 => "döküm tencere",
-            4000..=4999 => "cacık sevdalısı",
+            4500..=4999 => "parmak izi tekte okuyan",
+            4000..=4499 => "cacık sevdalısı",
             3000..=3999 => "revani müptelası",
             666 => "ızgara tavuk uğruna ruhunu satmış",
             2500..=2999 => "kemik sulu",
@@ -55,7 +56,7 @@ impl UserService {
             1250..=1499 => "ikinci ekmeği cebe atan",
             1000..=1249 => "tepsiyi nizami taşıyan",
             850..=999 => "porselen tabak arayan",
-            667..=849 => "mercimeğe yarım limon sıkan",
+            667..=849 => "mercimeğe limon suyu döken",
             500..=665 => "tabldot müdavimi",
             400..=499 => "çatalı peçeteyle silen",
             300..=399 => "kampüs gurmesi",
@@ -65,7 +66,7 @@ impl UserService {
             75..=109 => "karbonhidrat aşığı",
             50..=74 => "turnike fatihi",
             35..=49 => "tatlıyı önden yiyen",
-            25..=34 => "kart dolum sırası bekleyen",
+            25..=34 => "yemek sırası bekleyen",
             18..=24 => "bayat ekmek kemiren",
             12..=17 => "çömez tabldotçu",
             8..=11 => "son dilim karpuz",
@@ -79,15 +80,15 @@ impl UserService {
             -80..=-41 => "tavuk sote sansarı",
             -150..=-81 => "araya kaynak yapan",
             -250..=-151 => "kayış gibi ciğer",
-            -400..=-251 => "kepçeyi yarım dolduran memur",
+            -400..=-251 => "yarım kepçe memuru",
             -550..=-401 => "tuzu bitmiş tuzluk",
             -700..=-551 => "çatalı masada unutan",
             -900..=-701 => "bayat ekmek fırlatan",
             -1150..=-901 => "ketçapsız makarna",
             -1400..=-1151 => "taşlı pirinç",
             -1700..=-1401 => "tepsiyi masada bırakan",
-            -2050..=-1701 => "dört kişilik masaya tek oturan",
-            -2400..=-2051 => "tabldotta tel zımba bulan",
+            -2050..=-1701 => "masa işgalcisi",
+            -2400..=-2051 => "zımbalı tabldot",
             -2800..=-2401 => "sulu köfte sabotajcısı",
             -3200..=-2801 => "patlak su böreği",
             -3650..=-3201 => "turnikede kartı okumayan",
@@ -116,7 +117,7 @@ impl UserService {
             -11900..=-11701 => "bütçe kısıntısı",
             -12100..=-11901 => "yemekhane müteahhidi",
             -12300..=-12101 => "donmuş margarin tabakası",
-            -12500..=-12301 => "taşeron yemek firması ceo'su",
+            -12500..=-12301 => "ihale baronu",
             _ => "lavabo açıcı kıvamında hoşaf",
         }
     }
@@ -961,8 +962,12 @@ mod tests {
             "ızgara tavuk uğruna ruhunu satmış"
         );
         assert_eq!(
+            UserService::get_title_for_karma(4500),
+            "parmak izi tekte okuyan"
+        );
+        assert_eq!(
             UserService::get_title_for_karma(700),
-            "mercimeğe yarım limon sıkan"
+            "mercimeğe limon suyu döken"
         );
         assert_eq!(UserService::get_title_for_karma(0), "düz tabldotçu");
         assert_eq!(UserService::get_title_for_karma(-1), "düz tabldotçu");
@@ -974,10 +979,7 @@ mod tests {
             UserService::get_title_for_karma(-3500),
             "turnikede kartı okumayan"
         );
-        assert_eq!(
-            UserService::get_title_for_karma(-12400),
-            "taşeron yemek firması ceo'su"
-        );
+        assert_eq!(UserService::get_title_for_karma(-12400), "ihale baronu");
         assert_eq!(
             UserService::get_title_for_karma(-13000),
             "lavabo açıcı kıvamında hoşaf"
