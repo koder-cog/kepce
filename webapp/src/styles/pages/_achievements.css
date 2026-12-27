@@ -20,7 +20,7 @@
     align-items: baseline;
     justify-content: space-between;
     gap: var(--space-sm);
-    padding-bottom: var(--space-xs);
+    padding-bottom: var(--space-sm);
     border-bottom: 1px solid var(--color-border-light);
   }
 
@@ -37,24 +37,16 @@
     gap: var(--space-md);
   }
 
-  /* ── Badge Item Card ───────────────────── */
   .badge-item {
     position: relative;
     padding: var(--space-lg) var(--space-sm) var(--space-md);
-    background: var(--color-surface-sunken);
     border-radius: var(--radius-lg);
     display: flex;
     flex-direction: column;
     align-items: center;
     text-align: center;
     gap: var(--space-xs);
-    border: 1px solid var(--color-border-light);
-    transition: border-color var(--dur-fast) var(--ease-standard);
     user-select: none;
-  }
-
-  .badge-item:hover {
-    border-color: var(--color-border);
   }
 
   .badge-item--locked {
@@ -64,7 +56,6 @@
 
   .badge-item--unlocked {
     opacity: 1;
-    border-color: var(--color-border);
   }
 
   .badge-item--unlocked .badge-circle {

@@ -525,11 +525,11 @@
       border-color var(--dur-fast) var(--ease-standard),
       background-color var(--dur-fast) var(--ease-standard);
     will-change: transform;
+    border-radius: var(--radius-lg);
   }
 
   .season-guides__card:hover {
     border-color: var(--color-accent-primary);
-    background-color: var(--color-surface-variant);
   }
 
   .season-guides__card:active {

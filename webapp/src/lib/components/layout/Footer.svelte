@@ -4,9 +4,8 @@
       Kepçe <span class="site-footer__brand-tagline">- Önüne Hazır Konanı Yeme Sanatı</span>
     </div>
     <p class="site-footer__brand-desc">
-      Kepçe, KYK yurtlarındaki tabldot menülerini önünüze döken süfer bir hededir. Kullanıcı
-      verilerini satıp zengin olmak gibi bir gayesi yoktur, açık kaynaklıdır ve kendi yağında
-      kavrulur.
+      Kepçe, KYK yurtlarındaki tabldot menülerini önünüze döken süfer bir hededir. Kullanıcılardan
+      para kazanma gayesi yoktur, kendi yağıyla kavrulur.
     </p>
   </div>
 
