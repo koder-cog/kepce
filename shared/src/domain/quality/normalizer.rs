@@ -401,7 +401,7 @@ pub fn standardize_amount(raw: &str) -> String {
     static RE_AMOUNT_SPACING: OnceLock<Regex> = OnceLock::new();
     let re_spacing = RE_AMOUNT_SPACING.get_or_init(|| {
         Regex::new(
-            r"(?i)^(\d+(?:[.,]\d+)?)\s*(ml|l|lt|g|gr|kg|adet|paket|porsiyon|dilim|şişe|kutu)$",
+            r"(?i)^(\d+(?:[.,]\d+)?)\s*(ml|l|lt|g|gr|kg|adet|paket|porsiyon|dilim|şişe|kutu|bardak)$",
         )
         .unwrap()
     });
@@ -464,6 +464,33 @@ fn try_extract_bread(raw: &str, existing_gram: Option<String>) -> Option<Normali
         };
 
         let bread_name_raw = caps.get(2).unwrap().as_str().trim();
+        // If another unit follows a leading number (e.g. "1 Paket Glutensiz Roll Ekmek", "1 Dilim Ekmek"),
+        // defer to RE_PREFIX_AMOUNT so the unit is not left inside the dish name.
+        if portion_kw == "1" {
+            let first_word = bread_name_raw
+                .split_whitespace()
+                .next()
+                .unwrap_or("")
+                .trim_end_matches('.')
+                .to_lowercase();
+            if matches!(
+                first_word.as_str(),
+                "paket"
+                    | "dilim"
+                    | "porsiyon"
+                    | "kutu"
+                    | "şişe"
+                    | "bardak"
+                    | "g"
+                    | "gr"
+                    | "kg"
+                    | "ml"
+                    | "l"
+                    | "lt"
+            ) {
+                return None;
+            }
+        }
         let canonical_bread_name = if bread_name_raw.eq_ignore_ascii_case("ekmek") {
             "Ekmek".to_string()
         } else {
@@ -554,7 +581,7 @@ fn normalize_single_food_item(raw: &str) -> NormalizedFoodItem {
     static RE_PREFIX_AMOUNT: OnceLock<Regex> = OnceLock::new();
     let re_prefix_amount = RE_PREFIX_AMOUNT.get_or_init(|| {
         Regex::new(
-            r"(?i)^\s*(\d+(?:[.,]\d+)?\s*(?:ml|l|lt|g|gr|kg|adet|paket|porsiyon|dilim|şişe|kutu)\.?)\s+(.+)$",
+            r"(?i)^\s*(\d+(?:[.,]\d+)?\s*(?:ml|l|lt|g|gr|kg|adet|paket|porsiyon|dilim|şişe|kutu|bardak)\.?)\s+(.+)$",
         )
         .unwrap()
     });
@@ -1065,6 +1092,18 @@ mod tests {
         assert_eq!(
             normalize_food_item("1/4 Adet (80 g) Ekmek"),
             NormalizedFoodItem::new("Ekmek", Some("1/4 adet (80 g)".into()))
+        );
+        assert_eq!(
+            normalize_food_item("1 Paket Glutensiz Roll Ekmek"),
+            NormalizedFoodItem::new("Glutensiz Roll Ekmek", Some("1 paket".into()))
+        );
+        assert_eq!(
+            normalize_food_item("1 Dilim Ekmek"),
+            NormalizedFoodItem::new("Ekmek", Some("1 dilim".into()))
+        );
+        assert_eq!(
+            normalize_food_item("1 Bardak Çay"),
+            NormalizedFoodItem::new("Çay", Some("1 bardak".into()))
         );
         assert_eq!(
             normalize_food_item("Yarım Ekmek"),
