@@ -143,47 +143,51 @@
             />
           </div>
 
-          <div
-            class="form-group form-group--floating"
-            class:form-group--error={errors.subject}
-            data-error={errors.subject}
-          >
-            <input
-              type="text"
-              id="contact-subject"
-              bind:value={subject}
-              required
-              maxlength={MAX_SUBJ}
-              placeholder=" "
-            />
-            <label class="form-label" for="contact-subject"
-              >Konu <span class="form-required-mark">*</span></label
+          <div class="u-flex u-flex-col">
+            <div
+              class="form-group form-group--floating"
+              class:form-group--error={errors.subject}
+              data-error={errors.subject}
             >
+              <input
+                type="text"
+                id="contact-subject"
+                bind:value={subject}
+                required
+                maxlength={MAX_SUBJ}
+                placeholder=" "
+              />
+              <label class="form-label" for="contact-subject"
+                >Konu <span class="form-required-mark">*</span></label
+              >
+            </div>
+            <span
+              class="c-char-counter"
+              class:c-char-counter--over={subjLength > MAX_SUBJ}
+              id="contact-subject-char-counter"
+            >
+              {subjLength} / {MAX_SUBJ}
+            </span>
           </div>
-          <span
-            class="c-char-counter"
-            class:c-char-counter--over={subjLength > MAX_SUBJ}
-            id="contact-subject-char-counter"
-          >
-            {subjLength} / {MAX_SUBJ}
-          </span>
 
-          <div
-            class="form-group form-group--floating"
-            class:form-group--error={errors.description}
-            data-error={errors.description}
-          >
-            <textarea id="contact-description" bind:value={description} placeholder=" " rows="6"
-            ></textarea>
-            <label class="form-label" for="contact-description">Açıklama</label>
+          <div class="u-flex u-flex-col">
+            <div
+              class="form-group form-group--floating"
+              class:form-group--error={errors.description}
+              data-error={errors.description}
+            >
+              <textarea id="contact-description" bind:value={description} placeholder=" " rows="6"
+              ></textarea>
+              <label class="form-label" for="contact-description">Açıklama</label>
+            </div>
+            <span
+              class="c-char-counter"
+              class:c-char-counter--over={descLength > MAX_DESC}
+              id="contact-char-counter"
+            >
+              {descLength} / {MAX_DESC}
+            </span>
           </div>
-          <span
-            class="c-char-counter"
-            class:c-char-counter--over={descLength > MAX_DESC}
-            id="contact-char-counter"
-          >
-            {descLength} / {MAX_DESC}
-          </span>
 
           <button type="submit" class="btn btn--primary" id="contact-submit" disabled={isLoading}>
             {isLoading ? 'Gönderiliyor…' : 'Gönder'}

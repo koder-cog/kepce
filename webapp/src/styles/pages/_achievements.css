@@ -54,7 +54,7 @@
   }
 
   .badge-item:hover {
-    border-color: var(--color-border-glass);
+    border-color: var(--color-border);
   }
 
   .badge-item--locked {
@@ -64,7 +64,7 @@
 
   .badge-item--unlocked {
     opacity: 1;
-    border-color: var(--color-border-glass);
+    border-color: var(--color-border);
   }
 
   .badge-item--unlocked .badge-circle {

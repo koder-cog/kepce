@@ -266,6 +266,7 @@ pub const MENU_EXTRACTION_PROMPT: &str = "Bu KYK yurt menüsü belgesindeki tüm
 - Belgede birden fazla öğün tablosu (ör. Kahvaltı ve Akşam Yemeği) varsa ilk tablodan sonra durma, tüm tabloları ayrı ayrı 'days' dizisine ekle.
 - Her gün için 'date' alanını ISO 8601 (YYYY-MM-DD), 'date_raw' alanını ise belgede yazılı olduğu haliyle (ör. '01.04.2026') yaz. Gün ve ay sırasını değiştirme (Türkçe belgelerde GG.AA.YYYY).
 - Aynı öğünde '/' veya 'veya' ile ayrılan alternatif yemeklerin ilkini ana alana, diğerlerini 'alternatives' dizisine kendi gramaj ve kalorileriyle koy. Garnitür ve soslar ana yemeğin parçasıdır, ayrı alternatif yapma.
+- Gramaj sütunu boş olsa bile yemek adının içinde geçen miktarı (ör. 'Çeyrek Ekmek' -> amount: '1/4 adet', '500 ml Su' -> amount: '500 ml', '1 Bardak Çay' -> amount: '1 bardak') mutlaka 'amount' alanına aktar, asla silme.
 - Ekmek hem satırda hem dipnotta geçiyorsa yalnızca bir kez ekle.
 - Yalnızca istenen JSON şemasına uygun çıktı ver, görselde olmayan hiçbir şeyi ekleme.";
 
@@ -276,7 +277,7 @@ pub const UNIFIED_EXTRACTION_PROMPT: &str = "Bu KYK belgesini oku ve türünü b
 - 'compound': Aynı belgede birden fazla tür (ör. aylık menü + al götür veya fiyat listesi).
 
 Kurallar:
-1. daily_menu: Tablodaki tüm günleri atlamadan 'days' dizisine çıkar ({\"date\":\"YYYY-MM-DD\",\"date_raw\":\"GG.AA.YYYY\",\"meal_type\":\"breakfast|dinner|lunch\",\"items\":[{\"name\":\"...\",\"amount\":\"...\",\"calories\":\"...\"}]}). Belgede yoksa 'takeaway' veya 'pricing_board' ekleme.
+1. daily_menu: Tablodaki tüm günleri atlamadan 'days' dizisine çıkar ({\"date\":\"YYYY-MM-DD\",\"date_raw\":\"GG.AA.YYYY\",\"meal_type\":\"breakfast|dinner|lunch\",\"items\":[{\"name\":\"...\",\"amount\":\"...\",\"calories\":\"...\"}]}). Gramaj sütunu boş olsa bile yemek adında geçen miktarı (ör. 'Çeyrek Ekmek' -> amount: '1/4 adet', '500 ml Su' -> amount: '500 ml') mutlaka 'amount' alanına yaz, asla atma. Belgede yoksa 'takeaway' veya 'pricing_board' ekleme.
 2. official_pricing: Her satırı 'pricing_board.items' içine (meal_type, category_name, portion_amount, TL cinsinden sayısal price) çıkar. 'days' veya 'takeaway' ekleme.
 3. takeaway_package: Her paketi 'takeaway.packages' içine (package_name, slots: slot_index, slot_title, is_required, items) çıkar. Tarihli yemek tablosunu asla takeaway_package yapma.
 4. compound: Mevcut tüm blokları ilgili alanlara birlikte çıkar.
