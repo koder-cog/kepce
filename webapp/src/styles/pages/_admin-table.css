@@ -98,26 +98,6 @@
     justify-content: flex-end;
   }
 
-  .btn-icon {
-    width: 32px;
-    height: 32px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: none;
-    border: 1px solid var(--color-border-light);
-    border-radius: var(--radius-md);
-    color: var(--color-muted);
-    cursor: pointer;
-    transition: all var(--motion-effects-fast);
-  }
-
-  .btn-icon:hover {
-    background: var(--color-accent-primary-light);
-    color: var(--color-accent-text);
-    border-color: var(--color-accent-primary-light);
-  }
-
   .user-avatar-mini {
     width: 24px;
     height: 24px;
@@ -172,10 +152,6 @@
   .admin-table-cell--pill:empty,
   .admin-table-cell--pill--empty {
     opacity: var(--opacity-muted);
-  }
-
-  .u-hidden-desktop {
-    display: none !important;
   }
 
   .mobile-sort-dropdown {
@@ -276,14 +252,6 @@
       border-radius: var(--radius-lg);
       flex-shrink: 0;
       background: transparent;
-    }
-
-    .u-hidden-desktop {
-      display: flex !important;
-    }
-
-    .u-hidden-mobile {
-      display: none !important;
     }
 
     .btn-admin-top-action {

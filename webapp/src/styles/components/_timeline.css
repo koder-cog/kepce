@@ -288,7 +288,7 @@
   .timeline {
     position: relative;
     padding-left: 140px;
-    transition: padding-left var(--dur-standard) var(--ease-standard);
+    transition: padding-left var(--dur-default) var(--ease-standard);
   }
 
   .timeline__line {
@@ -305,7 +305,7 @@
       transparent 16px
     );
     opacity: 0.5;
-    transition: opacity var(--dur-standard) var(--ease-standard);
+    transition: opacity var(--dur-default) var(--ease-standard);
   }
 
   .timeline__slot {
@@ -319,9 +319,9 @@
     opacity: 1;
     margin-bottom: var(--space-xl);
     transition:
-      grid-template-rows var(--dur-standard) var(--ease-standard),
-      opacity var(--dur-standard) var(--ease-standard),
-      margin-bottom var(--dur-standard) var(--ease-standard);
+      grid-template-rows var(--dur-default) var(--ease-standard),
+      opacity var(--dur-default) var(--ease-standard),
+      margin-bottom var(--dur-default) var(--ease-standard);
   }
 
   .timeline__slot--breakfast > * {
@@ -336,10 +336,10 @@
     pointer-events: none;
     visibility: hidden;
     transition:
-      grid-template-rows var(--dur-standard) var(--ease-standard),
-      opacity var(--dur-standard) var(--ease-standard),
-      margin-bottom var(--dur-standard) var(--ease-standard),
-      visibility 0s linear var(--dur-standard);
+      grid-template-rows var(--dur-default) var(--ease-standard),
+      opacity var(--dur-default) var(--ease-standard),
+      margin-bottom var(--dur-default) var(--ease-standard),
+      visibility 0s linear var(--dur-default);
   }
 
   .timeline__slot--dinner.timeline__slot--hidden {
@@ -358,7 +358,7 @@
     color: inherit;
     line-height: var(--leading-none);
     opacity: 1;
-    transition: opacity var(--dur-standard) var(--ease-standard);
+    transition: opacity var(--dur-default) var(--ease-standard);
   }
 
   .timeline__content {
@@ -367,7 +367,7 @@
     padding-left: var(--space-xl);
     align-items: stretch;
     transition:
-      padding-left var(--dur-standard) var(--ease-standard),
+      padding-left var(--dur-default) var(--ease-standard),
       background-color var(--motion-effects-default),
       color var(--motion-effects-default),
       border-color var(--motion-effects-default);
@@ -405,7 +405,7 @@
     margin-bottom: var(--space-xl);
     width: 100%;
     padding-left: var(--space-xl);
-    transition: padding-left var(--dur-standard) var(--ease-standard);
+    transition: padding-left var(--dur-default) var(--ease-standard);
   }
 
   /* ── off-season single meal timeline layout ─────────────────── */
@@ -529,11 +529,11 @@
 
   .season-guides__card:hover {
     border-color: var(--color-accent-primary);
-    background-color: var(--color-surface-hover);
+    background-color: var(--color-surface-variant);
   }
 
   .season-guides__card:active {
-    background-color: var(--color-surface-hover);
+    background-color: var(--color-surface-variant);
   }
 
   .season-guides__content {
@@ -551,7 +551,7 @@
   .season-guides__desc {
     font-size: var(--text-xs);
     color: var(--color-muted);
-    line-height: var(--leading-normal);
+    line-height: var(--leading-relaxed);
     margin: 0;
   }
 
@@ -671,7 +671,7 @@
     margin-bottom: var(--space-xl);
     width: 100%;
     padding-left: var(--space-xl);
-    transition: padding-left var(--dur-standard) var(--ease-standard);
+    transition: padding-left var(--dur-default) var(--ease-standard);
   }
 
   /* ── Empty Menu Hub ─────────────────────────────────────── */

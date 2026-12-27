@@ -64,7 +64,7 @@
   }
 
   .c-link--subtle {
-    color: var(--color-text-muted) !important;
+    color: var(--color-muted) !important;
     text-decoration: none;
     font-weight: var(--font-weight-medium) !important;
     transition: color var(--dur-fast) var(--ease-standard);

@@ -75,25 +75,29 @@
                 placeholder="Hedef yemek ismi yaz..."
               />
             </div>
-            <div class="admin-modal-search-results">
-              {#each mergeSearchResults as d}
-                <div class="dish-item-select">
-                  <div>
-                    <div class="u-text-sm u-font-bold">{d.name}</div>
-                    <div class="u-text-xs u-color-muted">
-                      ID: {d.id} | {getCategoryLabel(d.category)}
+            {#if mergeSearchResults.length > 0}
+              <div class="c-boxed-list admin-modal-search-results">
+                {#each mergeSearchResults as d (d.id)}
+                  <div class="c-list-row c-list-row--regular">
+                    <div class="c-list-row__content">
+                      <span class="c-list-row__title">{d.name}</span>
+                      <span class="c-list-row__desc">
+                        ID: {d.id} | {getCategoryLabel(d.category)}
+                      </span>
+                    </div>
+                    <div class="c-list-row__actions">
+                      <button
+                        type="button"
+                        class="btn btn--xs btn--primary btn--squish"
+                        onclick={() => selectTarget(d.id, d.name)}
+                      >
+                        Seç
+                      </button>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    class="btn btn--xs btn--primary select-target-btn"
-                    onclick={() => selectTarget(d.id, d.name)}
-                  >
-                    Seç
-                  </button>
-                </div>
-              {/each}
-            </div>
+                {/each}
+              </div>
+            {/if}
           </div>
         {:else}
           <div id="merge-target-selection" class="u-mt-md">

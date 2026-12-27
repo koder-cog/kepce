@@ -147,7 +147,7 @@
     font-size: var(--text-sm);
     color: var(--color-muted);
     font-weight: var(--font-weight-medium);
-    line-height: var(--leading-normal);
+    line-height: var(--leading-relaxed);
   }
 
   .profile-intro__name-section {
@@ -253,7 +253,7 @@
 
   .badge-picker-desc {
     font-size: var(--text-base);
-    color: var(--color-text-muted);
+    color: var(--color-muted);
     margin: 0;
   }
 
@@ -283,7 +283,7 @@
   .badge-picker-counter {
     font-size: var(--text-sm);
     font-weight: var(--font-weight-bold);
-    color: var(--color-text-muted);
+    color: var(--color-muted);
     font-variant-numeric: tabular-nums;
     flex-shrink: 0;
   }
@@ -294,7 +294,7 @@
     gap: var(--space-md);
     padding: var(--space-sm) var(--space-md);
     border-radius: var(--radius-lg);
-    border: 1px solid var(--color-border-subtle);
+    border: 1px solid var(--color-border-light);
     background: var(--color-surface);
     transition:
       background var(--dur-fast) var(--ease-standard),
@@ -348,7 +348,7 @@
     justify-content: space-between;
     gap: var(--space-md);
     padding-top: var(--space-xs);
-    border-top: 1px solid var(--color-border-subtle);
+    border-top: 1px solid var(--color-border-light);
     min-height: 32px;
   }
 
@@ -367,8 +367,8 @@
     padding: 0;
     border-radius: var(--radius-md);
     background: var(--color-surface-variant);
-    border: 1px solid var(--color-border-subtle);
-    color: var(--color-text-muted);
+    border: 1px solid var(--color-border-light);
+    color: var(--color-muted);
     cursor: pointer;
     transition:
       background var(--dur-fast) var(--ease-standard),
@@ -377,7 +377,7 @@
   }
 
   .badge-reorder-btn:hover:not(:disabled) {
-    background: var(--color-surface-hover);
+    background: var(--color-surface-variant);
     color: var(--color-text);
   }
 
@@ -465,7 +465,7 @@
 
   .profile-intro__badge--blocked {
     background: rgba(255, 77, 77, 0.12);
-    color: var(--color-danger);
+    color: var(--color-accent-negative);
     border: 1px solid rgba(255, 77, 77, 0.3);
   }
 
@@ -529,7 +529,7 @@
 
   .profile-dish-unpin-btn:hover {
     background: rgba(255, 77, 77, 0.12);
-    color: var(--color-danger);
+    color: var(--color-accent-negative);
     border-color: rgba(255, 77, 77, 0.3);
   }
 

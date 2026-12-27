@@ -113,7 +113,7 @@
   }
 
   .doc-action-btn:hover {
-    background: var(--color-surface-hover);
+    background: var(--color-surface-variant);
     color: var(--color-text);
     border-color: var(--color-border);
   }
@@ -297,7 +297,7 @@
   }
 
   .code-copy-btn:hover {
-    background: var(--color-surface-hover);
+    background: var(--color-surface-variant);
     color: var(--color-text);
   }
 
@@ -326,7 +326,7 @@
     overflow-x: auto;
     font-family: var(--font-mono);
     font-size: var(--text-sm);
-    line-height: var(--leading-normal);
+    line-height: var(--leading-relaxed);
     color: var(--color-text-primary);
   }
 
@@ -458,7 +458,7 @@
     font-size: var(--text-sm);
     font-weight: var(--font-weight-semibold);
     color: var(--color-text-primary);
-    line-height: var(--leading-normal);
+    line-height: var(--leading-relaxed);
   }
 
   .city-directory__card:hover .city-directory__name {

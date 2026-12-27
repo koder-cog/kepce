@@ -101,7 +101,7 @@
   }
 
   .c-list-row__info-icon:focus-visible {
-    outline: 2px solid var(--color-focus, var(--color-accent-primary));
+    outline: 2px solid var(--color-accent-primary);
     outline-offset: 2px;
   }
 
@@ -279,7 +279,7 @@
   }
 
   .c-time-input:hover {
-    border-color: var(--color-border-hover);
+    border-color: var(--color-border);
     background: var(--color-surface-sunken);
   }
 

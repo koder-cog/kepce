@@ -71,7 +71,7 @@
     height: 28px;
     border-radius: 50%;
     border: none;
-    background-color: var(--color-surface-hover);
+    background-color: var(--color-surface-variant);
     color: var(--color-text-secondary);
     cursor: pointer;
     transition:
@@ -88,7 +88,7 @@
 
   @media (hover: hover) {
     .c-toast__close:hover {
-      background-color: var(--color-surface-active);
+      background-color: var(--color-surface-sunken);
       color: var(--color-text-primary);
     }
   }

@@ -37,7 +37,7 @@
     left: var(--space-lg);
     font-size: var(--text-base);
     font-weight: var(--font-weight-medium);
-    color: var(--color-text-dim);
+    color: var(--color-muted);
     margin: 0;
     pointer-events: none;
     z-index: 1;

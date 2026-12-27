@@ -61,7 +61,7 @@
     align-items: center;
     justify-content: center;
     padding: 4px;
-    background: var(--color-accent-primary-alpha-10);
+    background: rgba(var(--color-accent-primary-rgb), 0.1);
     border-radius: var(--radius-sm);
   }
 
@@ -91,11 +91,11 @@
 
   .c-file-item__remove:hover {
     color: var(--color-accent-negative);
-    background-color: var(--color-accent-negative-alpha-10);
+    background-color: rgba(var(--color-accent-negative-rgb), 0.1);
   }
 
   .c-file-item__remove:active {
-    background-color: var(--color-accent-negative-alpha-20);
+    background-color: rgba(var(--color-accent-negative-rgb), 0.2);
     transform: scale(0.98);
   }
 

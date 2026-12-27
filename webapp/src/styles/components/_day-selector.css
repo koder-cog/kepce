@@ -8,7 +8,7 @@
     margin-right: calc(var(--space-lg) * -1);
     margin-bottom: var(--space-2xl);
     transition:
-      height var(--dur-normal) var(--ease-spatial-default),
+      height var(--dur-default) var(--ease-spatial-default),
       opacity var(--dur-fast) var(--ease-standard);
     overflow: hidden;
   }
@@ -344,7 +344,7 @@
   .day-selector__holiday-text {
     margin: 0;
     font-size: var(--text-sm);
-    font-weight: var(--font-weight-normal);
+    font-weight: var(--font-weight-regular);
     line-height: var(--leading-relaxed);
     color: var(--color-text);
   }

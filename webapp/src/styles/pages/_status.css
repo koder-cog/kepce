@@ -152,7 +152,7 @@
     font-weight: var(--font-weight-black);
     font-size: var(--text-lg);
     padding-bottom: var(--space-xs);
-    color: var(--color-text-dimmed);
+    color: var(--color-muted);
     text-transform: uppercase;
     letter-spacing: var(--tracking-wider);
   }
@@ -268,7 +268,7 @@
 
   .rich-status-tooltip__duration {
     font-size: var(--text-xs);
-    color: var(--color-text-dimmed);
+    color: var(--color-muted);
     margin-top: var(--space-xs);
     opacity: 0.8;
   }

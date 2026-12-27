@@ -141,6 +141,38 @@
     height: 32px;
   }
 
+  .btn-icon {
+    width: 32px;
+    height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: none;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-md);
+    color: var(--color-muted);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition:
+      background-color var(--dur-fast) var(--ease-standard),
+      color var(--dur-fast) var(--ease-standard),
+      border-color var(--dur-fast) var(--ease-standard);
+  }
+
+  @media (hover: hover) {
+    .btn-icon:hover {
+      background: var(--color-accent-primary-light);
+      color: var(--color-accent-text);
+      border-color: var(--color-accent-primary-light);
+    }
+
+    .btn-icon--danger:hover {
+      background: rgba(var(--color-accent-negative-rgb), 0.12);
+      color: var(--color-error-text);
+      border-color: rgba(var(--color-accent-negative-rgb), 0.3);
+    }
+  }
+
   /* Specificity override to prevent content-page body links from overriding button colors */
   .content-page__body a.btn {
     text-decoration: none !important;

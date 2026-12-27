@@ -21,7 +21,7 @@
     justify-content: space-between;
     gap: var(--space-sm);
     padding-bottom: var(--space-xs);
-    border-bottom: 1px solid var(--color-border-subtle);
+    border-bottom: 1px solid var(--color-border-light);
   }
 
   .achievements-section__title {
@@ -41,14 +41,14 @@
   .badge-item {
     position: relative;
     padding: var(--space-lg) var(--space-sm) var(--space-md);
-    background: var(--color-surface-soft);
+    background: var(--color-surface-sunken);
     border-radius: var(--radius-lg);
     display: flex;
     flex-direction: column;
     align-items: center;
     text-align: center;
     gap: var(--space-xs);
-    border: 1px solid var(--color-border-subtle);
+    border: 1px solid var(--color-border-light);
     transition: border-color var(--dur-fast) var(--ease-standard);
     user-select: none;
   }

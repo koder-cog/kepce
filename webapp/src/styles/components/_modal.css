@@ -222,7 +222,7 @@
 
   .c-takeaway-modal__note-line {
     margin: 0;
-    line-height: var(--leading-normal);
+    line-height: var(--leading-relaxed);
   }
 
   /* ── 12. Passwordless Success State ────────────────────────── */
@@ -241,7 +241,7 @@
     justify-content: center;
     width: 64px;
     height: 64px;
-    background-color: var(--color-success-soft);
+    background-color: rgba(var(--color-accent-positive-rgb), 0.15);
     color: var(--color-success);
     border-radius: var(--radius-full);
     margin-bottom: var(--space-md);
@@ -257,7 +257,7 @@
   .passwordless-success__desc {
     color: var(--color-text);
     font-size: var(--text-base);
-    line-height: var(--leading-normal);
+    line-height: var(--leading-relaxed);
     margin-bottom: var(--space-md);
   }
 

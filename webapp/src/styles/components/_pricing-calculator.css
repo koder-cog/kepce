@@ -296,7 +296,7 @@
   }
 
   .pricing-calc__sticky-dot {
-    color: var(--color-border-strong);
+    color: var(--color-border);
   }
 
   .pricing-calc__sticky-total {
@@ -366,7 +366,7 @@
   .pricing-calc__drawer {
     display: grid;
     grid-template-rows: 0fr;
-    transition: grid-template-rows var(--dur-normal) var(--ease-standard);
+    transition: grid-template-rows var(--dur-default) var(--ease-standard);
     background: var(--color-surface-sunken);
   }
 
