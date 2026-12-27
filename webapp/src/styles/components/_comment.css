@@ -52,37 +52,6 @@
       align-items: center;
     }
 
-    .comment-tabs {
-      display: flex;
-      gap: var(--space-xs);
-      background: var(--color-surface-sunken);
-      padding: 4px;
-      border-radius: var(--radius-lg);
-      width: fit-content;
-    }
-
-    .comment-tab {
-      padding: 8px 16px;
-      background: none;
-      border-radius: var(--radius-md);
-      font-size: var(--text-sm);
-      font-weight: var(--font-weight-semibold);
-      color: var(--color-muted);
-      cursor: pointer;
-      transition: all var(--dur-fast) var(--ease-standard);
-    }
-
-    .comment-tab:hover {
-      color: var(--color-text);
-    }
-
-    .comment-tab.active {
-      background: var(--color-surface);
-      color: var(--color-accent-primary);
-      box-shadow: var(--shadow-sm);
-    }
-
-    /* Yanıt Formu */
     .comment-reply-form-container {
       margin-top: var(--space-sm);
       margin-bottom: var(--space-md);
@@ -96,14 +65,7 @@
       animation: fade-in var(--dur-fast) var(--ease-standard);
     }
 
-    .comment-reply-input {
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-sm);
-    }
-
     .comment-reply-form textarea,
-    .comment-reply-input textarea,
     .comment-reply-textarea {
       width: 100%;
       min-height: 72px;
@@ -121,36 +83,9 @@
     }
 
     .comment-reply-form textarea:focus,
-    .comment-reply-input textarea:focus,
     .comment-reply-textarea:focus {
       border-color: var(--color-accent-primary);
       outline: none;
-    }
-
-    .comment-reply-input__btns {
-      display: flex;
-      justify-content: flex-end;
-      gap: var(--space-sm);
-    }
-
-    .btn-cancel,
-    .btn-send {
-      padding: 6px 12px;
-      border-radius: var(--radius-md);
-      font-size: 12px;
-      font-weight: var(--font-weight-semibold);
-      cursor: pointer;
-      transition: all var(--dur-fast) var(--ease-standard);
-    }
-
-    .btn-cancel {
-      background: var(--color-surface-sunken);
-      color: var(--color-text);
-    }
-
-    .btn-send {
-      background: var(--color-accent-primary);
-      color: var(--color-text-on-accent);
     }
   }
 
@@ -166,15 +101,6 @@
 
     .ci-container--unverified {
       opacity: 0.9;
-    }
-
-    .ci-disclaimer {
-      margin-top: var(--space-xs);
-      margin-left: var(--space-md);
-      font-size: 12px;
-      color: var(--color-muted);
-      opacity: 0.8;
-      font-weight: var(--font-weight-medium);
     }
 
     .ci-capsule {
@@ -322,17 +248,13 @@
       outline: none !important;
     }
 
-    .ci-right,
     .ci-actions {
       display: flex;
       align-items: center;
+      justify-content: flex-end;
       gap: var(--space-sm);
       flex-shrink: 0;
       flex-wrap: nowrap;
-    }
-
-    .ci-actions {
-      justify-content: flex-end;
     }
 
     .ci-mode-trigger .dropdown {
@@ -405,11 +327,6 @@
       color: var(--color-text-secondary);
     }
 
-    .ci-submit--error {
-      background: var(--color-accent-negative);
-      color: var(--color-on-accent-primary, #ffffff);
-    }
-
     .ci-char-count {
       font-size: var(--text-2xs);
       color: var(--color-text-secondary);
@@ -423,38 +340,6 @@
       color: var(--color-accent-negative);
     }
 
-    .ci-warning--strict {
-      display: flex;
-      gap: var(--space-md);
-      background: var(--color-surface-sunken);
-      border: 1px solid var(--color-border);
-      border-radius: var(--radius-lg);
-      padding: var(--space-lg);
-      color: var(--color-text);
-      margin: 0;
-      align-items: center;
-    }
-
-    .ci-warning--strict .ci-warning__icon {
-      color: var(--color-warning);
-      flex-shrink: 0;
-      display: flex;
-      align-items: center;
-    }
-
-    .ci-warning--strict .ci-warning__content strong {
-      display: block;
-      margin-bottom: 2px;
-      font-size: var(--text-sm);
-    }
-
-    .ci-warning--strict .ci-warning__content p {
-      margin: 0;
-      font-size: var(--text-xs);
-      opacity: 0.8;
-    }
-
-    /* Kapsül Mobil Uyum */
     @media (max-width: 600px) {
       .ci-container {
         position: fixed;
@@ -616,57 +501,16 @@
         background: var(--color-surface-sunken);
         border-radius: var(--radius-full);
       }
-
-      .ci-disclaimer {
-        display: none;
-      }
     }
   }
 
-  /* ── 5. Yorum Ağacı Sistemleri (Thread System) ─────────────── */
   @layer thread {
-    .comment-feed,
     .comment-node {
       --comment-avatar-size: 28px;
       --comment-line-width: 2px;
       --comment-line-color: var(--color-border);
       --avatar-col-width: 34px;
       --comment-accent: var(--color-accent-primary);
-    }
-
-    .comment-feed {
-      margin-top: var(--space-2xl);
-      padding: var(--space-xl);
-      background: color-mix(in srgb, var(--color-card, #f9f5e5) 70%, transparent);
-      -webkit-backdrop-filter: blur(var(--blur-md));
-      backdrop-filter: blur(var(--blur-md));
-      border: 1px solid var(--color-border-light);
-      border-radius: var(--radius-xl);
-      box-shadow: var(--shadow-sm);
-    }
-
-    .comment-feed__title {
-      font-family: var(--font-display);
-      font-size: var(--text-xl);
-      margin-bottom: var(--space-xl);
-      color: var(--color-text);
-      border-bottom: 2px solid var(--color-border-light);
-      padding-bottom: var(--space-md);
-      display: flex;
-      align-items: center;
-      gap: var(--space-sm);
-    }
-
-    .comment-feed__title::before {
-      content: '';
-      width: 4px;
-      height: 1.2em;
-      background: var(--color-accent-primary);
-      border-radius: var(--radius-full);
-    }
-
-    .comment-list.depth-0 > .comment-node {
-      margin-left: 0;
     }
 
     .comment-node {
@@ -723,8 +567,7 @@
       position: relative;
     }
 
-    .comment-node__avatar,
-    .comment-node__avatar-link {
+    .comment-node__avatar {
       width: var(--comment-avatar-size);
       height: var(--comment-avatar-size);
       border-radius: var(--radius-full);
@@ -740,8 +583,7 @@
       text-decoration: none;
     }
 
-    .comment-node__avatar::after,
-    .comment-node__avatar-link::after {
+    .comment-node__avatar::after {
       content: '';
       position: absolute;
       inset: 0;
@@ -751,8 +593,7 @@
       pointer-events: none;
     }
 
-    .comment-node__avatar img,
-    .comment-node__avatar-link img {
+    .comment-node__avatar img {
       width: 100%;
       height: 100%;
       object-fit: cover;
@@ -760,8 +601,7 @@
       border-radius: var(--radius-full);
     }
 
-    .comment-node__avatar svg,
-    .comment-node__avatar-link svg {
+    .comment-node__avatar svg {
       width: 100%;
       height: 100%;
       display: block;
@@ -799,32 +639,6 @@
       }
     }
 
-    .comment-node__line-hitbox {
-      position: absolute;
-      top: 0;
-      bottom: var(--space-md);
-      width: var(--avatar-col-width);
-      display: flex;
-      justify-content: center;
-      z-index: 5;
-      cursor: pointer;
-    }
-
-    .comment-node__line {
-      width: var(--comment-line-width);
-      background: var(--comment-line-color);
-      height: 100%;
-      transition: all var(--dur-fast) var(--ease-standard);
-    }
-
-    @media (hover: hover) {
-      .comment-node__line-hitbox:hover .comment-node__line {
-        background: var(--comment-accent);
-        width: calc(var(--comment-line-width) + 1px);
-        box-shadow: 0 0 8px var(--color-accent-primary-light);
-      }
-    }
-
     .comment-node__right {
       display: flex;
       flex-direction: column;
@@ -840,13 +654,7 @@
       margin-bottom: 4px;
     }
 
-    .comment-node__avatar-link-link {
-      display: block;
-      cursor: pointer;
-    }
-
-    .comment-node__author,
-    .comment-node__user {
+    .comment-node__author {
       font-size: clamp(12px, 3vw, 14px);
       font-weight: var(--font-weight-bold);
       color: var(--color-text);
@@ -857,8 +665,7 @@
     }
 
     @media (hover: hover) {
-      a.comment-node__author:hover,
-      a.comment-node__user:hover {
+      a.comment-node__author:hover {
         color: var(--color-accent-primary);
         text-decoration: underline;
       }
@@ -899,38 +706,6 @@
       user-select: none;
     }
 
-    .comment-node__collapse-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      background: none;
-      border: none;
-      padding: 2px 4px;
-      margin-left: var(--space-2xs);
-      color: var(--color-muted);
-      cursor: pointer;
-      border-radius: var(--radius-sm);
-      line-height: 1;
-      transition:
-        color var(--dur-fast) var(--ease-standard),
-        background var(--dur-fast) var(--ease-standard);
-    }
-
-    @media (hover: hover) {
-      .comment-node__collapse-btn:hover {
-        color: var(--color-text);
-        background: var(--color-surface-sunken);
-      }
-    }
-
-    .comment-node__header-toggle-area {
-      flex-grow: 1;
-      height: 100%;
-      cursor: pointer;
-    }
-
-    /* Mobilde okuma kolaylığı için clamp(9px) yerine clamp(13px) */
     .comment-node__content {
       font-size: clamp(13px, 3.5vw, 16px);
       line-height: var(--leading-body);
@@ -1162,13 +937,6 @@
       }
     }
 
-    .comment-node.is-highlighted {
-      background: rgba(var(--color-accent-primary-rgb), 0.08);
-      border-radius: var(--radius-lg);
-      padding: var(--space-xs);
-      outline: 1px solid rgba(var(--color-accent-primary-rgb), 0.3);
-    }
-
     .comment-node.comment-kepce_bot {
       background: rgba(var(--color-accent-primary-rgb), 0.03);
       border-radius: var(--radius-lg);
@@ -1176,7 +944,6 @@
     }
 
     @media (max-width: 600px) {
-      .comment-feed,
       .comment-node {
         --avatar-col-width: 20px;
         --comment-avatar-size: 16px;
@@ -1245,24 +1012,6 @@
     display: flex;
     gap: var(--space-md);
     width: 100%;
-  }
-
-  .comment-dropdown-wrapper {
-    position: relative;
-    display: inline-flex;
-  }
-
-  .comment-dropdown-menu {
-    position: absolute;
-    top: calc(100% + var(--space-xs));
-    right: 0;
-    z-index: var(--z-popover);
-    min-width: 160px;
-    background: var(--color-card);
-    border: 1px solid var(--color-border-light);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-md);
-    padding: var(--space-2xs);
   }
 
   .comment-card__avatar-col {
@@ -1367,144 +1116,6 @@
     .comment-card {
       padding: var(--space-md);
       gap: var(--space-xs);
-    }
-  }
-
-  /* ── 7. Panel ve Cümle Oluşturucu (Legacy / Restored) ─────── */
-  @layer legacy {
-    .comment-panel {
-      background: var(--color-card);
-      border: 1px solid var(--color-border-light);
-      border-radius: var(--radius-lg);
-      padding: var(--space-xl);
-      margin-top: var(--space-xl);
-      box-shadow: var(--shadow-sm);
-    }
-
-    .comment-panel__title {
-      font-family: var(--font-display);
-      font-size: var(--text-xl);
-      font-weight: var(--font-weight-extrabold);
-      margin-bottom: var(--space-xs);
-    }
-
-    .comment-panel__subtitle {
-      font-size: var(--text-sm);
-      color: var(--color-muted);
-    }
-
-    .sentence-builder {
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-lg);
-      margin: var(--space-lg) 0;
-    }
-
-    .sentence-builder__preview {
-      background: var(--color-surface-sunken);
-      border-radius: var(--radius-lg);
-      padding: var(--space-lg);
-      font-size: var(--text-base);
-      font-weight: var(--font-weight-medium);
-      color: var(--color-text);
-      text-align: center;
-      min-height: 60px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border: 1px dashed var(--color-border);
-    }
-
-    .sentence-builder__section {
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-xs);
-    }
-
-    .sentence-builder__label {
-      font-size: var(--text-2xs);
-      font-weight: var(--font-weight-extrabold);
-      text-transform: none;
-      color: var(--color-muted);
-    }
-
-    .sentence-builder__chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--space-xs);
-    }
-
-    .chip {
-      padding: 6px 12px;
-      background: var(--color-surface);
-      border: 1px solid var(--color-border-light);
-      border-radius: var(--radius-full);
-      font-size: var(--text-xs);
-      font-weight: var(--font-weight-semibold);
-      cursor: pointer;
-      transition: all var(--dur-fast) var(--ease-standard);
-    }
-
-    .chip:hover {
-      background: var(--color-surface-variant);
-      border-color: var(--color-border);
-    }
-
-    .chip.active {
-      background: var(--color-accent-primary);
-      color: var(--color-text-on-accent);
-      border-color: var(--color-accent-primary);
-    }
-
-    .comment-panel__textarea {
-      width: 100%;
-      min-height: 120px;
-      padding: var(--space-md) var(--space-lg);
-      border-radius: var(--radius-lg);
-      font-family: var(--font-body);
-      font-size: var(--text-base);
-      color: var(--color-text);
-      background: var(--color-surface-sunken);
-      resize: vertical;
-      transition: all var(--dur-default) var(--ease-standard);
-      margin-bottom: var(--space-xs);
-    }
-
-    .comment-panel__textarea:focus {
-      background: var(--color-surface);
-    }
-
-    .comment-panel__char-count {
-      text-align: right;
-      font-size: var(--text-xs);
-      font-weight: var(--font-weight-bold);
-      color: var(--color-muted);
-      margin-bottom: var(--space-lg);
-    }
-
-    .comment-panel__submit {
-      width: 100%;
-      padding: var(--space-lg);
-      background: var(--color-accent-primary);
-      color: var(--color-text-on-accent);
-      border-radius: var(--radius-md);
-      font-family: var(--font-display);
-      font-size: var(--text-base);
-      font-weight: var(--font-weight-extrabold);
-      cursor: pointer;
-      transition: all var(--dur-fast) var(--ease-tactile);
-    }
-
-    .comment-panel__submit:active {
-      transform: scale(0.98);
-    }
-
-    .comment-panel__disclaimer {
-      margin-top: var(--space-xl);
-      padding: var(--space-md);
-      background: var(--color-surface-sunken);
-      border-radius: var(--radius-md);
-      border: 1px solid var(--color-border-light);
     }
   }
 }

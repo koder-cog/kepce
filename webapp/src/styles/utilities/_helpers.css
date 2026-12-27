@@ -13,10 +13,6 @@
     color: var(--color-error-text);
   }
 
-  .color-info {
-    color: var(--color-info-text);
-  }
-
   .color-muted {
     color: var(--color-muted);
   }
@@ -39,14 +35,6 @@
 
   .text-xl {
     font-size: var(--text-xl);
-  }
-
-  .font-weight-bold {
-    font-weight: var(--font-weight-bold);
-  }
-
-  .font-weight-black {
-    font-weight: var(--font-weight-black);
   }
 
   .mt-sm {

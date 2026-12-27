@@ -111,19 +111,9 @@
     background: var(--color-border-light);
   }
 
-  /* Unified Modal Input (Aliased to global styles) */
-  .modal-input {
-    /* Most styles inherited from global reset above */
-    margin-bottom: var(--space-md);
-  }
-
-  /* ── Contribution Page Forms ───────────────────────────────── */
-
-  .contribution-header,
-  .contribution-tabs-wrapper {
+  .contribution-header {
     max-width: 760px;
     margin: 0 auto;
-    /* text alignment is already handled by content-page__header's align-items: flex-start */
   }
 
   .contribution-form {
@@ -143,19 +133,8 @@
   }
 
   .contribution-notes-area {
-    /* Inherits global styles, just needs vertical resize */
     resize: vertical;
     min-height: 120px;
-  }
-
-  .char-counter-overlay {
-    position: absolute;
-    bottom: 8px;
-    right: 12px;
-    font-size: var(--text-2xs);
-    font-weight: bold;
-    opacity: 0.5;
-    pointer-events: none;
   }
 
   .form-footer-hint {
@@ -245,16 +224,6 @@
     color: var(--color-text);
   }
 
-  /* ── Dropdown Form Control (Standard look, matching height) ── */
-  .dropdown-form-control .dropdown__trigger {
-    height: var(--control-height);
-  }
-
-  .dropdown-form-control .dropdown__chevron {
-    color: inherit;
-  }
-
-  /* Error States for Floating Label */
   .form-group--error input,
   .form-group--error textarea,
   .form-group--error select {

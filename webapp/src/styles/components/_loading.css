@@ -152,30 +152,6 @@
     min-height: 40dvh;
   }
 
-  .verification-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: var(--space-4xl) var(--space-lg);
-    text-align: center;
-  }
-
-  .verification-status {
-    margin-top: var(--space-xl);
-  }
-
-  .verification-status__title {
-    font-size: var(--text-xl);
-    font-weight: var(--font-weight-bold);
-    margin-bottom: var(--space-sm);
-  }
-
-  .verification-status__desc {
-    color: var(--color-muted);
-    font-size: var(--text-base);
-  }
-
   .status-loader-container {
     display: flex;
     justify-content: center;

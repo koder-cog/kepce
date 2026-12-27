@@ -220,24 +220,6 @@
     box-shadow: 0 0 0 1px var(--color-accent-primary);
   }
 
-  .draft-mode-notice {
-    position: fixed;
-    bottom: var(--space-md);
-    right: var(--space-md);
-    z-index: var(--z-modal);
-    background: var(--color-warning);
-    color: var(--color-text);
-    padding: var(--space-sm) var(--space-md);
-    border-radius: var(--radius-md);
-    font-weight: var(--font-weight-bold);
-    font-size: var(--text-xs);
-    display: flex;
-    align-items: center;
-    gap: var(--space-sm);
-    box-shadow: var(--shadow-sm);
-    pointer-events: none;
-  }
-
   .btn-admin-top-action {
     white-space: nowrap;
     border-radius: var(--radius-lg) !important;

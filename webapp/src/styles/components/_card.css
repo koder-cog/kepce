@@ -386,14 +386,6 @@
     border-top: 1px dashed var(--color-border-light);
   }
 
-  .meal-card__takeaways-content {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: var(--space-xs);
-    font-size: var(--text-sm);
-  }
-
   .meal-card__star-btn {
     background: none;
     border: none;
@@ -714,81 +706,6 @@
       color: var(--color-text-on-accent);
     }
   }
-
-  /* ── Empty States ──────────────────────────────────────────── */
-
-  .meal-card--empty {
-    background: var(--color-card);
-    border: 1px solid var(--color-border-light);
-  }
-
-  /* Yemek listesi yüklenemediğinde (menu.items / menu.dishes / menu.foods
-     üçü de boş) gösterilen bilgilendirici fallback kutusu. Hem UX
-     açısından kullanıcıyı bilgilendirir hem de API response farklılıklarını
-     gözle görülebilir kılar. */
-  .meal-card__empty-items {
-    padding: var(--space-md) var(--space-lg);
-    border-radius: var(--radius-md);
-    background: var(--color-surface-sunken);
-    text-align: center;
-    border: 1px dashed var(--color-border-light);
-    color: var(--color-muted);
-  }
-
-  /* MenuCard'ın debug paneli. menu objesinin hangi alanları içerdiğini
-     (items / dishes / foods) JSON olarak gösterir; sorunun API response
-     farklılığı mı yoksa veri eksikliği mi olduğunu hızlıca ayıklamak
-     için kullanılır. ?debug=1 veya localStorage.kepce_debug=1 ile
-     etkinleştirilir. */
-  .meal-card__debug {
-    margin: 0 0 var(--space-md);
-    padding: var(--space-sm) var(--space-md);
-    background: var(--color-surface-sunken);
-    border: 1px dashed var(--color-warning);
-    border-radius: var(--radius-md);
-    font-family: var(--font-mono, monospace);
-    font-size: var(--text-xs);
-  }
-
-  .meal-card__debug summary {
-    cursor: pointer;
-    color: var(--color-warning);
-    font-weight: var(--font-weight-bold);
-    user-select: none;
-  }
-
-  .meal-card__debug pre {
-    margin: var(--space-sm) 0 0;
-    white-space: pre-wrap;
-    word-break: break-all;
-    color: var(--color-text-secondary);
-    max-height: 360px;
-    overflow: auto;
-  }
-
-  .meal-card--empty .meal-card__title {
-    color: var(--color-muted);
-  }
-
-  .meal-card__header-actions,
-  .meal-card__empty-icon {
-    margin-left: auto;
-    display: flex;
-    align-items: center;
-    gap: var(--space-sm);
-  }
-
-  .meal-card__empty-icon {
-    color: var(--color-muted);
-    opacity: 0.4;
-  }
-
-  .meal-card__empty-content {
-    opacity: 0.35;
-    padding: var(--space-md) 0;
-  }
-
-  /* ── Project Cards (Öbür Projeler) ────────────────────────── */
 
   .project-cards {
     display: grid;

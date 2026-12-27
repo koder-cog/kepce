@@ -448,32 +448,10 @@
     }
   }
 
-  /* ── İçerik ── */
   .sidebar-content {
     min-width: 0;
   }
 
-  .sidebar-header {
-    margin-bottom: var(--space-xl);
-  }
-
-  .sidebar-header__title {
-    font-size: var(--text-h2);
-    font-family: var(--font-display);
-    margin: 0;
-    color: var(--color-text);
-    line-height: var(--leading-heading);
-  }
-
-  .sidebar-header__desc {
-    color: var(--color-muted);
-    margin-top: var(--space-xs);
-    font-size: var(--text-base);
-    max-width: 600px;
-    line-height: var(--leading-relaxed);
-  }
-
-  /* ── Responsive Updates ──────────────────────────────── */
   @media (max-width: 900px) {
     .sidebar-layout,
     .sidebar-layout--collapsed {
@@ -483,14 +461,6 @@
 
     .sidebar-island {
       display: none;
-    }
-
-    .sidebar-mobile-dropdown {
-      display: block;
-    }
-
-    .sidebar-header__title {
-      font-size: var(--text-h3);
     }
   }
 

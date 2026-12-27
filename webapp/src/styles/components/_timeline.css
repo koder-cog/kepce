@@ -190,48 +190,6 @@
     }
   }
 
-  /* City selector pill */
-  .city-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-sm);
-    padding: var(--space-sm) var(--space-lg);
-    border: 2px solid var(--color-text);
-    border-radius: var(--radius-full);
-    background: transparent;
-    font-family: var(--font-body);
-    font-size: var(--text-base);
-    font-weight: var(--font-weight-bold);
-    color: var(--color-text);
-    cursor: pointer;
-    transition: all var(--motion-effects-fast);
-    position: relative;
-  }
-
-  @media (hover: hover) {
-    .city-pill:hover {
-      background: var(--color-accent-primary-light);
-      border-color: inherit;
-    }
-  }
-
-  .city-pill__select {
-    position: absolute;
-    inset: 0;
-    opacity: 0;
-    cursor: pointer;
-    width: 100%;
-    font-size: var(--text-base);
-  }
-
-  .city-pill__chevron {
-    width: 16px;
-    height: 16px;
-    fill: currentColor;
-  }
-
-  /* ── Month Navigator ───────────────────────────────────────── */
-
   .month-nav {
     display: flex;
     align-items: center;
@@ -302,27 +260,6 @@
     display: flex;
     align-items: center;
   }
-
-  /* ── Selected Date Header ──────────────────────────────────── */
-
-  .timeline-selected-date {
-    font-family: var(--font-display);
-    font-size: var(--text-lg);
-    font-weight: var(--font-weight-bold);
-    color: var(--color-text);
-    margin-bottom: var(--space-lg);
-    padding-left: 140px;
-    opacity: 0.7;
-  }
-
-  @media (max-width: 900px) {
-    .timeline-selected-date {
-      padding-left: 0;
-      margin-bottom: var(--space-md);
-    }
-  }
-
-  /* ── Meals Container ───────────────────────────────────────── */
 
   #meals-container {
     transition:

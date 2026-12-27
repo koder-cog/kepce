@@ -71,34 +71,6 @@
     }
   }
 
-  /* ── Avatar Ring (XP Progress) ─────────────────────────── */
-  .avatar-ring {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    transform: rotate(-90deg);
-    pointer-events: none;
-    z-index: 1;
-  }
-
-  .avatar-ring circle {
-    fill: none;
-    stroke-width: var(--ring-thickness);
-    stroke-linecap: round;
-  }
-
-  .avatar-ring__bg {
-    stroke: var(--color-surface-sunken);
-  }
-
-  .avatar-ring__progress {
-    stroke: var(--color-accent-primary);
-    stroke-dasharray: 298;
-    stroke-dashoffset: calc(298 * (1 - var(--progress, 0) / 100));
-    transition: stroke-dashoffset var(--dur-slow) var(--ease-standard);
-  }
-
   .profile-intro__avatar {
     position: relative;
     width: var(--avatar-inner-size);
@@ -316,13 +288,6 @@
     flex-shrink: 0;
   }
 
-  .badge-picker-empty {
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
-    padding: var(--space-xs) 0;
-  }
-
-  /* 2 Katmanlı Ferah Kart Yapısı */
   .badge-picker-card {
     display: flex;
     flex-direction: column;
@@ -426,20 +391,6 @@
     pointer-events: none;
   }
 
-  /* ── 5. Content Area (Bio & Meta) ──────────────────────────────── */
-  .profile-intro__content {
-    padding: var(--space-xs) 0;
-    width: 100%;
-  }
-
-  .profile-intro__bio {
-    font-size: var(--text-base);
-    line-height: var(--leading-body);
-    color: var(--color-text);
-    margin: 0;
-    overflow-wrap: break-word;
-  }
-
   .profile-intro__footer {
     display: flex;
     align-items: center;
@@ -463,21 +414,6 @@
     gap: var(--space-xs);
   }
 
-  .profile-intro__actions-more {
-    position: relative;
-  }
-
-  .profile-more-dropdown {
-    padding: var(--space-xs);
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    top: calc(100% + var(--space-xs));
-    right: 0;
-    min-width: 180px;
-  }
-
-  /* ── 6. Profile Grid & Cards ─────────────────────────────── */
   .profile-card {
     background: var(--color-card);
     border: 1px solid var(--color-border-light);
@@ -732,19 +668,6 @@
     border-bottom: 1px solid var(--color-border-light);
   }
 
-  .profile-comments-title {
-    font-size: var(--text-base);
-    font-weight: var(--font-weight-bold);
-    color: var(--color-text);
-  }
-
-  .profile-load-more {
-    display: flex;
-    justify-content: center;
-    padding: var(--space-xl) 0;
-  }
-
-  /* ── 10. Management UIs & Avatar Cropper ─────────────────── */
   .avatar-manage {
     display: flex;
     flex-direction: column;

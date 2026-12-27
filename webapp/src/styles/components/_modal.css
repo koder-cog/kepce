@@ -188,54 +188,6 @@
     flex: 1;
   }
 
-  /* ── 9. Interactive Widgets ────────────────────────────────── */
-  .c-rating-stars {
-    display: flex;
-    justify-content: center;
-    gap: var(--space-xs);
-    margin: var(--space-md) 0;
-
-    color: var(--color-border);
-    font-size: 2.5rem;
-    cursor: pointer;
-  }
-
-  .c-rating-stars span {
-    transition:
-      transform var(--dur-fast) var(--ease-standard),
-      color var(--dur-fast) var(--ease-standard);
-  }
-
-  .c-rating-stars span:hover {
-    transform: scale(1.2);
-  }
-
-  .c-rating-stars span.active {
-    color: var(--color-rating-star);
-  }
-
-  .c-wizard-dots {
-    display: flex;
-    justify-content: center;
-    gap: 6px;
-    margin-bottom: var(--space-md);
-  }
-
-  .c-wizard-dot {
-    width: 8px;
-    height: 8px;
-    background-color: var(--color-border);
-    border-radius: 50%;
-    transition: background-color var(--dur-default) var(--ease-standard);
-  }
-
-  .c-wizard-dot.active {
-    background-color: var(--color-accent-primary);
-  }
-
-  /* ── 10. Responsive Overrides ──────────────────────────────── */
-
-  /* Tablet & Desktop (Büyük Ekranlar) */
   @media (min-width: 600px) {
     .c-modal__surface {
       min-height: auto;
