@@ -4,6 +4,7 @@ services:
       context: ../../db
       dockerfile: Dockerfile
     container_name: kepce-db
+    restart: unless-stopped
     environment:
       # Secret'lar için varsayılan (fallback) değer YOK - env eksikse compose
       # başlamaz. Public repodaki bilinen şifrelerle sessizce ayağa kalkma riski kaldırıldı.
@@ -40,6 +41,7 @@ services:
     # böylece eski bir artifact'ten bayat imaj üretilemez.
     image: ghcr.io/koder-cog/kepce-api:latest
     container_name: kepce-api
+    restart: unless-stopped
     environment:
       - DATABASE_URL=postgresql://${POSTGRES_USER:?POSTGRES_USER tanimli olmali}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD tanimli olmali}@db:5432/${POSTGRES_DB:-kepce}
       # Bilinen bir varsayılan JWT secret ile çalışmak = admin token sahteciliği.
@@ -92,6 +94,7 @@ services:
     # böylece eski bir artifact'ten bayat imaj üretilemez.
     image: ghcr.io/koder-cog/kepce-worker:latest
     container_name: kepce-worker
+    restart: unless-stopped
     environment:
       - DATABASE_URL=postgresql://${POSTGRES_USER:?POSTGRES_USER tanimli olmali}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD tanimli olmali}@db:5432/${POSTGRES_DB:-kepce}
       - MENU_SUBMISSIONS_DIR=/app/uploads/submissions
